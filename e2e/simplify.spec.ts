@@ -64,6 +64,25 @@ test("picture selectors have room for a finger", async ({ page }) => {
   }
 });
 
+test("the picture frame stays tall and stable without cropping the artwork", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".dot").first()).toBeVisible();
+  // Without a featured article, the frame can use its full proportions on desktop.
+  await page.locator(".feat").evaluate((article) => article.remove());
+  const frames = await page.locator(".pic .slide img").evaluateAll((images) =>
+    images.map((image) => {
+      const { width, height } = image.getBoundingClientRect();
+      return { width, height, fit: getComputedStyle(image).objectFit };
+    }),
+  );
+  expect(frames[0].height / frames[0].width).toBeCloseTo(5 / 6, 2);
+  expect(
+    frames.every(
+      ({ width, height, fit }) => width === frames[0].width && height === frames[0].height && fit === "contain",
+    ),
+  ).toBe(true);
+});
+
 test.describe("extra lists without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("expand using native disclosures", async ({ page }) => {

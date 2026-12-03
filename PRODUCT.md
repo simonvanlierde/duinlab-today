@@ -107,7 +107,7 @@ lines come with each source. There are no measured usage figures or testimonials
   desktop keeps the games in a side rail.
 - Nothing personal leaves the browser.
 - The date and time share a masthead row. Recipes and events sit side by side on desktop.
-- Phone pictures keep a short, stable frame and show the whole image. Sun and moon remain
+- Phone pictures keep a stable frame and show the whole image. Sun and moon remain
   the quiet controls for the almanac.
 - Tapping a moon, planet or bright star brings that object's details to the top of the almanac, with the
   remaining information below. Without JavaScript the complete overview still opens.

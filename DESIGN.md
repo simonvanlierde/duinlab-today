@@ -46,7 +46,7 @@ at Astro inline boundaries: they are content, and margins don't replace them.
 
 The paper leads on phones: pictures, facts/word/quiz, article, history, quote, games. At 1100px
 it becomes image/article, reading, game rail. Recipes and local events follow, paired from
-900px. The container tops out at 1320px, with 16px gutters and 32px from 700px.
+900px. The container tops out at 1344px, with 16px gutters and 24px from 700px.
 
 At short desktop heights, history/quote follow the main paper. At 640px and below, use tighter
 section spacing and a 40px horizon band; game hit areas stay 44px. Typical content fits at
@@ -65,8 +65,9 @@ only plain studio backdrop, and one control brings back the whole picture.
 
 ## Components
 
-Pictures retain a stable image frame. Browsing controls sit below the caption, in 44px of the existing image-plus-controls height.
-Touch browsing uses swipe or dots; fine-pointer arrows appear where their labels fit. The image
+The 6:5 picture frame stays put between slides and gets shorter on low screens.
+Browsing controls sit below the caption. Touch browsing uses swipe or dots, and the dots wrap
+when they run out of room. Fine-pointer arrows appear from 480px. The image
 link hints on hover/focus and opens originals in a viewer, with preview fallback and source links.
 The viewer grows out of the opened picture, shows the preview at once and swaps in the original
 when it arrives. A small subject on a plain backdrop opens framed. A click or tap zooms at that

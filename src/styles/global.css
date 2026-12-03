@@ -157,13 +157,13 @@ a:hover {
 }
 
 .wrap {
-  max-width: 1320px;
+  max-width: 1344px;
   margin-inline: auto;
   padding-inline: 16px;
 }
 @media (min-width: 700px) {
   .wrap {
-    padding-inline: 32px;
+    padding-inline: 24px;
   }
 }
 
@@ -536,7 +536,7 @@ h1 {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "pic" "read" "games" "feat" "otd" "quote";
-  gap: 8px 48px;
+  gap: 8px 40px;
   padding-top: 4px;
 }
 .rail {
@@ -559,7 +559,7 @@ h1 {
 }
 @media (min-width: 1100px) {
   .front {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 2.6fr);
+    grid-template-columns: minmax(0, 5.4fr) minmax(0, 4fr) minmax(0, 2.6fr);
     /* the article follows the pictures in their column, so no gap waits for the reading */
     grid-template-areas: "pic read games" "feat read games" "otd quote games";
     /* the article's row takes whatever height the reading has beyond the pictures: with two
@@ -619,19 +619,16 @@ h1 {
 /* pictures: a scroll-snap strip, one slide per source. Every image gets the same box, so the
    strip does not change height as it moves. */
 .pic {
-  --pic-h: min(44svh, 18rem);
+  --pic-max: min(52svh, 26rem);
   padding-block: 12px;
 }
 @media (min-width: 1100px) {
   .pic {
-    --pic-h: max(240px, calc(100svh - 520px));
+    --pic-max: max(224px, calc(100svh - 360px));
   }
-}
-/* the featured article sits under the pictures on wide screens: on a tall one the full masthead
-   is back too, so the pictures give up the room */
-@media (min-width: 1100px) and (min-height: 941px) {
+  /* Leave room for the article when it shares the picture column. */
   .front:has(.feat) .pic {
-    --pic-h: calc(100svh - 620px);
+    --pic-max: max(224px, calc(100svh - 528px));
   }
 }
 .reel {
@@ -660,12 +657,11 @@ html.js .slides {
 .pic img {
   display: block;
   width: 100%;
-  height: var(--pic-h);
+  height: auto;
+  aspect-ratio: 6 / 5;
+  max-height: var(--pic-max);
   object-fit: contain;
-  background: var(--ground-2);
-}
-.pic:where(.has-controls) img {
-  height: calc(var(--pic-h) - 44px);
+  background: color-mix(in oklab, var(--ink) 2.5%, var(--ground));
 }
 .pic figcaption {
   margin-top: 8px;
@@ -676,6 +672,9 @@ html.js .slides {
   position: relative;
   display: block;
   cursor: zoom-in;
+}
+.picture-open:focus-visible {
+  outline-offset: -3px;
 }
 .picture-hint {
   position: absolute;
@@ -900,6 +899,8 @@ html:has(.picture-viewer[open]) {
 }
 .dots {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .dot {
   display: grid;
@@ -1114,7 +1115,7 @@ summary {
 /* Below the paper, both lists expand without scripts. */
 .extras {
   display: grid;
-  gap: 0 48px;
+  gap: 0 40px;
   align-items: start;
 }
 @media (min-width: 900px) {
@@ -1266,6 +1267,7 @@ code {
   }
   .pic img {
     height: 9cm;
+    max-height: none;
     animation: none;
   }
   .sec a[href^="http"]::after {

@@ -131,7 +131,6 @@ const { pictures } = Astro.props;
 		controls.className = "picture-controls";
 		for (const control of [prev, dots, next]) controls.appendChild(control);
 		strip.parentElement?.appendChild(controls);
-		strip.closest(".pic")?.classList.add("has-controls");
 		sync();
 	}
 
