@@ -1,8 +1,14 @@
-# TOML style: aligned `=` and 100 columns. Schemas off: formatting only, no
-# schema-driven key sorting.
+# TOML style: aligned `=` and 100 columns. Only use schemas declared by the project.
 [format.rules]
 key-value-equals-sign-alignment = true
 line-width                      = 100
 
-[schema]
+[schema.format.rules.table-keys-order]
 enabled = false
+
+[schema.catalog]
+paths = []
+
+[[schemas]]
+path    = "site.schema.json"
+include = ["site.toml", "examples/*.toml", "e2e/site.toml"]

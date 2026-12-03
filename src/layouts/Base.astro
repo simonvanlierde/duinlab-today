@@ -2,29 +2,34 @@
 import { site } from "../lib/config";
 import "../styles/global.css";
 import { skyBootScript } from "../components/boot";
-import { PHASE_SUN, SKY, skyAt } from "../components/sky";
+import { PHASE_SUN, SKY, saturation, skyAt } from "../components/sky";
 import { type SkyPhase, sunAltitude } from "../lib/sun";
+import { readWeather } from "../lib/today";
 import type { Today } from "../lib/types";
 
 // Set in astro.config.mjs: the first 8 hex of the SHA-256 of public/og.png.
 declare const __OG_VERSION__: string;
 
 interface Props {
-  today: Today;
-  phase: SkyPhase;
-  /** `?phase=` was given: the page keeps that sky and the clock does not move it. */
-  forced: boolean;
-  saturation: number;
-  /** `planetPositions` for the sky script; none off the home page. */
-  planets?: [string, number, number][];
   title: string;
   description: string;
+  sky?: SkyPhase;
+  daily?: {
+    today: Today;
+    phase: SkyPhase;
+    forced: boolean;
+    saturation: number;
+    planets: [string, number, number][];
+  };
 }
-const { today, phase, forced, saturation, planets, title, description } = Astro.props;
+const { title, description, sky, daily } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+const fixed = daily?.forced ? daily.phase : sky;
+const sat = daily?.saturation ?? (sky ? 1 : saturation(await readWeather(new Date()).catch(() => null)));
 
 const now = Date.now();
-const sun = forced
-  ? PHASE_SUN[phase]
+const sun = fixed
+  ? PHASE_SUN[fixed]
   : {
       alt: sunAltitude(now, site.location.latitude, site.location.longitude),
       rising:
@@ -32,26 +37,30 @@ const sun = forced
         sunAltitude(now, site.location.latitude, site.location.longitude),
     };
 const first = skyAt(sun.alt, sun.rising, SKY);
-const style = Object.entries({ ...first.vars, "--sat": String(saturation) })
+const style = Object.entries({ ...first.vars, "--sat": String(sat) })
   .map(([k, v]) => `${k}:${v}`)
   .join(";");
 
-const boot = skyBootScript({
-  sun: today.sun,
-  forced: forced ? phase : null,
-  ids: today.games.map((g) => g.id),
-  planets,
-});
+const boot =
+  daily &&
+  skyBootScript({
+    sun: daily.today.sun,
+    forced: fixed ?? null,
+    ids: daily.today.games.map((g) => g.id),
+    planets: daily.planets,
+  });
 
-// the inline script is allowed by its hash, not by 'unsafe-inline'
-const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(boot)));
-Astro.csp?.insertScriptHash(`sha256-${btoa(String.fromCharCode(...digest))}`);
+if (boot) {
+  // The inline script is allowed by its hash.
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(boot)));
+  Astro.csp?.insertScriptHash(`sha256-${btoa(String.fromCharCode(...digest))}`);
+}
 ---
 
 <!doctype html>
 <html
 	lang="en"
-	data-phase={phase}
+	data-phase={daily?.phase}
 	data-ground={first.dark ? "dark" : "light"}
 	style={style}
 >
@@ -60,24 +69,28 @@ Astro.csp?.insertScriptHash(`sha256-${btoa(String.fromCharCode(...digest))}`);
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		<link rel="canonical" href={site.site.url + "/"} />
+		<link rel="canonical" href={canonical} />
 		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<meta name="theme-color" content="#0a1030" />
-		<meta property="og:type" content="website" />
-		<meta property="og:site_name" content={site.site.title} />
-		<meta property="og:title" content={title} />
-		<meta property="og:description" content={description} />
-		<meta property="og:url" content={site.site.url + "/"} />
-		<meta property="og:image" content={`${site.site.url}/og.png?v=${__OG_VERSION__}`} />
-		<meta property="og:image:width" content="1200" />
-		<meta property="og:image:height" content="630" />
-		<meta property="og:image:alt" content={`${site.site.title} on a dusk sky over pink dunes`} />
-		<meta name="twitter:card" content="summary_large_image" />
+		{Astro.response.status !== 404 && (
+			<>
+				<meta property="og:type" content="website" />
+				<meta property="og:site_name" content={site.site.title} />
+				<meta property="og:title" content={title} />
+				<meta property="og:description" content={description} />
+				<meta property="og:url" content={canonical} />
+				<meta property="og:image" content={`${site.site.url}/og.png?v=${__OG_VERSION__}`} />
+				<meta property="og:image:width" content="1200" />
+				<meta property="og:image:height" content="630" />
+				<meta property="og:image:alt" content={`${site.site.title} on a dusk sky over pink dunes`} />
+				<meta name="twitter:card" content="summary_large_image" />
+			</>
+		)}
 		<link rel="preload" href="/fonts/literata.woff2" as="font" type="font/woff2" crossorigin />
 		<link rel="preload" href="/fonts/barlow-600.woff2" as="font" type="font/woff2" crossorigin />
-		<script is:inline set:html={boot}></script>
+		{boot && <script is:inline set:html={boot}></script>}
 	</head>
 	<body>
 		<slot />

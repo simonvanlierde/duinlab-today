@@ -7,10 +7,9 @@ The Hague, a three-question quiz and daily web games. The sky follows the real s
 Opening a game marks it as played. Marks and streaks stay in your browser.
 
 Tap a picture to enlarge it, zoom in or browse the day's images. Captions and source links stay in view.
-The viewer uses the original image when available and the preview if it fails. "Open original"
-opens the image directly. NASA pictures include an "About this picture" explanation when the source
-supplies one; it starts collapsed and works without JavaScript. Without JavaScript, pictures link
-directly to their images.
+The viewer uses the original image when available and the preview if it fails.
+Open “About this picture” in the viewer for a source note or catalogue details when available.
+Without JavaScript, pictures link directly to their images and the title links to the source page.
 
 Tap the sun, moon, a planet or the bright star to open the almanac: sun and moon times, planets, tides and sea
 conditions. It opens the selected object's details first; without JavaScript, it shows the full overview.
@@ -96,7 +95,7 @@ Read [release preparation](docs/releasing.md) before a deployment or release tag
 ### Pull request previews
 
 Each ready pull request deploys `duinlab-today-pr-<number>` to workers.dev and posts its address on the
-pull request. A preview is built with `PREVIEW=pr-<number>`. The same fixtures as the e2e tests
+pull request. Each commit gets a fresh preview cache. The same fixtures as the e2e tests
 ([`src/lib/fixtures.ts`](src/lib/fixtures.ts)) answer every source, so the preview Worker never calls a live
 API and shows a full paper on any day. Visitors' browsers still load the pictures from the museums. `env.preview` in `wrangler.jsonc` has no cron and no custom domain.
 Its first deploy creates its own KV namespace, `duinlab-today-pr-<number>-days`. When the pull request
@@ -133,7 +132,7 @@ are:
 | `pictures` | one per enabled source, in configured order | `[]` |
 | `recipes` | up to nine recipes (`title`, `url`, `source`), three per site | `[]` |
 
-Pictures may include an optional `explanation` from the source. Older stored days can omit it.
+Pictures may include an optional `explanation`, `descriptionUrl` or `licenseUrl` from the source.
 Moonrise and moonset are calculated on the server for the page; the JSON `moon` fields are unchanged.
 
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the

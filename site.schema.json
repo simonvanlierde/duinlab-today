@@ -1,0 +1,182 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Daily paper site settings",
+  "type": "object",
+  "properties": {
+    "site": {
+      "type": "object",
+      "properties": {
+        "title": {
+          "$ref": "#/definitions/text"
+        },
+        "url": {
+          "$ref": "#/definitions/https"
+        },
+        "description": {
+          "$ref": "#/definitions/text"
+        }
+      },
+      "required": ["title", "url", "description"],
+      "additionalProperties": false
+    },
+    "location": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "$ref": "#/definitions/text"
+        },
+        "latitude": {
+          "type": "number",
+          "minimum": -55,
+          "maximum": 55
+        },
+        "longitude": {
+          "type": "number",
+          "minimum": -180,
+          "maximum": 180
+        },
+        "timezone": {
+          "$ref": "#/definitions/text"
+        },
+        "country": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        }
+      },
+      "required": ["name", "latitude", "longitude", "timezone", "country"],
+      "additionalProperties": false
+    },
+    "units": {
+      "type": "object",
+      "properties": {
+        "temperature": {
+          "type": "string",
+          "enum": ["celsius", "fahrenheit"]
+        },
+        "wind": {
+          "type": "string",
+          "enum": ["kmh", "mph"]
+        }
+      },
+      "required": ["temperature", "wind"],
+      "additionalProperties": false
+    },
+    "content": {
+      "type": "object",
+      "properties": {
+        "pictures": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "enum": ["apod", "met", "wikipedia", "aic", "rijks", "cleveland", "smk", "wellcome"]
+          },
+          "description": "Picture sources in display order."
+        },
+        "tides": {
+          "type": "boolean"
+        },
+        "sea": {
+          "type": "boolean"
+        },
+        "events": {
+          "type": "boolean"
+        },
+        "radar": {
+          "type": "string",
+          "enum": ["knmi", "buienradar", "none"]
+        },
+        "holidays": {
+          "type": "string",
+          "enum": ["nl", "none"]
+        },
+        "featured": {
+          "type": "boolean"
+        },
+        "didYouKnow": {
+          "type": "boolean"
+        },
+        "onThisDay": {
+          "type": "boolean"
+        },
+        "wellcome": {
+          "type": "object",
+          "properties": {
+            "subjects": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/definitions/text"
+              }
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      },
+      "required": ["pictures", "tides", "sea", "events", "radar", "holidays", "featured", "didYouKnow", "onThisDay"],
+      "additionalProperties": false
+    },
+    "pictureDescriptions": {
+      "type": "object",
+      "description": "Optional links to picture context, keyed by the exact source-page URL.",
+      "propertyNames": {
+        "$ref": "#/definitions/https"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/https"
+      }
+    },
+    "games": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              }
+            },
+            "required": ["id"],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z][a-z0-9-]*$"
+              },
+              "name": {
+                "$ref": "#/definitions/text"
+              },
+              "url": {
+                "$ref": "#/definitions/https"
+              },
+              "blurb": {
+                "$ref": "#/definitions/text"
+              }
+            },
+            "required": ["id", "name", "url", "blurb"],
+            "additionalProperties": false
+          }
+        ]
+      }
+    }
+  },
+  "required": ["site", "location", "units", "content", "games"],
+  "additionalProperties": false,
+  "definitions": {
+    "text": {
+      "type": "string",
+      "minLength": 1
+    },
+    "https": {
+      "type": "string",
+      "format": "uri",
+      "pattern": "^https://"
+    }
+  }
+}

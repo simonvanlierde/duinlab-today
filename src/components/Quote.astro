@@ -1,0 +1,17 @@
+---
+import type { Quote } from "../lib/types";
+
+interface Props {
+  quote: Quote;
+}
+
+const { quote } = Astro.props;
+---
+
+<figure class="quote">
+	<blockquote>&ldquo;{quote.text}&rdquo;</blockquote>
+	<figcaption>
+		{quote.author}{" "}
+		<span class="src"><a href={quote.credit.url}>{quote.credit.name}</a></span>
+	</figcaption>
+</figure>

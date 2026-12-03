@@ -1,10 +1,11 @@
 ---
 import Cue from "../components/Cue.astro";
-import Dune from "../components/Dune.astro";
 import Foot from "../components/Foot.astro";
 import Games from "../components/Games.svelte";
+import Masthead from "../components/Masthead.astro";
 import Pictures from "../components/Pictures.astro";
 import Quiz from "../components/Quiz.svelte";
+import Quote from "../components/Quote.astro";
 import { bodiesAt, moonPath, PHASE_SUN, saturation } from "../components/sky";
 import Base from "../layouts/Base.astro";
 import { forecastUrl, site } from "../lib/config";
@@ -31,6 +32,8 @@ const tides = today.tides ?? null;
 const events = today.events?.items.length ? today.events : null;
 const eventPreview = previewEvents(events?.items ?? []);
 const eventMore = events?.items.filter((e) => !eventPreview.includes(e)) ?? [];
+const recipePreview = today.recipes.slice(0, 5);
+const recipeMore = today.recipes.slice(recipePreview.length);
 const tideTimes = (kind: "high" | "low") =>
   (tides?.events ?? [])
     .filter((e) => e.kind === kind)
@@ -62,127 +65,121 @@ const what = site.site.description;
 ---
 
 <Base
-	today={today}
-	phase={phase}
-	forced={forced}
-	saturation={saturation(weather)}
-	planets={planets}
+	daily={{ today, phase, forced, saturation: saturation(weather), planets }}
 	title={`${site.site.title} - ${heading}`}
 	description={what}
 >
-	<a class="skip" href="#paper">Skip to the paper</a>
-	<header class="sky">
-		<div class="wrap mast">
-			<div>
-				<div class="date-time"><h1>{heading}</h1><time data-clock>{clock(now)}</time></div>
-				{
-					occasion && (
-						<p class="occasion">
-							<a href={occasion.sky ? SKY_EVENTS : HOLIDAYS} title={occasion.sky ? `Sky events in ${site.location.name} on timeanddate.com` : "Dutch holidays on Google Calendar"}>{occasion.text}<span class="sr"> ({occasion.sky ? "Sky events on timeanddate.com" : "Dutch holidays on Google Calendar"})</span></a>
-						</p>
-					)
-				}
-			</div>
+	<Masthead>
+		<div>
+			<div class="date-time"><h1>{heading}</h1><time data-clock>{clock(now)}</time></div>
 			{
-				weather && (
-					<ul class="plain strip">
-						<li>
-							<a class="wx" href={forecastUrl} title={`${windLine(weather.now)}. The week ahead on meteoblue`}>
-								<span class="temp">{temperature(weather.now.temperatureC)}{site.units.temperature === "fahrenheit" ? "°F" : <>°<span class="sr">C</span></>}</span>
-								{` ${weather.now.description}, ${temperature(weather.today.maxC)}° / ${temperature(weather.today.minC)}° · wind ${weather.now.windFrom} ${weather.now.windBeaufort}`}
-								<span class="sr">. {windLine(weather.now)}. The week ahead on meteoblue</span>
-							</a>
-							{rain && (
-								<>
-									{" · "}
-									<a href={(weather.rainCredit ?? weather.credit).url} title={`Rain radar: ${(weather.rainCredit ?? weather.credit).name}`}>
-										{rain.toLowerCase()}
-										<span class="sr"> (rain radar: {(weather.rainCredit ?? weather.credit).name})</span>
-									</a>
-								</>
-							)}
-							{weather.air && (
-								<>
-									{" · "}
-									<a href="https://open-meteo.com/en/docs/air-quality-api" title="Air quality and pollen: Open-Meteo">{weather.air}<span class="sr"> (Open-Meteo)</span></a>
-								</>
-							)}
-						</li>
-					</ul>
+				occasion && (
+					<p class="occasion">
+						<a href={occasion.sky ? SKY_EVENTS : HOLIDAYS} title={occasion.sky ? `Sky events in ${site.location.name} on timeanddate.com` : "Dutch holidays on Google Calendar"}>{occasion.text}<span class="sr"> ({occasion.sky ? "Sky events on timeanddate.com" : "Dutch holidays on Google Calendar"})</span></a>
+					</p>
 				)
 			}
 		</div>
-		<button class="orb sun" type="button" popovertarget="almanac" data-orb="sun" hidden={!bodies.sun.show} style={orb(bodies.sun)} aria-label="Sun: sun and moon times"></button>
-		<button class="orb moon" type="button" popovertarget="almanac" data-orb="moon" data-moon-label hidden={!bodies.moon.show} style={orb(bodies.moon)} aria-label={`${bodies.moon.label}: sun and moon times`}>
-			<svg viewBox="0 0 18 18" width="26" height="26" aria-hidden="true">
-				<circle cx="9" cy="9" r="8.6" fill="currentColor" opacity=".16" />
-				<path data-moon-path d={moonPath(bodies.moon, 9)} fill="currentColor" />
-			</svg>
-		</button>
-		<button class="orb star" type="button" popovertarget="almanac" data-orb="star" data-star-label hidden={!bodies.star.show} style={orb(bodies.star)} aria-label={`${bodies.star.name}: sun and moon times`}></button>
 		{
-			bodies.planets.map((p) => (
-				<button class="orb planet" type="button" popovertarget="almanac" data-planet={p.name} hidden={!p.show} style={orb(p)} aria-label={`${p.name}: planets, sun and moon times`}>
-					<span class="pt"></span><span class="tag" aria-hidden="true">{p.name}</span>
-				</button>
-			))
+			weather && (
+				<ul class="plain strip">
+					<li>
+						<a class="wx" href={forecastUrl} title={`${windLine(weather.now)}. The week ahead on meteoblue`}>
+							<span class="temp">{temperature(weather.now.temperatureC)}{site.units.temperature === "fahrenheit" ? "°F" : <>°<span class="sr">C</span></>}</span>
+							{` ${weather.now.description}, ${temperature(weather.today.maxC)}° / ${temperature(weather.today.minC)}° · wind ${weather.now.windFrom} ${weather.now.windBeaufort}`}
+							<span class="sr">. {windLine(weather.now)}. The week ahead on meteoblue</span>
+						</a>
+						{rain && (
+							<>
+								{" · "}
+								<a href={(weather.rainCredit ?? weather.credit).url} title={`Rain radar: ${(weather.rainCredit ?? weather.credit).name}`}>
+									{rain.toLowerCase()}
+									<span class="sr"> (rain radar: {(weather.rainCredit ?? weather.credit).name})</span>
+								</a>
+							</>
+						)}
+						{weather.air && (
+							<>
+								{" · "}
+								<a href="https://open-meteo.com/en/docs/air-quality-api" title="Air quality and pollen: Open-Meteo">{weather.air}<span class="sr"> (Open-Meteo)</span></a>
+							</>
+						)}
+					</li>
+				</ul>
+			)
 		}
-		<div id="almanac" class="almanac" popover role="region" aria-labelledby="almanac-title">
-			<div class="almanac-head">
-				<h2 id="almanac-title" tabindex="-1">Almanac</h2>
-				<button type="button" popovertarget="almanac" popovertargetaction="hide">Close</button>
-			</div>
-			<div class="almanac-details">
-				<div class="almanac-selected" hidden></div>
-				<section class="almanac-group" aria-labelledby="almanac-sun-moon">
-					<h3 id="almanac-sun-moon">Sun and moon</h3>
-					<div data-almanac-body="sun" data-almanac-name="Sun">
-						<p>Sunrise <b>{almanac.sunrise}</b>, sunset <b>{almanac.sunset}</b></p>
-						<p>Golden hour from <b>{almanac.golden}</b></p>
-						<p>{almanac.daylight}</p>
-					</div>
-					<div data-almanac-body="moon" data-almanac-name="Moon">
-						<p data-moon-line>{bodies.moon.line}</p>
-						<p>{moon.rise ? <>Moonrise <b>{clock(moon.rise)}</b></> : "No moonrise today"}</p>
-						<p>{moon.set ? <>Moonset <b>{clock(moon.set)}</b></> : "No moonset today"}</p>
-					</div>
-					<div data-almanac-body="star" data-almanac-name="Star" hidden={!bodies.star.show}>
-						<p data-star-line>{bodies.star.name}, {Math.round(bodies.star.alt)}° above the horizon</p>
-					</div>
-				</section>
-				<section class="almanac-group" aria-labelledby="almanac-planets" hidden={!tonight.length}>
-					<h3 id="almanac-planets">Planets tonight</h3>
-					{bodies.planets.map((planet) => {
-						const window = tonight.find((item) => item.name === planet.name);
-						return (
-							<div data-almanac-body={planet.name} data-almanac-name={planet.name} hidden={!window}>
-								<p class="planet-window"><b class="planet-name">{planet.name}</b>{" "}<span class="planet-observing">{window ? window.line.slice(planet.name.length + 1) : "No remaining observing window tonight."}</span></p>
-							</div>
-						);
-					})}
-				</section>
-				{(tides || sea) && (
-					<section class="almanac-group" aria-labelledby="almanac-sea">
-						<h3 id="almanac-sea">At Scheveningen</h3>
-						{tides && (
-							<p>
-								High water <b>{tideTimes("high")}</b>, low <b>{tideTimes("low")}</b> at{" "}
-								<a href={tides.url}>Scheveningen</a>
-							</p>
-						)}
-						{sea && (
-							<p>
-								Water{" "}
-								<b>{[sea.temperatureC !== null && `${temperature(sea.temperatureC, 1).toFixed(1)} ${temperatureUnit}`, sea.waveHeightM !== null && `waves ${sea.waveHeightM.toFixed(1)} m`].filter(Boolean).join(", ")}</b>{" "}
-								<span class="src"><a href={sea.credit.url}>{sea.credit.name}</a></span>
-							</p>
-						)}
+		<Fragment slot="sky">
+			<button class="orb sun" type="button" popovertarget="almanac" data-orb="sun" hidden={!bodies.sun.show} style={orb(bodies.sun)} aria-label="Sun: sun and moon times"></button>
+			<button class="orb moon" type="button" popovertarget="almanac" data-orb="moon" data-moon-label hidden={!bodies.moon.show} style={orb(bodies.moon)} aria-label={`${bodies.moon.label}: sun and moon times`}>
+				<svg viewBox="0 0 18 18" width="26" height="26" aria-hidden="true">
+					<circle cx="9" cy="9" r="8.6" fill="currentColor" opacity=".16" />
+					<path data-moon-path d={moonPath(bodies.moon, 9)} fill="currentColor" />
+				</svg>
+			</button>
+			<button class="orb star" type="button" popovertarget="almanac" data-orb="star" data-star-label hidden={!bodies.star.show} style={orb(bodies.star)} aria-label={`${bodies.star.name}: sun and moon times`}></button>
+			{
+				bodies.planets.map((p) => (
+					<button class="orb planet" type="button" popovertarget="almanac" data-planet={p.name} hidden={!p.show} style={orb(p)} aria-label={`${p.name}: planets, sun and moon times`}>
+						<span class="pt"></span><span class="tag" aria-hidden="true">{p.name}</span>
+					</button>
+				))
+			}
+			<div id="almanac" class="almanac" popover role="region" aria-labelledby="almanac-title">
+				<div class="almanac-head">
+					<h2 id="almanac-title" tabindex="-1">Almanac</h2>
+					<button type="button" popovertarget="almanac" popovertargetaction="hide">Close</button>
+				</div>
+				<div class="almanac-details">
+					<div class="almanac-selected" hidden></div>
+					<section class="almanac-group" aria-labelledby="almanac-sun-moon">
+						<h3 id="almanac-sun-moon">Sun and moon</h3>
+						<div data-almanac-body="sun" data-almanac-name="Sun">
+							<p>Sunrise <b>{almanac.sunrise}</b>, sunset <b>{almanac.sunset}</b></p>
+							<p>Golden hour from <b>{almanac.golden}</b></p>
+							<p>{almanac.daylight}</p>
+						</div>
+						<div data-almanac-body="moon" data-almanac-name="Moon">
+							<p data-moon-line>{bodies.moon.line}</p>
+							<p>{moon.rise ? <>Moonrise <b>{clock(moon.rise)}</b></> : "No moonrise today"}</p>
+							<p>{moon.set ? <>Moonset <b>{clock(moon.set)}</b></> : "No moonset today"}</p>
+						</div>
+						<div data-almanac-body="star" data-almanac-name="Star" hidden={!bodies.star.show}>
+							<p data-star-line>{bodies.star.name}, {Math.round(bodies.star.alt)}° above the horizon</p>
+						</div>
 					</section>
-				)}
+					<section class="almanac-group" aria-labelledby="almanac-planets" hidden={!tonight.length}>
+						<h3 id="almanac-planets">Planets tonight</h3>
+						{bodies.planets.map((planet) => {
+							const window = tonight.find((item) => item.name === planet.name);
+							return (
+								<div data-almanac-body={planet.name} data-almanac-name={planet.name} hidden={!window}>
+									<p class="planet-window"><b class="planet-name">{planet.name}</b>{" "}<span class="planet-observing">{window ? window.line.slice(planet.name.length + 1) : "No remaining observing window tonight."}</span></p>
+								</div>
+							);
+						})}
+					</section>
+					{(tides || sea) && (
+						<section class="almanac-group" aria-labelledby="almanac-sea">
+							<h3 id="almanac-sea">At Scheveningen</h3>
+							{tides && (
+								<p>
+									High water <b>{tideTimes("high")}</b>, low <b>{tideTimes("low")}</b> at{" "}
+									<a href={tides.url}>Scheveningen</a>
+								</p>
+							)}
+							{sea && (
+								<p>
+									Water{" "}
+									<b>{[sea.temperatureC !== null && `${temperature(sea.temperatureC, 1).toFixed(1)} ${temperatureUnit}`, sea.waveHeightM !== null && `waves ${sea.waveHeightM.toFixed(1)} m`].filter(Boolean).join(", ")}</b>{" "}
+									<span class="src"><a href={sea.credit.url}>{sea.credit.name}</a></span>
+								</p>
+							)}
+						</section>
+					)}
+				</div>
 			</div>
-		</div>
-		<Dune />
-	</header>
+		</Fragment>
+	</Masthead>
 
 	<main class="wrap front" id="paper">
 		{pictures.length > 0 && <Pictures pictures={pictures} />}
@@ -234,6 +231,8 @@ const what = site.site.description;
 					</section>
 				)
 			}
+			{/* Only one copy is visible, so the quote's link follows the same order as the page. */}
+			{quote && <Quote quote={quote} />}
 		</div>
 		{
 			today.games.length > 0 && (
@@ -267,17 +266,7 @@ const what = site.site.description;
 				</section>
 			)
 		}
-		{
-			quote && (
-				<figure class="quote">
-					<blockquote>&ldquo;{quote.text}&rdquo;</blockquote>
-					<figcaption>
-						{quote.author}{" "}
-						<span class="src"><a href={quote.credit.url}>{quote.credit.name}</a></span>
-					</figcaption>
-				</figure>
-			)
-		}
+		{quote && <Quote quote={quote} />}
 	</main>
 
 	<div class="wrap extras">
@@ -286,17 +275,17 @@ const what = site.site.description;
 			<section class="recipes" aria-labelledby="h-recipes">
 				<Cue id="h-recipes">Recipes</Cue>
 				<ul class="plain">
-					{today.recipes.slice(0, 3).map((r) => (
+					{recipePreview.map((r) => (
 						<li>
 							<span class="paper">{r.source}</span>{" "}<a href={r.url}>{r.title}</a>
 						</li>
 					))}
 				</ul>
-				{today.recipes.length > 3 && (
+				{recipeMore.length > 0 && (
 					<details class="more">
 						<summary>More recipes</summary>
 						<ul class="plain">
-							{today.recipes.slice(3).map((r) => (
+							{recipeMore.map((r) => (
 								<li><span class="paper">{r.source}</span>{" "}<a href={r.url}>{r.title}</a></li>
 							))}
 						</ul>
@@ -328,14 +317,13 @@ const what = site.site.description;
 						</ul>
 					</details>
 				)}
-				<p class="src"><a href={events.url}>{events.credit.name}</a></p>
 			</section>
 		)
 	}
 
 	</div>
 
-	<Foot><a href="/yesterday">Yesterday's paper</a> &middot; <a href="/about">About</a> &middot;</Foot>
+	<Foot><a href="/yesterday">Yesterday's paper</a> &middot;</Foot>
 	<script>
 		const almanac = document.querySelector<HTMLElement>("#almanac");
 		const title = almanac?.querySelector<HTMLElement>("#almanac-title");

@@ -1,14 +1,8 @@
 ---
-import { site } from "../lib/config";
-import "../styles/global.css";
-import Dune from "../components/Dune.astro";
 import Foot from "../components/Foot.astro";
-import { PHASE_SUN, SKY, saturation, skyAt } from "../components/sky";
-import { sunAltitude } from "../lib/sun";
-import { readWeather } from "../lib/today";
-
-// Set in astro.config.mjs: the first 8 hex of the SHA-256 of public/og.png.
-declare const __OG_VERSION__: string;
+import Masthead from "../components/Masthead.astro";
+import { site } from "../lib/config";
+import Base from "./Base.astro";
 
 interface Props {
   title: string;
@@ -16,62 +10,17 @@ interface Props {
   /** Override the current sky for a missing page. */
   sky?: "day" | "night";
 }
+
 const { title, description, sky } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
-const now = Date.now();
-const s = sky
-  ? skyAt(PHASE_SUN[sky].alt, true, SKY)
-  : skyAt(
-      sunAltitude(now, site.location.latitude, site.location.longitude),
-      sunAltitude(now + 600000, site.location.latitude, site.location.longitude) >
-        sunAltitude(now, site.location.latitude, site.location.longitude),
-      SKY,
-    );
-// the same cloud-greyed sky as the front page; a missing page keeps its fixed sky
-const sat = sky ? 1 : saturation(await readWeather(new Date()).catch(() => null));
-const style = Object.entries({ ...s.vars, "--sat": String(sat) })
-  .map(([k, v]) => `${k}:${v}`)
-  .join(";");
 ---
 
-<!doctype html>
-<html lang="en" data-ground={s.dark ? "dark" : "light"} style={style}>
-	<head>
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
-		<title>{title}</title>
-		<meta name="description" content={description} />
-		<link rel="canonical" href={canonical} />
-		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-		<link rel="manifest" href="/manifest.webmanifest" />
-		<meta name="theme-color" content="#0a1030" />
-		{Astro.response.status !== 404 && (
-			<>
-				<meta property="og:type" content="website" />
-				<meta property="og:site_name" content={site.site.title} />
-				<meta property="og:title" content={title} />
-				<meta property="og:description" content={description} />
-				<meta property="og:url" content={canonical} />
-				<meta property="og:image" content={`${site.site.url}/og.png?v=${__OG_VERSION__}`} />
-				<meta property="og:image:width" content="1200" />
-				<meta property="og:image:height" content="630" />
-				<meta property="og:image:alt" content={`${site.site.title} on a dusk sky over pink dunes`} />
-				<meta name="twitter:card" content="summary_large_image" />
-			</>
-		)}
-	</head>
-	<body>
-		<header class="sky sky-slim">
-			<div class="wrap mast">
-				<nav aria-label="Site"><a class="home" href="/">{site.site.title}</a></nav>
-				<h1><slot name="title" /></h1>
-			</div>
-			<Dune />
-		</header>
-		<main class="wrap prose" id="paper">
-			<slot />
-		</main>
-		<Foot><a href="/">Today's paper</a> &middot;</Foot>
-	</body>
-</html>
+<Base {title} {description} {sky}>
+	<Masthead compact>
+		<nav aria-label="Site"><a class="home" href="/">{site.site.title}</a></nav>
+		<h1><slot name="title" /></h1>
+	</Masthead>
+	<main class="wrap prose" id="paper">
+		<slot />
+	</main>
+	<Foot><a href="/">Today's paper</a> &middot;</Foot>
+</Base>

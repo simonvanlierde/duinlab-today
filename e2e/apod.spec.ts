@@ -1,5 +1,9 @@
 import { expect, test } from "@playwright/test";
 
+const moon = "Moon & stars";
+const note = "Example astronomy note for the preview. On the live page this text comes from NASA.";
+const source = "https://science.nasa.gov/image-article/example-apod/";
+
 test.beforeEach(async ({ page }) => {
   await page.route("https://images.metmuseum.org/**", (route) =>
     route.fulfill({
@@ -9,40 +13,40 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test("source explanations open on the paper and start collapsed in the viewer", async ({ page }) => {
+test("picture context is available in the viewer, not on the paper", async ({ page }) => {
   await page.goto("/");
-  const slide = page.locator(".slide").filter({
-    has: page.getByRole("link", { name: "Look closer: Moon & stars" }),
-  });
-  const explanation = slide.locator("details");
-  await expect(explanation).not.toHaveAttribute("open", "");
-  await explanation.locator("summary").focus();
-  await page.keyboard.press("Enter");
-  await expect(explanation.locator("p")).toHaveText("The Moon & stars. A second sentence.");
-  await expect(explanation.locator("p")).toBeVisible();
-  await slide.getByRole("link", { name: "Look closer: Moon & stars" }).click();
+  await expect(page.getByText("About this picture", { exact: true })).toHaveCount(0);
+  await page.getByRole("link", { name: `Look closer: ${moon}` }).click();
   const viewer = page.getByRole("dialog", { name: "Picture viewer" });
   const context = viewer.locator("details");
+  await expect(viewer.getByRole("link", { name: moon })).toHaveAttribute("href", source);
   await expect(context).not.toHaveAttribute("open", "");
-  await context.locator("summary").click();
-  await expect(context.locator("p")).toBeVisible();
-  await expect(context.locator("p")).toHaveText("The Moon & stars. A second sentence.");
   await context.locator("summary").focus();
+  await page.keyboard.press("Enter");
+  await expect(context.locator("p")).toHaveText(note);
+  await expect(context.locator("p")).toBeVisible();
+
   await page.keyboard.press("ArrowRight");
   await expect(viewer.getByRole("region", { name: "Enlarged picture" })).toBeFocused();
-  await expect(viewer.locator("details")).toHaveCount(0);
-  await page.keyboard.press("ArrowLeft");
-  await expect(viewer.locator("details")).not.toHaveAttribute("open", "");
+  await expect(context).not.toHaveAttribute("open", "");
+  await context.locator("summary").click();
+  await expect(context).toContainText("Oil on canvas");
+  await expect(context.getByRole("link", { name: "Read about this picture" })).toHaveAttribute(
+    "href",
+    "https://museum.example/notes/436535",
+  );
+  await page.keyboard.press("ArrowRight");
+  await context.locator("summary").click();
+  await expect(context).toContainText("12th-century crypt");
+  await expect(viewer.getByRole("link", { name: /Wikimedia Commons/ })).toHaveAttribute("href", /creativecommons.org/);
+  await page.keyboard.press("ArrowRight");
+  await expect(context).toHaveCount(0);
 });
 
 test.describe("APOD without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("source explanations remain available without JavaScript", async ({ page }) => {
+  test("the title still links to the picture's dated source page", async ({ page }) => {
     await page.goto("/");
-    const context = page.locator(".slide details").first();
-    await expect(context).not.toHaveAttribute("open", "");
-    await context.locator("summary").click();
-    await expect(context.locator("p")).toBeVisible();
-    await expect(context.locator("p")).toHaveText("The Moon & stars. A second sentence.");
+    await expect(page.getByRole("link", { name: moon, exact: true })).toHaveAttribute("href", source);
   });
 });

@@ -15,6 +15,7 @@ import {
   parseSmk,
   parseWellcome,
 } from "../../src/lib/sources/picture";
+import { fetchApod } from "../../src/lib/sources/pictures/apod";
 import { firstPicture } from "../../src/lib/sources/pictures/kit";
 import { wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
 import { parseQuote } from "../../src/lib/sources/quote";
@@ -187,6 +188,7 @@ describe("parsers", () => {
       })?.fullImageUrl,
     ).toBeUndefined();
     expect(parseMet(metObject)?.imageUrl).toBe(metObject.primaryImageSmall);
+    expect(parseMet(metObject)?.explanation).toBe(`${metObject.medium} · ${metObject.dimensions}`);
     expect(parseRijks(rijksObject)?.fullImageUrl).toBe("https://iiif.micr.io/mPymb/full/max/0/default.jpg");
   });
 
@@ -279,6 +281,9 @@ describe("parsers", () => {
     expect(parseSmk(after)?.by).toBeNull();
     expect(parseSmk({ ...smk.items[1], production: [{ creator: "Ubekendt", creator_role: null }] })?.by).toBeNull();
     expect(parseSmk({ ...smk.items[1], public_domain: false })).toBeNull();
+    expect(parseSmk({ ...smk.items[1], techniques: ["<b>Oil on canvas</b>"] })?.explanation).toBe("Oil on canvas");
+    expect(parseSmk({ ...smk.items[1], materials: ["Oak"] })?.explanation).toBe("Oak");
+    expect(parseSmk(smk.items[1])?.explanation).toBeUndefined();
   });
 
   it("takes an openly licensed Wellcome image and sizes its preview from the aspect ratio", () => {
@@ -552,12 +557,39 @@ describe("pictures", () => {
         });
         const result = fetchPictures("2026-11-06", "k", ["met", "aic", "rijks"]);
         await vi.advanceTimersByTimeAsync(5000);
-        expect((await result)[0]?.title).toBe(apiOk ? "Moon" : "Moon & stars");
+        expect((await result)[0]).toMatchObject({
+          title: apiOk ? "Moon" : "Moon & stars",
+          pageUrl: "https://science.nasa.gov/image-article/apod-2026-november-6-moon/",
+        });
       } finally {
         vi.useRealTimers();
       }
     },
   );
+
+  it("returns a valid API picture without waiting for a slow feed", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", async (url: string) => {
+        if (new URL(url).hostname === "science.nasa.gov") {
+          await new Promise((resolve) => setTimeout(resolve, 3900));
+          return new Response(nasaFeed);
+        }
+        return Response.json(goodApod);
+      });
+      let title: string | undefined;
+      const result = fetchApod("2026-11-06", "k").then((picture) => {
+        title = picture?.title;
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      const earlyTitle = title;
+      await vi.advanceTimersByTimeAsync(3400);
+      await result;
+      expect(earlyTitle).toBe("Moon");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("replaces generic museum medium text with the title and artist, retaining descriptions", () => {
     const work = {
@@ -606,31 +638,28 @@ describe("pictures", () => {
     });
   }
 
-  it("asks every source and returns what answered, one per source", async () => {
-    stubFetch();
+  it("asks the configured sources and leaves out SMK in The Hague", async () => {
+    const hosts: string[] = [];
+    stubFetch(true, hosts);
     const got = await fetchPictures("2026-11-06", "k");
-    expect(got.map((p) => p.kind).sort()).toEqual(["apod", "cleveland", "met", "smk", "wellcome"]);
+    expect(got.map((p) => p.kind).sort()).toEqual(["apod", "cleveland", "met", "wellcome"]);
+    expect(hosts).not.toContain("api.smk.dk");
   });
 
   it("picks the same artwork for the same date and skips sources already held", async () => {
     const hosts: string[] = [];
     stubFetch(true, hosts);
     const one = await fetchPictures("2026-11-06", undefined);
-    expect(one.map((p) => p.kind)).toEqual(["met", "cleveland", "smk", "wellcome"]);
+    expect(one.map((p) => p.kind)).toEqual(["met", "cleveland", "wellcome"]);
     expect(await fetchPictures("2026-11-06", undefined)).toEqual(one);
     hosts.length = 0;
-    await fetchPictures("2026-11-06", "k", ["met", "cleveland", "smk", "wellcome"]);
+    await fetchPictures("2026-11-06", "k", ["met", "cleveland", "wellcome"]);
     expect(hosts.filter((h) => h !== "img")).toEqual(["science.nasa.gov", "api.nasa.gov"]);
   });
 
   it("lets each source fail or hang on its own", async () => {
     stubFetch(false);
-    expect((await fetchPictures("2026-11-06", "k")).map((p) => p.kind)).toEqual([
-      "met",
-      "cleveland",
-      "smk",
-      "wellcome",
-    ]);
+    expect((await fetchPictures("2026-11-06", "k")).map((p) => p.kind)).toEqual(["met", "cleveland", "wellcome"]);
     vi.stubGlobal("fetch", async () => new Response("", { status: 500 }));
     expect(await fetchPictures("2026-11-06", "k")).toEqual([]);
     // APOD hangs: the others come back once the deadline passes
@@ -645,7 +674,7 @@ describe("pictures", () => {
     const pic = (kind: string, title: string) =>
       ({ kind, title }) as unknown as Parameters<typeof mergePictures>[0][number];
     const merged = mergePictures(
-      [pic("cleveland", "stored"), pic("met", "stored")],
+      [pic("cleveland", "stored"), pic("met", "stored"), pic("smk", "stored")],
       [pic("apod", "new"), pic("cleveland", "reshuffled"), pic("rijks", "new")],
       [pic("wikipedia", "new")],
     );
@@ -680,7 +709,6 @@ describe("day assembly and cache", () => {
     const day = await buildDay("2026-11-06", new Date(), "k", prev);
     // the sources that no stored picture covers are asked too
     expect(hosts.sort()).toEqual([
-      "api.smk.dk",
       "api.wellcomecollection.org",
       "api.wikimedia.org",
       "collectionapi.metmuseum.org",
@@ -973,7 +1001,7 @@ describe("hardening", () => {
     expect(incomplete(merged, true)).toBe(true);
     const complete = {
       ...merged,
-      pictures: ["apod", "met", "wikipedia", "cleveland", "smk", "wellcome"].map((kind) => ({
+      pictures: ["apod", "met", "wikipedia", "cleveland", "wellcome"].map((kind) => ({
         kind,
       })),
     } as typeof merged;

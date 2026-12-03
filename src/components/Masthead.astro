@@ -1,0 +1,18 @@
+---
+import Dune from "./Dune.astro";
+
+interface Props {
+  compact?: boolean;
+}
+
+const { compact = false } = Astro.props;
+---
+
+<a class="skip" href="#paper">{compact ? "Skip to content" : "Skip to the paper"}</a>
+<header class:list={["sky", { "sky-slim": compact }]}>
+	<div class="wrap mast">
+		<slot />
+	</div>
+	<slot name="sky" />
+	<Dune />
+</header>

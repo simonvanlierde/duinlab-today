@@ -42,20 +42,19 @@ Met, the Cleveland Museum of Art), never generated text. The same `/today.json` 
   (Open-Meteo air-quality API, no key, credited) shows only when the European AQI is 60 or more
   or a pollen count is high.
 - Recipes: the three newest recipes from the Guardian, BBC Good Food and Love and Lemons, title
-  and link only. One per source is visible; More recipes expands the rest. NYT Cooking is left out: it has no public feed.
+  and link only. The first five are visible. More recipes expands the rest. NYT Cooking is left out: it has no public feed.
 - The Hague's page shows Did you know and leaves out the featured article and On this day; other
-  configurations can show any of the three. Without the article, the quote follows the pictures.
-- On a desktop screen shorter than 760 px, On this day and the quote follow the main reading and
-  games. Compact spacing targets a 600 px-high screen; longer daily content can still scroll.
+  configurations can show any of the three. On desktop the quote follows the quiz.
+- Compact spacing targets a 600 px-high desktop screen. The quote and longer daily content can scroll.
 - Live feeds (weather, recipes) use cached responses while refreshing usable stale entries in
   the background. Cold or expired entries wait for a fetch; weather is never served more than
   about 2 h past its 15 minutes.
 - Sources: Wikipedia featured feed (On this day, Did you know, the featured article), Wiktionary word of the day,
   Open Trivia DB (three questions per day, CC BY-SA 4.0, credited), NASA APOD (API key), The
-  Met collection API (public-domain highlights), the Cleveland Museum of Art (CC0), SMK (public domain), the Wellcome
+  Met collection API (public-domain highlights), the Cleveland Museum of Art (CC0), the Wellcome
   Collection (open licences, limited to botany, plants, birds and animals), the Wikipedia
   picture of the day (credited with its licence),
-  ZenQuotes (credited).
+  ZenQuotes (credited). SMK is an optional picture source.
 - Local Hague, below the paper: high and low water at Scheveningen (Rijkswaterstaat, in the
   moon's popover), and this week's shows and events from Paard, Amare and DenHaag.com. The five-item preview
   takes at most two per site when several are available; More events expands the rest.
@@ -83,7 +82,9 @@ Local Hague adapters are disabled for other cities. Configuration and fork deplo
 
 - Public, no accounts. Checkmarks and streaks stay in each browser (`localStorage`).
   Games and the quiz must still work when storage is unavailable, such as in private windows.
-- Each source fails on its own: a missing source drops its section, never the page. The pictures are a swipe strip of up to five, one per source, each with its own caption and credit; a source that fails drops only its slide.
+- Each source fails on its own: a missing source drops its section, never the page. The picture strip
+  has one slide per configured source, each with its own caption and credit. A source that fails
+  drops only its slide.
 - The page must read fully without JavaScript; only checkmarks, streaks and the quiz need it.
 - English only.
 - Open decision: a shared view of each other's progress, later, which would need server state.
@@ -107,15 +108,15 @@ lines come with each source. There are no measured usage figures or testimonials
   desktop keeps the games in a side rail.
 - Nothing personal leaves the browser.
 - The date and time share a masthead row. Recipes and events sit side by side on desktop.
-- Phone pictures keep a short, stable frame and show the whole image. Sun and moon remain
+- Phone pictures keep a stable frame and show the whole image. Sun and moon remain
   the quiet controls for the almanac.
 - Tapping a moon, planet or bright star brings that object's details to the top of the almanac, with the
   remaining information below. Without JavaScript the complete overview still opens.
 - Pictures open in a larger viewer with zoom, touch and keyboard navigation, and their existing
   captions and source links. Closing returns to the same place in the paper.
   The viewer uses source originals when supplied and falls back to the preview if they fail.
-  "Open original" links to the image directly. NASA's source explanation, when available, starts
-  collapsed under "About this picture" and works without JavaScript.
+  Source context starts collapsed under "About this picture" in the viewer. Without JavaScript,
+  the title links to the source page for context.
 - Picture selectors sit below the caption, leaving the whole work visible. NASA leads when
   available; its official daily feed recovers pictures missing from the API.
 - Quiz answers stay in sync across tabs in the same browser. The first saved answer is kept.

@@ -56,29 +56,36 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   // 2016 is a war and skipped: the first event that is not grim
   await expect(section("h-otd").locator(".year")).toHaveText("2012");
   await expect(section("h-otd")).toContainText("Tammy Baldwin");
-  await expect(page.locator(".quote")).toContainText("Your mind is infinite, it's your doubts that are limiting.");
-  await expect(page.locator(".quote figcaption")).toContainText("Robert Kiyosaki");
+  await expect(page.locator(".quote:visible")).toContainText(
+    "Your mind is infinite, it's your doubts that are limiting.",
+  );
+  await expect(page.locator(".quote:visible figcaption")).toContainText("Robert Kiyosaki");
   await expect(page.locator(".wx")).toContainText(/5°C\s*overcast, 9° \/ 2°/);
   await expect(page.locator(".strip")).toContainText(/rain expected around \d{2}:\d{2}/);
   await expect(page.locator(".strip")).toContainText("Grass pollen high today · Air quality poor (AQI 64)");
   await expect(section("h-events").locator(":scope > ul > li")).toHaveCount(5);
+  await expect(section("h-events").locator(":scope > .src")).toHaveCount(0);
   await expect(section("h-events").locator("li").first()).toContainText(/^Tomorrow 19:20 Takuya Kuroda/);
   await expect(section("h-recipes").locator(":scope > ul .paper")).toHaveText([
     "The Guardian",
     "Good Food",
     "Love and Lemons",
+    "The Guardian",
+    "Good Food",
   ]);
   await expect(section("h-recipes").locator(":scope > ul > li")).toHaveText([
     /The Guardian fixture recipe: dune bread/,
     /Good Food fixture recipe: dune bread/,
     /Love and Lemons fixture recipe: dune bread/,
+    /The Guardian fixture soup/,
+    /Good Food fixture soup/,
   ]);
 });
 
 test("an old train preference no longer hides the paper", async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem("today.mode.v1", "train"));
   await page.goto("/");
-  for (const visible of [".pic", ".quote", "#h-recipes", "section.quiz"])
+  for (const visible of [".pic", ".quote:visible", "#h-recipes", "section.quiz"])
     await expect(page.locator(visible)).toBeVisible();
   await expect(page.getByRole("button", { name: /^(Coffee|Train)$/ })).toHaveCount(0);
 });
@@ -220,14 +227,14 @@ test("the paper leads on phones and games stay visible on desktop", async ({ pag
     await expect(page.locator("#paper > :first-child")).toHaveClass(/\bpic\b/);
     const reading = await page.locator(".reading").boundingBox();
     expect(box && reading && reading.y + reading.height <= box.y).toBeTruthy();
-    for (const selector of [".feat", ".otd", ".quote"]) {
+    for (const selector of [".feat", ".otd", ".quote:visible"]) {
       const secondary = await page.locator(selector).boundingBox();
       expect(box && secondary && box.y + box.height <= secondary.y).toBeTruthy();
     }
     const order = await page.locator("#paper").evaluate((paper) => {
       const games = paper.querySelector(".rail");
       if (!games) return false;
-      return [".feat", ".otd", ".quote"].every((selector) => {
+      return [".feat", ".otd", ":scope > .quote"].every((selector) => {
         const section = paper.querySelector(selector);
         return section && Boolean(games.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING);
       });
@@ -266,17 +273,23 @@ test("desktop reading keeps the complete article directly under the pictures", a
   expect(gap).toBeLessThanOrEqual(9);
 });
 
-test("without the featured article and On this day, the quote follows the pictures", async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto("/");
-  // as a configuration with content.featured and content.onThisDay off renders it
-  await page.locator(".feat, .otd").evaluateAll((sections) => {
-    for (const section of sections) section.remove();
-  });
-  const box = async (selector: string) => (await page.locator(selector).boundingBox()) ?? { x: 0, y: 0, height: 0 };
-  const [pic, quote] = [await box(".pic"), await box(".quote")];
-  expect(Math.abs(quote.x - pic.x)).toBeLessThan(1);
-  expect(quote.y - (pic.y + pic.height)).toBeLessThanOrEqual(9);
+test("the desktop quote follows the quiz with or without the featured article and history", async ({ page }) => {
+  for (const height of [600, 900]) {
+    await page.setViewportSize({ width: 1280, height });
+    await page.goto("/");
+    const quiz = page.locator(".reading .quiz");
+    const quote = page.locator(".quote:visible");
+    for (const remove of [false, true]) {
+      if (remove) {
+        await page.locator(".feat, .otd").evaluateAll((sections) => {
+          for (const section of sections) section.remove();
+        });
+      }
+      const [quizBox, quoteBox] = await Promise.all([quiz.boundingBox(), quote.boundingBox()]);
+      expect(quizBox && quoteBox && Math.abs(quoteBox.x - quizBox.x) < 1).toBeTruthy();
+      expect(quizBox && quoteBox && Math.abs(quoteBox.y - quizBox.y - quizBox.height) < 1).toBeTruthy();
+    }
+  }
 });
 
 test("primary reading fills the first column when picture and article sources are missing", async ({ page }) => {
@@ -324,6 +337,19 @@ test("the picture strip moves with arrows, dots and the keyboard", async ({ page
   await expect(dots.nth(SLIDES - 3)).toHaveAttribute("aria-current", "true");
 });
 
+test("the carousel keeps keyboard focus when a picture title scrolls away", async ({ page }) => {
+  await page.goto("/");
+  const strip = page.getByRole("region", { name: /Pictures of the day/ });
+  const dots = page.locator(".picture-controls .dot");
+  await expect(dots.first()).toHaveAttribute("aria-current", "true");
+  await strip.getByRole("link", { name: "Wheat Field with Cypresses", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
+  await expect(strip).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(dots.nth(2)).toHaveAttribute("aria-current", "true");
+});
+
 test.describe("the pictures without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("are a plain scrollable strip with every caption", async ({ page }) => {
@@ -360,13 +386,10 @@ test("on a short desktop primary reading and games fit while the complete articl
     const edges = await page.evaluate(() => {
       const box = (s: string) => document.querySelector(s)?.getBoundingClientRect();
       return {
-        above: [".pic", ".reading", ".rail"].map((s) => box(s)?.bottom ?? 0),
-        rail: box(".rail")?.bottom ?? 0,
-        quote: box(".quote")?.top ?? 0,
+        above: [".pic", ".reading .quiz", ".rail"].map((s) => box(s)?.bottom ?? 0),
       };
     });
     for (const bottom of edges.above) expect(bottom).toBeLessThanOrEqual(height);
-    expect(edges.quote).toBeGreaterThan(edges.rail);
     const article = page.locator(".feat p");
     expect(await article.evaluate((p) => p.scrollHeight <= p.clientHeight + 1)).toBe(true);
   }
@@ -738,11 +761,48 @@ test("public pages share their own title and description with the site card", as
   await expect(page.locator('meta[property="og:title"]')).toHaveCount(0);
 });
 
+test("the masthead and tab icon are consistent on every HTML page", async ({ page }) => {
+  await page.clock.install();
+  for (const path of ["/?phase=dawn", "/about", "/yesterday", "/missing-icon-test"]) {
+    await page.goto(path, { waitUntil: "load" });
+    await page.clock.fastForward(3100);
+    await expect(page.locator("header.sky .mast h1")).toBeVisible();
+    await expect(page.locator("header.sky .dune")).toHaveCount(1);
+    await expect(page.locator('head link[rel="icon"]')).toHaveAttribute("href", "/favicon.svg");
+  }
+});
+
+test("the dune silhouette and horizon insets stay the same between pages", async ({ page }) => {
+  let horizon: unknown;
+  for (const path of ["/", "/yesterday", "/about"]) {
+    await page.goto(path);
+    const state = await page.locator(".dune").evaluate((dune) => {
+      const mast = dune.parentElement?.querySelector(".mast");
+      const sky = dune.parentElement;
+      return {
+        height: dune.getBoundingClientRect().height,
+        topInset: mast && getComputedStyle(mast).paddingTop,
+        band: sky && getComputedStyle(sky).getPropertyValue("--hz"),
+        paths: [...dune.querySelectorAll("path")].map((path) => ({
+          shape: path.getAttribute("d"),
+          animation: getComputedStyle(path).animationName,
+        })),
+      };
+    });
+    expect(state.paths.map((path) => path.animation)).toEqual(["none", "none"]);
+    horizon ??= state;
+    expect(state).toEqual(horizon);
+  }
+});
+
 test("the about page says what is kept and links the source", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.locator(".wx")).toHaveAttribute("href", /meteoblue\.com/);
-  await page.getByRole("link", { name: "About", exact: true }).click();
+  await expect(page.locator("header.sky .orb.sun")).toHaveCount(1);
+  await page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true }).click();
   await expect(page.locator("h1")).toHaveText("About this page");
+  await expect(page.locator("header.sky .orb, header.sky #almanac")).toHaveCount(0);
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true })).toHaveCount(0);
   await expect(page.locator("footer").getByRole("link", { name: "Simon van Lierde" })).toHaveAttribute(
     "href",
     "https://simonvanlierde.com",
@@ -771,6 +831,9 @@ test("yesterday's paper shows the stored day with the quiz answers", async ({ pa
   await expect(page.getByText("Yesterday's quote.")).toBeVisible();
   await page.getByRole("link", { name: "Today's paper" }).click();
   await expect(page).toHaveURL(/\/$/);
+  await page.goto("/yesterday");
+  await page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true }).click();
+  await expect(page).toHaveURL(/\/about$/);
 });
 
 test("security headers and a CSP that the page keeps to", async ({ page, request }) => {

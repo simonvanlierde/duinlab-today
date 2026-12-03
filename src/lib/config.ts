@@ -25,6 +25,8 @@ export interface SiteConfig {
     onThisDay: boolean;
   };
   games: { id: string; name: string; url: string; blurb: string }[];
+  /** Optional links to more context, keyed by the picture's source page URL. */
+  pictureDescriptions?: Record<string, string>;
 }
 
 declare const __SITE_CONFIG__: SiteConfig;

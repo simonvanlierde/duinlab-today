@@ -7,8 +7,8 @@ import { defineConfig } from "astro/config";
 import { loadSiteConfig } from "./scripts/site-config.mjs";
 
 const { site, configKey } = loadSiteConfig();
-// A pull request preview build (ts.yml sets PREVIEW=pr-<number>): fixtures answer every
-// source, and the key keeps its days and cache entries apart from production and other PRs.
+// Preview fixtures answer every source. Each build has its own day key so updated fixtures
+// and source adapters don't serve a day cached by an older preview.
 const preview = process.env.PREVIEW ?? "";
 
 // Platforms cache a preview by image URL, so the URL carries the PNG's hash. The worker has no

@@ -40,6 +40,5 @@ it("builds a complete day from fixtures alone", async () => {
   expect(await fetchWeather(now)).not.toBeNull();
   expect(await fetchSea()).not.toBeNull();
   expect((await fetchRecipes()).length).toBeGreaterThan(0);
-  // the APOD feed is only a fallback for the NASA API, which has a fixture
-  expect([...missing]).toEqual(["science.nasa.gov"]);
+  expect([...missing]).toEqual([]);
 });

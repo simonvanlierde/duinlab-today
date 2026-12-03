@@ -53,18 +53,10 @@ const boot = (cfg: Cfg) => {
     minute: "2-digit",
     hour12: false,
   });
-  const favicon = document.querySelector<HTMLLinkElement>("link[rel=icon][type='image/svg+xml']");
   const themeColor = document.querySelector<HTMLMetaElement>("meta[name=theme-color]");
-  let lastIcon = "";
-  /** The tab icon and the browser bar take the sky's colours. */
+  /** The browser bar takes the sky's colour. */
   const tint = () => {
-    const cs = getComputedStyle(root);
-    const c = (n: string) => cs.getPropertyValue(n).trim();
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><linearGradient id="g" x2="0" y2="1"><stop offset="0" stop-color="${c("--k0")}"/><stop offset=".6" stop-color="${c("--k2")}"/><stop offset="1" stop-color="${c("--k3")}"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#g)"/><path d="M0 25C8 21 14 20 20 23S28 24 32 22V32H0Z" fill="${c("--ground")}"/></svg>`;
-    if (svg === lastIcon) return;
-    lastIcon = svg;
-    if (favicon) favicon.href = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-    if (themeColor) themeColor.content = c("--k0");
+    if (themeColor) themeColor.content = getComputedStyle(root).getPropertyValue("--k0").trim();
   };
   const paint = (at?: number) => {
     // a tab left open past midnight shows yesterday's paper: fetch today's

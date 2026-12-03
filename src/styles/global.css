@@ -157,13 +157,13 @@ a:hover {
 }
 
 .wrap {
-  max-width: 1320px;
+  max-width: 1344px;
   margin-inline: auto;
   padding-inline: 16px;
 }
 @media (min-width: 700px) {
   .wrap {
-    padding-inline: 32px;
+    padding-inline: 24px;
   }
 }
 
@@ -536,7 +536,7 @@ h1 {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas: "pic" "read" "games" "feat" "otd" "quote";
-  gap: 8px 48px;
+  gap: 8px 40px;
   padding-top: 4px;
 }
 .rail {
@@ -559,12 +559,10 @@ h1 {
 }
 @media (min-width: 1100px) {
   .front {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr) minmax(0, 2.6fr);
-    /* the article follows the pictures in their column, so no gap waits for the reading */
-    grid-template-areas: "pic read games" "feat read games" "otd quote games";
-    /* the article's row takes whatever height the reading has beyond the pictures: with two
-       auto rows the grid splits it, and a gap opens between pictures and article */
-    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 5.4fr) minmax(0, 4fr) minmax(0, 2.6fr);
+    grid-template-areas: "pic read games" "feat read games" "otd read games";
+    /* Put surplus height in the last row so the article stays just below the pictures. */
+    grid-template-rows: auto auto 1fr;
     align-items: start;
   }
   .feat {
@@ -577,34 +575,21 @@ h1 {
      The article then sits left of the reading it follows in the DOM; that tab order is
      accepted for this fallback, which only shows while a picture source is down. */
   .front:not(:has(.pic)) {
-    grid-template-areas: "feat read games" "otd quote games";
+    grid-template-areas: "feat read games" "otd read games";
     grid-template-rows: auto 1fr;
   }
   .front:not(:has(.pic, .feat)) {
-    grid-template-areas: "read otd games" "read quote games";
+    grid-template-areas: "read otd games";
+    grid-template-rows: auto;
   }
   /* a configuration without the featured article: what is left follows the pictures */
   .front:has(.pic):not(:has(.feat)) {
-    grid-template-areas: "pic read games" "otd read games" "quote read games";
-    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "pic read games" "otd read games";
+    grid-template-rows: auto 1fr;
   }
   .front:has(.pic):not(:has(.feat, .otd)) {
-    grid-template-areas: "pic read games" "quote read games";
-    grid-template-rows: auto 1fr;
-  }
-}
-/* On short desktop screens, history and the quote follow the games.
-   The complete article can extend below the fold. */
-@media (min-width: 1100px) and (max-height: 760px) {
-  .front,
-  .front:not(:has(.pic)) {
-    grid-template-rows: auto 1fr;
-  }
-  .front {
-    grid-template-areas: "pic read games" "feat read games" "otd quote quote";
-  }
-  .front:not(:has(.pic)):has(.feat) {
-    grid-template-areas: "feat read games" "otd quote quote";
+    grid-template-areas: "pic read games";
+    grid-template-rows: auto;
   }
 }
 
@@ -619,19 +604,16 @@ h1 {
 /* pictures: a scroll-snap strip, one slide per source. Every image gets the same box, so the
    strip does not change height as it moves. */
 .pic {
-  --pic-h: min(44svh, 18rem);
-  padding-block: 12px;
+  --pic-max: min(52svh, 26rem);
+  padding-block: 12px 4px;
 }
 @media (min-width: 1100px) {
   .pic {
-    --pic-h: max(240px, calc(100svh - 520px));
+    --pic-max: max(224px, calc(100svh - 360px));
   }
-}
-/* the featured article sits under the pictures on wide screens: on a tall one the full masthead
-   is back too, so the pictures give up the room */
-@media (min-width: 1100px) and (min-height: 941px) {
+  /* Leave room for the article when it shares the picture column. */
   .front:has(.feat) .pic {
-    --pic-h: calc(100svh - 620px);
+    --pic-max: max(224px, calc(100svh - 528px));
   }
 }
 .reel {
@@ -643,9 +625,14 @@ h1 {
   scroll-snap-type: x mandatory;
   overscroll-behavior-x: contain;
 }
-/* with JavaScript the arrows and dots replace the scrollbar */
-html.js .slides {
-  scrollbar-width: none;
+@media screen {
+  .slides[data-browsing] {
+    scrollbar-width: none;
+  }
+  /* Only the current credit sets the gap above the controls. */
+  .slides[data-browsing] .slide:not([data-current]) figcaption {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: no-preference) {
   .slides {
@@ -660,15 +647,15 @@ html.js .slides {
 .pic img {
   display: block;
   width: 100%;
-  height: var(--pic-h);
+  height: auto;
+  aspect-ratio: 6 / 5;
+  max-height: var(--pic-max);
   object-fit: contain;
-  background: var(--ground-2);
-}
-.pic:where(.has-controls) img {
-  height: calc(var(--pic-h) - 44px);
+  background: color-mix(in oklab, var(--ink) 2.5%, var(--ground));
 }
 .pic figcaption {
-  margin-top: 8px;
+  margin-top: 6px;
+  padding-bottom: 4px;
   font-size: 0.9375rem;
   max-width: 62ch;
 }
@@ -676,6 +663,9 @@ html.js .slides {
   position: relative;
   display: block;
   cursor: zoom-in;
+}
+.picture-open:focus-visible {
+  outline-offset: -3px;
 }
 .picture-hint {
   position: absolute;
@@ -714,7 +704,7 @@ html:has(.picture-viewer[open]) {
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: 12px;
+  padding: 8px;
   border: 0;
   background: var(--ground);
   color: var(--ink);
@@ -754,7 +744,7 @@ html:has(.picture-viewer[open]) {
 .picture-viewer[open] {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
-  gap: 12px;
+  gap: 8px;
 }
 .viewer-tools,
 .viewer-nav {
@@ -764,14 +754,25 @@ html:has(.picture-viewer[open]) {
   font-family: "Barlow Semi Condensed", sans-serif;
 }
 .viewer-count {
-  margin-right: auto;
   color: var(--mute);
   font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.viewer-tools {
+  justify-content: flex-end;
 }
 .viewer-nav {
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+}
+.viewer-nav button:first-child {
+  justify-self: start;
+}
+.viewer-nav button:last-child {
+  justify-self: end;
 }
 .picture-viewer button {
+  min-width: 44px;
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid var(--rule);
@@ -793,7 +794,7 @@ html:has(.picture-viewer[open]) {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
-  gap: 12px;
+  gap: 8px;
 }
 .viewer-stage {
   min-height: 0;
@@ -840,26 +841,29 @@ html:has(.picture-viewer[open]) {
   justify-self: center;
   font-size: 0.9375rem;
 }
-/* On a wide screen the caption and the browse buttons move to a side column, so the
-   picture gets the full height. */
+/* Keep all controls in the side column so the picture gets the full height. */
 @media (min-width: 1000px) and (min-aspect-ratio: 5 / 4) {
   .picture-viewer[open] {
     grid-template-columns: minmax(0, 1fr) 22rem;
     grid-template-rows: auto minmax(0, 1fr) auto;
   }
   .viewer-tools {
-    grid-column: 1 / -1;
+    grid-row: 1;
+    grid-column: 2;
+    z-index: 1;
   }
   .viewer-figure {
-    grid-row: 2 / 4;
+    grid-row: 1 / -1;
     grid-column: 1 / -1;
     grid-template-columns: subgrid;
     grid-template-rows: subgrid;
   }
   .viewer-stage {
-    grid-row: 1 / 3;
+    grid-row: 1 / -1;
   }
   .viewer-figure figcaption {
+    grid-row: 2;
+    grid-column: 2;
     max-height: none;
     max-width: none;
     justify-self: stretch;
@@ -900,6 +904,8 @@ html:has(.picture-viewer[open]) {
 }
 .dots {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 .dot {
   display: grid;
@@ -986,6 +992,17 @@ summary {
   max-width: 52ch;
   padding-block: 12px;
   border-top: 1px solid var(--rule);
+}
+.reading .quote {
+  display: none;
+}
+@media screen and (min-width: 1100px) {
+  .reading .quote {
+    display: block;
+  }
+  .front > .quote {
+    display: none;
+  }
 }
 .quote blockquote {
   font-style: italic;
@@ -1114,7 +1131,7 @@ summary {
 /* Below the paper, both lists expand without scripts. */
 .extras {
   display: grid;
-  gap: 0 48px;
+  gap: 0 40px;
   align-items: start;
 }
 @media (min-width: 900px) {
@@ -1146,11 +1163,6 @@ summary {
   font-size: 0.9375rem;
 }
 
-.local > .src a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-}
 .local .when {
   font-variant-numeric: tabular-nums;
   color: var(--mute);
@@ -1180,12 +1192,11 @@ summary {
   color: var(--mute);
 }
 
-/* about and 404 */
+/* Compact headings use the same horizon and insets as the front page. */
 .sky-slim .mast {
   /* one column at every width: the site's name sits above the title */
   grid-template-columns: minmax(0, 1fr);
   gap: 4px;
-  padding-top: 16px;
 }
 /* the text starts under the title, at a reading measure */
 .prose {
@@ -1266,6 +1277,7 @@ code {
   }
   .pic img {
     height: 9cm;
+    max-height: none;
     animation: none;
   }
   .sec a[href^="http"]::after {

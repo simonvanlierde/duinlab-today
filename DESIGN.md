@@ -44,11 +44,11 @@ at Astro inline boundaries: they are content, and margins don't replace them.
 
 ## Layout
 
-The paper leads on phones: pictures, facts/word/quiz, article, history, quote, games. At 1100px
-it becomes image/article, reading, game rail. Recipes and local events follow, paired from
-900px. The container tops out at 1320px, with 16px gutters and 32px from 700px.
+The paper leads on phones: pictures, facts/word/quiz, games, article, history and quote. At 1100px
+it becomes pictures/article/history, reading/quote, and a game rail. Recipes and local events follow, paired from
+900px. The container tops out at 1344px, with 16px gutters and 24px from 700px.
 
-At short desktop heights, history/quote follow the main paper. At 640px and below, use tighter
+At 640px and below, use tighter
 section spacing and a 40px horizon band; game hit areas stay 44px. Typical content fits at
 1280×600, while unusually long daily content can scroll. Do not clip reading to force a fit.
 
@@ -65,12 +65,17 @@ only plain studio backdrop, and one control brings back the whole picture.
 
 ## Components
 
-Pictures retain a stable image frame. Browsing controls sit below the caption, in 44px of the existing image-plus-controls height.
-Touch browsing uses swipe or dots; fine-pointer arrows appear where their labels fit. The image
+The 6:5 picture frame stays put between slides and gets shorter on low screens.
+The caption links the title to the source page. Keep separate links for licences, not museum home
+pages. Browsing controls sit directly below the current caption. Source notes appear only in the viewer.
+Touch browsing uses swipe or dots, and the dots wrap
+when they run out of room. Fine-pointer arrows appear from 480px. The image
 link hints on hover/focus and opens originals in a viewer, with preview fallback and source links.
 The viewer grows out of the opened picture, shows the preview at once and swaps in the original
 when it arrives. A small subject on a plain backdrop opens framed. A click or tap zooms at that
 point, a mouse drag pans, and a swipe down closes.
+The picture count sits between the browsing buttons. On wide screens all controls sit beside the image.
+Every page uses the same fixed dune shape and horizon insets.
 NASA leads when available. If its API returns a logo placeholder, the official APOD feed supplies the image.
 
 The almanac places the selected object's real, live node first, followed by Sun and moon,

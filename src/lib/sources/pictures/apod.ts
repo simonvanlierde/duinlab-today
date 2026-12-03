@@ -29,7 +29,7 @@ export function parseApod(a: Apod, date: string): Picture | null {
     width: null,
     height: null,
     alt: a.title,
-    pageUrl: "https://science.nasa.gov/apod/",
+    pageUrl: "https://science.nasa.gov/apod/archive/",
     credit: { name: "NASA APOD", url: "https://science.nasa.gov/apod/" },
   };
 }
@@ -70,9 +70,16 @@ export async function fetchApod(date: string, apiKey: string | undefined): Promi
   const feed = safe("apod-feed", async () =>
     parseApodFeed(await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml"), date),
   );
-  const api = await safe("apod", async () => {
+  const picture = await safe("apod", async () => {
     const url = `https://api.nasa.gov/planetary/apod?thumbs=true&date=${date}&api_key=${encodeURIComponent(apiKey)}`;
     return parseApod(await getJson<Apod>(url), date);
   });
-  return api ?? (await feed);
+  if (!picture) return feed;
+  // The feed is optional once the API has a picture. Give it 250 ms to supply the dated link.
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const linkDeadline = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), 250);
+  });
+  const entry = await Promise.race([feed, linkDeadline]).finally(() => clearTimeout(timer));
+  return entry ? { ...picture, pageUrl: entry.pageUrl } : picture;
 }

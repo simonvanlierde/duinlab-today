@@ -22,6 +22,10 @@ export interface Picture {
   fullImageUrl?: string;
   /** Plain-text source context, when supplied; absent on older stored days. */
   explanation?: string;
+  /** More context, when the source has a separate page for it. */
+  descriptionUrl?: string;
+  /** A separate link to the picture's licence, when supplied. */
+  licenseUrl?: string;
   /** Pixel size when the source gives it, so the page can reserve the right aspect ratio. */
   width: number | null;
   height: number | null;

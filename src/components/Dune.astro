@@ -19,17 +19,6 @@
 		height: 40px;
 		fill: var(--ground);
 	}
-	/* the back dune drifts, slowly */
-	@media (prefers-reduced-motion: no-preference) {
-		.dune path:first-child {
-			animation: drift 48s ease-in-out infinite alternate;
-		}
-	}
-	@keyframes drift {
-		to {
-			d: path("M0 30 C60 22 100 24 160 30 S260 34 320 24 S372 20 390 26 V56 H0Z");
-		}
-	}
 	@media print {
 		.dune {
 			display: none;

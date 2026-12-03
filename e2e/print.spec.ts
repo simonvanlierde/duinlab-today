@@ -27,6 +27,7 @@ for (const overlay of ["almanac", "picture-viewer"]) {
       }),
     );
     expect(slides).toHaveLength(SLIDES);
+    await expect(page.locator(".slide figcaption:visible")).toHaveCount(SLIDES);
     for (const [i, box] of slides.entries()) {
       expect(box.left).toBeGreaterThanOrEqual(0);
       expect(box.right).toBeLessThanOrEqual(794);
