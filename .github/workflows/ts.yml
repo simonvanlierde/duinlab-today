@@ -223,7 +223,7 @@ jobs:
       # block is appended to the build's own _headers, which keeps its security headers.
       - if: steps.gate.outputs.run == 'true'
         env:
-          PREVIEW: pr-${{ github.event.pull_request.number }}
+          PREVIEW: pr-${{ github.event.pull_request.number }}-${{ github.sha }}
           CLOUDFLARE_ENV: preview
         run: |
           pnpm run build

@@ -95,7 +95,7 @@ Read [release preparation](docs/releasing.md) before a deployment or release tag
 ### Pull request previews
 
 Each ready pull request deploys `duinlab-today-pr-<number>` to workers.dev and posts its address on the
-pull request. A preview is built with `PREVIEW=pr-<number>`. The same fixtures as the e2e tests
+pull request. Each commit gets a fresh preview cache. The same fixtures as the e2e tests
 ([`src/lib/fixtures.ts`](src/lib/fixtures.ts)) answer every source, so the preview Worker never calls a live
 API and shows a full paper on any day. Visitors' browsers still load the pictures from the museums. `env.preview` in `wrangler.jsonc` has no cron and no custom domain.
 Its first deploy creates its own KV namespace, `duinlab-today-pr-<number>-days`. When the pull request
