@@ -12,6 +12,7 @@ function run(script: string, storage: Storage) {
   const attrs = new Set<string>();
   const props: Record<string, string> = {};
   const root = {
+    classList: { add: (c: string) => attrs.add(`class:${c}`) },
     dataset: {} as Record<string, string>,
     style: {
       setProperty: (k: string, v: string) => {
@@ -48,6 +49,7 @@ describe("skyBootScript", () => {
   it("parses, and paints the phase and the sky from the clock", () => {
     vi.useFakeTimers({ now: new Date("2026-11-06T12:00:00+01:00") });
     const page = run(skyBootScript({ sun, forced: null, ids }), stubStorage());
+    expect(page.attrs.has("class:js")).toBe(true);
     expect(page.root.dataset.phase).toBe("day");
     expect(page.root.dataset.ground).toBe("light");
     expect(page.props["--k0"]).toMatch(/^color-mix\(in oklab/);
