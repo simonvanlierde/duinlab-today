@@ -18,6 +18,7 @@ const day = {
   generatedAt: new Date().toISOString(),
   pictures: [
     {
+      kind: "met",
       imageUrl: "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg",
       pageUrl: "https://www.metmuseum.org/art/collection/search/436535",
       title: "Wheat Field with Cypresses",

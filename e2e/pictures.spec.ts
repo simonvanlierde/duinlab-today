@@ -45,6 +45,7 @@ test("pictures open, zoom, navigate and return focus without moving the paper", 
 test("the viewer puts the count with navigation and gives the wide image the full height", async ({
   page,
 }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   await page.getByRole("link", { name: "Look closer: Wheat Field with Cypresses" }).click();
   const viewer = page.getByRole("dialog");

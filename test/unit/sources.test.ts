@@ -15,6 +15,7 @@ import {
   parseSmk,
   parseWellcome,
 } from "../../src/lib/sources/picture";
+import { fetchApod } from "../../src/lib/sources/pictures/apod";
 import { firstPicture } from "../../src/lib/sources/pictures/kit";
 import { wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
 import { parseQuote } from "../../src/lib/sources/quote";
@@ -565,6 +566,30 @@ describe("pictures", () => {
       }
     },
   );
+
+  it("returns a valid API picture without waiting for a slow feed", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", async (url: string) => {
+        if (new URL(url).hostname === "science.nasa.gov") {
+          await new Promise((resolve) => setTimeout(resolve, 3900));
+          return new Response(nasaFeed);
+        }
+        return Response.json(goodApod);
+      });
+      let title: string | undefined;
+      const result = fetchApod("2026-11-06", "k").then((picture) => {
+        title = picture?.title;
+      });
+      await vi.advanceTimersByTimeAsync(500);
+      const earlyTitle = title;
+      await vi.advanceTimersByTimeAsync(3400);
+      await result;
+      expect(earlyTitle).toBe("Moon");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 
   it("replaces generic museum medium text with the title and artist, retaining descriptions", () => {
     const work = {

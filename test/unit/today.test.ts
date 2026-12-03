@@ -210,6 +210,19 @@ describe("canonical day publication", () => {
     expect(durable.size).toBe(0);
   });
 
+  it.each(["2026-11-09", "2026-11-10"])("keeps the published paper for %s after removing SMK", async (date) => {
+    const pictures = [
+      { kind: "met", imageUrl: "https://example.org/met.jpg" },
+      { kind: "smk", imageUrl: "https://example.org/smk.jpg" },
+    ];
+    store.set(`day/v3/4cfcae5039df/${date}`, JSON.stringify({ ...day("published"), date, pictures }));
+    buildDay.mockResolvedValue(day("replacement"));
+    const paper = date === "2026-11-09" ? await getYesterday(NOW) : await getToday(NOW);
+    expect(paper?.quiz).toEqual(day("published").quiz);
+    expect(paper?.pictures).toEqual([pictures[0]]);
+    expect(buildDay).not.toHaveBeenCalled();
+  });
+
   it("applies fresh rain/v1 from KV in getToday and falls back when KV throws", async () => {
     durable.set("day", day("published"));
     const baseWeather = {

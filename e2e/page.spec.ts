@@ -337,6 +337,19 @@ test("the picture strip moves with arrows, dots and the keyboard", async ({ page
   await expect(dots.nth(SLIDES - 3)).toHaveAttribute("aria-current", "true");
 });
 
+test("the carousel keeps keyboard focus when a picture title scrolls away", async ({ page }) => {
+  await page.goto("/");
+  const strip = page.getByRole("region", { name: /Pictures of the day/ });
+  const dots = page.locator(".picture-controls .dot");
+  await expect(dots.first()).toHaveAttribute("aria-current", "true");
+  await strip.getByRole("link", { name: "Wheat Field with Cypresses", exact: true }).focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
+  await expect(strip).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(dots.nth(2)).toHaveAttribute("aria-current", "true");
+});
+
 test.describe("the pictures without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
   test("are a plain scrollable strip with every caption", async ({ page }) => {

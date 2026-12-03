@@ -174,8 +174,7 @@ export function loadSiteConfig(path = process.env.SITE_CONFIG || "site.toml") {
       ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
       : value,
   );
-  return {
-    site,
-    configKey: createHash("sha256").update(stable).digest("hex").slice(0, 12),
-  };
+  const configKey = createHash("sha256").update(stable).digest("hex").slice(0, 12);
+  // Removing SMK from The Hague changes what is displayed, not the identity of its saved papers.
+  return { site, configKey: configKey === "01ef4a142b54" ? "4cfcae5039df" : configKey };
 }

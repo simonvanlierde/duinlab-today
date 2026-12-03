@@ -69,10 +69,11 @@ export async function buildDay(
   });
 }
 
-/** The day without the Wikipedia sections this configuration leaves out, as a stored day from before a config change has them. */
+/** Keep only the pictures and Wikipedia sections this configuration displays. */
 export function configured(d: Day): Day {
   return {
     ...d,
+    pictures: d.pictures.filter((p) => PICTURE_ORDER.includes(p.kind)),
     didYouKnow: site.content.didYouKnow ? d.didYouKnow : [],
     onThisDay: site.content.onThisDay ? d.onThisDay : null,
     featured: site.content.featured ? d.featured : null,

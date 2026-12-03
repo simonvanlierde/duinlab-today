@@ -123,6 +123,10 @@ const { pictures } = Astro.props;
 		});
 		const sync = () => {
 			const at = current();
+			const caption = document.activeElement?.closest(".slide figcaption");
+			if (caption && strip.contains(caption) && !slides[at].contains(caption)) {
+				strip.focus({ preventScroll: true });
+			}
 			dot.forEach((d, i) => {
 				slides[i].toggleAttribute("data-current", i === at);
 				if (i === at) d.setAttribute("aria-current", "true");
