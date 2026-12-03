@@ -1,5 +1,5 @@
 import type { Picture } from "../../types";
-import { getJson, httpsUrl, safe } from "../../util";
+import { getJson, httpsUrl, safe, stripTags } from "../../util";
 import { artwork, dayIndex, firstPicture } from "./kit";
 
 interface Smk {
@@ -12,6 +12,8 @@ interface Smk {
   image_height?: number;
   frontend_url?: string;
   public_domain?: boolean;
+  techniques?: string[];
+  materials?: string[];
 }
 
 export function parseSmk(o: Smk): Picture | null {
@@ -36,6 +38,8 @@ export function parseSmk(o: Smk): Picture | null {
     width: o.image_width,
     height: o.image_height,
     pageUrl,
+    explanation:
+      (o.techniques?.length ? o.techniques : o.materials)?.map(stripTags).filter(Boolean).join(" · ") || undefined,
     credit: { name: "SMK, National Gallery of Denmark (public domain)", url: "https://open.smk.dk/" },
   });
 }

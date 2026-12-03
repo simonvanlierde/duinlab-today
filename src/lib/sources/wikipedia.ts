@@ -94,6 +94,7 @@ export function parseImage(feed: Feed): Picture | null {
     .trim();
   if (!imageUrl || !pageUrl || !title) return null;
   const licence = i?.license?.type;
+  const licenseUrl = httpsUrl(i?.license?.url);
   const description = stripTags(i?.description?.text ?? "");
   return {
     kind: "wikipedia",
@@ -104,10 +105,12 @@ export function parseImage(feed: Feed): Picture | null {
     width: i?.thumbnail?.width ?? null,
     height: i?.thumbnail?.height ?? null,
     alt: description ? shortExtract(description) : title,
+    explanation: description || undefined,
+    licenseUrl,
     pageUrl,
     credit: {
       name: licence ? `Wikimedia Commons (${licence})` : "Wikimedia Commons",
-      url: httpsUrl(i?.license?.url) ?? pageUrl,
+      url: licenseUrl ?? pageUrl,
     },
   };
 }

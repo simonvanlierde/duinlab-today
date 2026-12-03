@@ -187,6 +187,7 @@ describe("parsers", () => {
       })?.fullImageUrl,
     ).toBeUndefined();
     expect(parseMet(metObject)?.imageUrl).toBe(metObject.primaryImageSmall);
+    expect(parseMet(metObject)?.explanation).toBe(`${metObject.medium} · ${metObject.dimensions}`);
     expect(parseRijks(rijksObject)?.fullImageUrl).toBe("https://iiif.micr.io/mPymb/full/max/0/default.jpg");
   });
 
@@ -279,6 +280,9 @@ describe("parsers", () => {
     expect(parseSmk(after)?.by).toBeNull();
     expect(parseSmk({ ...smk.items[1], production: [{ creator: "Ubekendt", creator_role: null }] })?.by).toBeNull();
     expect(parseSmk({ ...smk.items[1], public_domain: false })).toBeNull();
+    expect(parseSmk({ ...smk.items[1], techniques: ["<b>Oil on canvas</b>"] })?.explanation).toBe("Oil on canvas");
+    expect(parseSmk({ ...smk.items[1], materials: ["Oak"] })?.explanation).toBe("Oak");
+    expect(parseSmk(smk.items[1])?.explanation).toBeUndefined();
   });
 
   it("takes an openly licensed Wellcome image and sizes its preview from the aspect ratio", () => {
@@ -552,7 +556,10 @@ describe("pictures", () => {
         });
         const result = fetchPictures("2026-11-06", "k", ["met", "aic", "rijks"]);
         await vi.advanceTimersByTimeAsync(5000);
-        expect((await result)[0]?.title).toBe(apiOk ? "Moon" : "Moon & stars");
+        expect((await result)[0]).toMatchObject({
+          title: apiOk ? "Moon" : "Moon & stars",
+          pageUrl: "https://science.nasa.gov/image-article/apod-2026-november-6-moon/",
+        });
       } finally {
         vi.useRealTimers();
       }

@@ -115,8 +115,8 @@ lines come with each source. There are no measured usage figures or testimonials
 - Pictures open in a larger viewer with zoom, touch and keyboard navigation, and their existing
   captions and source links. Closing returns to the same place in the paper.
   The viewer uses source originals when supplied and falls back to the preview if they fail.
-  "Open original" links to the image directly. NASA's source explanation, when available, starts
-  collapsed under "About this picture" and works without JavaScript.
+  Source context starts collapsed under "About this picture" in the viewer. Without JavaScript,
+  the title links to the source page for context.
 - Picture selectors sit below the caption, leaving the whole work visible. NASA leads when
   available; its official daily feed recovers pictures missing from the API.
 - Quiz answers stay in sync across tabs in the same browser. The first saved answer is kept.

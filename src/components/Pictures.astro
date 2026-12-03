@@ -1,4 +1,5 @@
 ---
+import { site } from "../lib/config";
 import type { Picture } from "../lib/types";
 import Cue from "./Cue.astro";
 
@@ -19,34 +20,44 @@ const { pictures } = Astro.props;
 			data-slides
 		>
 			{
-				pictures.map((p, i) => (
-					<figure class="slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${pictures.length}`}>
-						<a class="picture-open" href={p.fullImageUrl ?? p.imageUrl} aria-label={`Look closer: ${p.title}`}>
-							<img
-								src={p.imageUrl}
-								alt={p.alt}
-								width={p.width ?? undefined}
-								height={p.height ?? undefined}
-								loading={i === 0 ? "eager" : "lazy"}
-								fetchpriority={i === 0 ? "high" : undefined}
-								decoding="async"
-							/>
-							<span class="picture-hint" aria-hidden="true">Look closer</span>
-						</a>
-						<figcaption>
-							<span class="picture-credit">
-								<a href={p.pageUrl}><em>{p.title}</em></a>
-								{p.by && <>, {p.by}</>}
-								{p.date && <>, {p.date}</>}.{" "}
-								<span class="src"><a href={p.credit.url}>{p.credit.name}</a></span>
-							</span>
-							{p.explanation && <details class="picture-explanation">
-								<summary>About this picture</summary>
-								<p>{p.explanation}</p>
-							</details>}
-						</figcaption>
-					</figure>
-				))
+				pictures.map((p, i) => {
+					const descriptionUrl = site.pictureDescriptions?.[p.pageUrl] ?? p.descriptionUrl;
+					// Archived Wikimedia pictures stored their licence URL in the credit.
+					const licenseUrl = p.licenseUrl ?? (p.kind === "wikipedia" ? p.credit.url : undefined);
+					return (
+						<figure class="slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${pictures.length}`}>
+							<a class="picture-open" href={p.fullImageUrl ?? p.imageUrl} aria-label={`Look closer: ${p.title}`}>
+								<img
+									src={p.imageUrl}
+									alt={p.alt}
+									width={p.width ?? undefined}
+									height={p.height ?? undefined}
+									loading={i === 0 ? "eager" : "lazy"}
+									fetchpriority={i === 0 ? "high" : undefined}
+									decoding="async"
+								/>
+								<span class="picture-hint" aria-hidden="true">Look closer</span>
+							</a>
+							<figcaption>
+								<span class="picture-credit">
+									<a href={p.pageUrl}><em>{p.title}</em></a>
+									{p.by && <>, {p.by}</>}
+									{p.date && <>, {p.date}</>}.{" "}
+									<span class="src">{licenseUrl && licenseUrl !== p.pageUrl
+										? <a href={licenseUrl}>{p.credit.name}</a>
+										: p.credit.name}</span>
+								</span>
+								{(p.explanation || descriptionUrl) && <template>
+									<details class="picture-explanation">
+										<summary>About this picture</summary>
+										{p.explanation && <p>{p.explanation}</p>}
+										{descriptionUrl && <p><a href={descriptionUrl}>Read about this picture</a></p>}
+									</details>
+								</template>}
+							</figcaption>
+						</figure>
+					);
+				})
 			}
 		</div>
 	</div>
@@ -271,14 +282,9 @@ const { pictures } = Astro.props;
 				image.animate({ opacity: [0, 1] }, { duration: 240, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
 			}
 			const captionHadFocus = caption.contains(document.activeElement);
-			caption.replaceChildren(...[...credit.childNodes].map((node) => node.cloneNode(true)));
-			caption.querySelector("details")?.removeAttribute("open");
-			const originalLink = document.createElement("a");
-			originalLink.href = original;
-			originalLink.textContent = "Open original";
-			const line = caption.querySelector(".picture-credit");
-			line?.appendChild(document.createTextNode(" · "));
-			line?.appendChild(originalLink);
+			const line = credit.querySelector(".picture-credit")?.cloneNode(true);
+			const context = credit.querySelector("template")?.content.cloneNode(true);
+			caption.replaceChildren(...[line, context].filter((node) => node != null));
 			counted();
 			if (captionHadFocus || (document.activeElement === prev && at === 0) ||
 				(document.activeElement === next && at === slides.length - 1)) {

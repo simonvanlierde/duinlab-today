@@ -1,5 +1,5 @@
 import type { Picture } from "../../types";
-import { getJson, httpsUrl, safe } from "../../util";
+import { getJson, httpsUrl, safe, stripTags } from "../../util";
 import { artwork, dayIndex, firstPicture } from "./kit";
 
 interface MetObject {
@@ -11,6 +11,8 @@ interface MetObject {
   artistDisplayName?: string;
   objectDate?: string;
   objectURL?: string;
+  medium?: string;
+  dimensions?: string;
 }
 
 export function parseMet(o: MetObject): Picture | null {
@@ -25,6 +27,11 @@ export function parseMet(o: MetObject): Picture | null {
     imageUrl,
     fullImageUrl: httpsUrl(o.primaryImage),
     pageUrl,
+    explanation:
+      [o.medium, o.dimensions]
+        .map((s) => stripTags(s ?? ""))
+        .filter(Boolean)
+        .join(" · ") || undefined,
     credit: {
       name: "The Metropolitan Museum of Art (public domain)",
       url: "https://www.metmuseum.org/art/collection",

@@ -72,7 +72,17 @@ function knownGames() {
 
 /** Validate public settings before they enter the browser or Worker bundle. */
 export function validateSiteConfig(config) {
-  keys(config, [...Object.keys(fields), "games"], "config");
+  keys(config, [...Object.keys(fields), "games"], "config", ["pictureDescriptions"]);
+  if ("pictureDescriptions" in config) {
+    const descriptions = config.pictureDescriptions;
+    if (!descriptions || typeof descriptions !== "object" || Array.isArray(descriptions))
+      fail("pictureDescriptions", "must be a table of HTTPS URLs");
+    for (const [page, url] of Object.entries(descriptions)) {
+      const path = `pictureDescriptions."${page}"`;
+      https(page, `${path} key`);
+      https(url, path);
+    }
+  }
   // a picture source with settings takes an optional [content.<source>] table
   const sourceTables = Object.keys(PICTURE_SOURCES).filter((kind) => PICTURE_SOURCES[kind].options);
   for (const [section, expected] of Object.entries(fields))

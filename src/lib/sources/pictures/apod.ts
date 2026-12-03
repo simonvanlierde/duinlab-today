@@ -29,7 +29,7 @@ export function parseApod(a: Apod, date: string): Picture | null {
     width: null,
     height: null,
     alt: a.title,
-    pageUrl: "https://science.nasa.gov/apod/",
+    pageUrl: "https://science.nasa.gov/apod/archive/",
     credit: { name: "NASA APOD", url: "https://science.nasa.gov/apod/" },
   };
 }
@@ -70,9 +70,10 @@ export async function fetchApod(date: string, apiKey: string | undefined): Promi
   const feed = safe("apod-feed", async () =>
     parseApodFeed(await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml"), date),
   );
-  const api = await safe("apod", async () => {
+  const api = safe("apod", async () => {
     const url = `https://api.nasa.gov/planetary/apod?thumbs=true&date=${date}&api_key=${encodeURIComponent(apiKey)}`;
     return parseApod(await getJson<Apod>(url), date);
   });
-  return api ?? (await feed);
+  const [picture, entry] = await Promise.all([api, feed]);
+  return picture && entry ? { ...picture, pageUrl: entry.pageUrl } : (picture ?? entry);
 }

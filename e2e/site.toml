@@ -54,3 +54,6 @@ id = "wordle"
 
 [[games]]
 id = "metazooa"
+
+[pictureDescriptions]
+"https://www.metmuseum.org/art/collection/search/436535" = "https://museum.example/notes/436535"

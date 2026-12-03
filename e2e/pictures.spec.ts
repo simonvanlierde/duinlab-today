@@ -54,15 +54,14 @@ test("closer viewing loads the source original while the paper keeps its preview
   await opener.click();
   await requested;
   await expect(page.getByRole("dialog").locator("img")).toHaveAttribute("src", original);
-  await expect(page.getByRole("dialog").getByRole("link", { name: "Open original" })).toHaveAttribute("href", original);
-  await page.keyboard.press("ArrowRight");
-  await expect(page.getByRole("dialog").getByRole("link", { name: "Open original" })).toHaveAttribute(
+  const viewer = page.getByRole("dialog");
+  await expect(viewer.getByRole("link", { name: "Open original" })).toHaveCount(0);
+  await expect(viewer.getByRole("link", { name: "Wheat Field with Cypresses" })).toHaveAttribute(
     "href",
-    await page
-      .locator(".picture-open")
-      .nth(1)
-      .evaluate((el) => (el as HTMLAnchorElement).href),
+    "https://www.metmuseum.org/art/collection/search/436535",
   );
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer.locator("figcaption a").first()).toHaveAttribute("href", /^https:\/\/commons\.wikimedia\.org/);
 });
 
 test("a failed original falls back to the preview before showing an image error", async ({ page }) => {
@@ -74,10 +73,7 @@ test("a failed original falls back to the preview before showing an image error"
   await expect(image).toHaveAttribute("src", /\/web-large\//);
   await expect.poll(() => image.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
   await expect(viewer.locator(".viewer-error")).toBeHidden();
-  await expect(viewer.getByRole("link", { name: "Open original" })).toHaveAttribute(
-    "href",
-    /\/original\/DP-42549-001.jpg$/,
-  );
+  await expect(viewer.getByRole("link", { name: "Wheat Field with Cypresses" })).toBeVisible();
   await image.evaluate((el) => el.dispatchEvent(new Event("error")));
   await expect(viewer.locator(".viewer-error")).toBeVisible();
   await expect(viewer.getByRole("button", { name: "Zoom in" })).toBeDisabled();
@@ -87,7 +83,7 @@ test("keyboard picture changes keep focus after replacing a caption link", async
   await page.goto("/");
   await page.getByRole("link", { name: "Look closer: Wheat Field with Cypresses" }).click();
   const viewer = page.getByRole("dialog", { name: "Picture viewer" });
-  await viewer.getByRole("link", { name: "Open original" }).focus();
+  await viewer.getByRole("link", { name: "Wheat Field with Cypresses" }).focus();
   await page.keyboard.press("ArrowRight");
   await expect(viewer.getByRole("region", { name: "Enlarged picture" })).toBeFocused();
   await expect(viewer.locator("figcaption")).toContainText("Wikimedia");
@@ -308,10 +304,7 @@ test("yesterday's single picture opens without active navigation", async ({ page
   await page.getByRole("link", { name: "Look closer: Wheat Field with Cypresses" }).click();
   const viewer = page.getByRole("dialog", { name: "Picture viewer" });
   await expect(viewer).toBeVisible();
-  await expect(viewer.getByRole("link", { name: "Open original" })).toHaveAttribute(
-    "href",
-    /\/web-large\/DP-42549-001.jpg$/,
-  );
+  await expect(viewer.locator(".viewer-stage img")).toHaveAttribute("src", /\/web-large\/DP-42549-001.jpg$/);
   await expect(viewer.getByRole("button", { name: "Previous picture" })).toBeDisabled();
   await expect(viewer.getByRole("button", { name: "Next picture" })).toBeDisabled();
   await viewer.getByRole("button", { name: "Close viewer" }).click();

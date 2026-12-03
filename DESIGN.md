@@ -66,7 +66,8 @@ only plain studio backdrop, and one control brings back the whole picture.
 ## Components
 
 The 6:5 picture frame stays put between slides and gets shorter on low screens.
-The explanation disclosure sits flush with the credit. Browsing controls sit below the caption.
+The caption links the title to the source page. Keep separate links for licences, not museum home
+pages. Browsing controls sit below the caption. Source notes appear only in the viewer.
 Touch browsing uses swipe or dots, and the dots wrap
 when they run out of room. Fine-pointer arrows appear from 480px. The image
 link hints on hover/focus and opens originals in a viewer, with preview fallback and source links.

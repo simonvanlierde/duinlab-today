@@ -91,9 +91,17 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
         // A real public-domain image, so a preview's browser can show it.
         url: "https://images.metmuseum.org/CRDImages/ep/web-large/DP-19279-001.jpg",
         hdurl: "https://images.metmuseum.org/CRDImages/ep/original/DP-19279-001.jpg",
-        explanation: "The Moon & stars. A second sentence.",
+        explanation: "Example astronomy note for the preview. On the live page this text comes from NASA.",
         copyright: "Fixture image",
       }),
+    ],
+    "science.nasa.gov": () => [
+      "application/rss+xml",
+      `<rss><channel><item><title>Moon &amp; stars</title>
+      <pubDate>${new Date(`${today()}T05:30:00Z`).toUTCString()}</pubDate>
+      <link>https://science.nasa.gov/image-article/example-apod/</link>
+      <apod:hdurl>https://images.metmuseum.org/CRDImages/ep/original/DP-19279-001.jpg</apod:hdurl>
+      </item></channel></rss>`,
     ],
     "api.wikimedia.org": () => ["application/json", text("wikipedia.json")],
     "en.wiktionary.org": () => ["application/atom+xml", wordFeed()],

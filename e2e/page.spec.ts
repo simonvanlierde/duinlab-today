@@ -64,6 +64,7 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   await expect(page.locator(".strip")).toContainText(/rain expected around \d{2}:\d{2}/);
   await expect(page.locator(".strip")).toContainText("Grass pollen high today · Air quality poor (AQI 64)");
   await expect(section("h-events").locator(":scope > ul > li")).toHaveCount(5);
+  await expect(section("h-events").locator(":scope > .src")).toHaveCount(0);
   await expect(section("h-events").locator("li").first()).toContainText(/^Tomorrow 19:20 Takuya Kuroda/);
   await expect(section("h-recipes").locator(":scope > ul .paper")).toHaveText([
     "The Guardian",

@@ -71,6 +71,18 @@ The Hague leaves out `smk`. To enable it in your own paper, add it to `content.p
 Each source picks one picture a day, the same for every visitor. A source skips a work much wider or taller than 3:1,
 and the strip shows an image only once when two sources return it.
 
+The [editor schema](../site.schema.json) offers source IDs and settings as completions in the
+default file and examples. If you use another filename, add `#:schema ./site.schema.json`
+as its first line and leave a blank line after it. Adjust the path relative to the file.
+To add a context link for a particular picture, use its exact source-page URL as the key.
+The link appears in “About this picture” in the viewer. The site does not fetch it or regenerate
+the day's content when a link changes.
+
+```toml
+[pictureDescriptions]
+"https://museum.example/works/42" = "https://museum.example/essays/42"
+```
+
 The Wellcome Collection is mostly medical history. Its pictures come only from the subjects in
 `[content.wellcome]`, as the collection's catalogue names them; without that table they come from botany,
 plants, birds and animals:

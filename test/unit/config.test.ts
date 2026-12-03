@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { parse } from "smol-toml";
 import { describe, expect, it } from "vitest";
 import { loadSiteConfig, validateSiteConfig } from "../../scripts/site-config.mjs";
+import { PICTURE_SOURCES } from "../../src/lib/picture-sources";
 
 type InvalidConfig = {
   site: Record<string, unknown>;
@@ -11,10 +12,49 @@ type InvalidConfig = {
   units: Record<string, unknown>;
   content: Record<string, unknown>;
   games: { id: string; url?: string; name?: string; blurb?: string }[];
+  pictureDescriptions?: Record<string, string>;
 };
 const raw = () => parse(readFileSync("site.toml", "utf8")) as unknown as InvalidConfig;
 
 describe("site configuration", () => {
+  it("offers every registered picture source and its settings in the editor schema", () => {
+    const schema = JSON.parse(readFileSync("site.schema.json", "utf8")).properties.content.properties;
+    expect(schema.pictures.items.enum).toEqual(Object.keys(PICTURE_SOURCES));
+    for (const [kind, source] of Object.entries(PICTURE_SOURCES)) {
+      if ("options" in source) expect(Object.keys(schema[kind].properties)).toEqual(Object.keys(source.options));
+    }
+  });
+
+  it("accepts HTTPS picture context links without changing the saved day's cache key", () => {
+    const profile = loadSiteConfig("site.toml");
+    const dir = mkdtempSync(join(tmpdir(), "picture-descriptions-"));
+    try {
+      const path = join(dir, "site.toml");
+      writeFileSync(
+        path,
+        readFileSync("site.toml", "utf8") +
+          '\n[pictureDescriptions]\n"https://museum.example/art/42" = "https://museum.example/notes/42"\n',
+      );
+      const changed = loadSiteConfig(path);
+      expect(changed.site.pictureDescriptions).toEqual({
+        "https://museum.example/art/42": "https://museum.example/notes/42",
+      });
+      expect(changed.configKey).toBe(profile.configKey);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it.each([
+    ["javascript:alert(1)", "https://museum.example/notes/42"],
+    ["https://museum.example/art/42", "javascript:alert(1)"],
+    ["https://museum.example/art/42", "https://user:pass@museum.example/notes/42"],
+  ])("rejects unsafe picture context entries", (page, url) => {
+    const config = raw();
+    config.pictureDescriptions = { [page]: url };
+    expect(() => validateSiteConfig(config)).toThrow("pictureDescriptions");
+  });
+
   it("loads each published profile without sharing their cache identity", () => {
     const profiles = ["site.toml", "examples/utrecht.toml", "examples/evanston.toml"].map(loadSiteConfig);
     expect(profiles.map((p) => p.site.location.name)).toEqual(["The Hague", "Utrecht", "Evanston"]);
