@@ -1,10 +1,12 @@
 ---
 // The small print under every page; the slot holds the page's own first link.
+const onAbout = Astro.url.pathname.replace(/\/$/, "") === "/about";
 ---
 
 <footer class="wrap foot">
 	<p class="mute small">
 		<slot />{" "}
+		{!onAbout && <><a href="/about">About</a> &middot;{" "}</>}
 		<a href="https://github.com/simonvanlierde/duinlab-today#make-your-own-version">Make your own</a> &middot;{" "}
 		<a href="https://github.com/simonvanlierde/duinlab-today">Code</a> (MIT) &middot;{" "}
 		<a href="https://simonvanlierde.com">Simon van Lierde</a>

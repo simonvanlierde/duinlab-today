@@ -785,8 +785,11 @@ test("the dune silhouette and horizon insets stay the same between pages", async
 test("the about page says what is kept and links the source", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.locator(".wx")).toHaveAttribute("href", /meteoblue\.com/);
-  await page.getByRole("link", { name: "About", exact: true }).click();
+  await expect(page.locator("header.sky .orb.sun")).toHaveCount(1);
+  await page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true }).click();
   await expect(page.locator("h1")).toHaveText("About this page");
+  await expect(page.locator("header.sky .orb, header.sky #almanac")).toHaveCount(0);
+  await expect(page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true })).toHaveCount(0);
   await expect(page.locator("footer").getByRole("link", { name: "Simon van Lierde" })).toHaveAttribute(
     "href",
     "https://simonvanlierde.com",
@@ -815,6 +818,9 @@ test("yesterday's paper shows the stored day with the quiz answers", async ({ pa
   await expect(page.getByText("Yesterday's quote.")).toBeVisible();
   await page.getByRole("link", { name: "Today's paper" }).click();
   await expect(page).toHaveURL(/\/$/);
+  await page.goto("/yesterday");
+  await page.getByRole("contentinfo").getByRole("link", { name: "About", exact: true }).click();
+  await expect(page).toHaveURL(/\/about$/);
 });
 
 test("security headers and a CSP that the page keeps to", async ({ page, request }) => {
