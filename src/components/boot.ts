@@ -43,7 +43,6 @@ type Cfg = {
 // the all-played white-out is applied before first paint so a reload does not flash night.
 const boot = (cfg: Cfg) => {
   const root = document.documentElement;
-  root.classList.add("js");
   const today = () => cfg.localDay(new Date(), cfg.location.timezone);
   // compared with the load day, not the server's: a wrong device clock must not loop
   const loaded = today();

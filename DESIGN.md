@@ -67,13 +67,15 @@ only plain studio backdrop, and one control brings back the whole picture.
 
 The 6:5 picture frame stays put between slides and gets shorter on low screens.
 The caption links the title to the source page. Keep separate links for licences, not museum home
-pages. Browsing controls sit below the caption. Source notes appear only in the viewer.
+pages. Browsing controls sit directly below the current caption. Source notes appear only in the viewer.
 Touch browsing uses swipe or dots, and the dots wrap
 when they run out of room. Fine-pointer arrows appear from 480px. The image
 link hints on hover/focus and opens originals in a viewer, with preview fallback and source links.
 The viewer grows out of the opened picture, shows the preview at once and swaps in the original
 when it arrives. A small subject on a plain backdrop opens framed. A click or tap zooms at that
 point, a mouse drag pans, and a swipe down closes.
+The picture count sits between the browsing buttons. On wide screens all controls sit beside the image.
+Every page uses the same fixed dune shape and horizon insets.
 NASA leads when available. If its API returns a logo placeholder, the official APOD feed supplies the image.
 
 The almanac places the selected object's real, live node first, followed by Sun and moon,

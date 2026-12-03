@@ -759,6 +759,29 @@ test("the masthead and tab icon are consistent on every HTML page", async ({ pag
   }
 });
 
+test("the dune silhouette and horizon insets stay the same between pages", async ({ page }) => {
+  let horizon: unknown;
+  for (const path of ["/", "/yesterday", "/about"]) {
+    await page.goto(path);
+    const state = await page.locator(".dune").evaluate((dune) => {
+      const mast = dune.parentElement?.querySelector(".mast");
+      const sky = dune.parentElement;
+      return {
+        height: dune.getBoundingClientRect().height,
+        topInset: mast && getComputedStyle(mast).paddingTop,
+        band: sky && getComputedStyle(sky).getPropertyValue("--hz"),
+        paths: [...dune.querySelectorAll("path")].map((path) => ({
+          shape: path.getAttribute("d"),
+          animation: getComputedStyle(path).animationName,
+        })),
+      };
+    });
+    expect(state.paths.map((path) => path.animation)).toEqual(["none", "none"]);
+    horizon ??= state;
+    expect(state).toEqual(horizon);
+  }
+});
+
 test("the about page says what is kept and links the source", async ({ page }, testInfo) => {
   await page.goto("/");
   await expect(page.locator(".wx")).toHaveAttribute("href", /meteoblue\.com/);

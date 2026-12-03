@@ -64,6 +64,23 @@ test("picture selectors have room for a finger", async ({ page }) => {
   }
 });
 
+test("offscreen captions do not push the picture controls down", async ({ page }) => {
+  await page.goto("/");
+  const captions = page.locator(".slide figcaption");
+  await captions.nth(1).evaluate((caption) => {
+    caption.append(" A longer credit with additional catalogue information.".repeat(15));
+  });
+  const dots = page.locator(".dot");
+  await expect(dots.first()).toHaveAttribute("aria-current", "true");
+  const controls = page.locator(".picture-controls");
+  for (const index of [0, 1, 0]) {
+    await dots.nth(index).click();
+    await expect(dots.nth(index)).toHaveAttribute("aria-current", "true");
+    const [caption, bar] = await Promise.all([captions.nth(index).boundingBox(), controls.boundingBox()]);
+    expect(caption && bar && Math.abs(bar.y - caption.y - caption.height) < 1).toBeTruthy();
+  }
+});
+
 test("the picture frame stays tall and stable without cropping the artwork", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".dot").first()).toBeVisible();

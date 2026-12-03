@@ -42,6 +42,29 @@ test("pictures open, zoom, navigate and return focus without moving the paper", 
   expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
 });
 
+test("the viewer puts the count with navigation and gives the wide image the full height", async ({
+  page,
+}, testInfo) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Look closer: Wheat Field with Cypresses" }).click();
+  const viewer = page.getByRole("dialog");
+  await expect(viewer.locator(".viewer-nav .viewer-count")).toHaveText(`1 of ${SLIDES}`);
+  const stage = viewer.getByRole("region", { name: "Enlarged picture" });
+  const tools = viewer.locator(".viewer-tools");
+  const [dialogBox, stageBox, toolsBox] = await Promise.all([
+    viewer.boundingBox(),
+    stage.boundingBox(),
+    tools.boundingBox(),
+  ]);
+  if (!dialogBox || !stageBox || !toolsBox) throw new Error("viewer layout is missing");
+  if (testInfo.project.name === "desktop") {
+    expect(stageBox.height).toBeGreaterThanOrEqual(dialogBox.height - 17);
+    expect(stageBox.x + stageBox.width).toBeLessThanOrEqual(toolsBox.x);
+  } else {
+    expect(stageBox.y - toolsBox.y - toolsBox.height).toBeLessThanOrEqual(8);
+  }
+});
+
 test("closer viewing loads the source original while the paper keeps its preview", async ({ page }) => {
   const original = "https://images.metmuseum.org/CRDImages/ep/original/DP-42549-001.jpg";
   await page.goto("/");

@@ -65,7 +65,6 @@ const { pictures } = Astro.props;
 
 <dialog class="picture-viewer" aria-label="Picture viewer">
 	<div class="viewer-tools">
-		<span class="viewer-count" aria-live="polite"></span>
 		<button type="button" data-viewer-zoom>Zoom in</button>
 		<button type="button" data-viewer-close aria-label="Close viewer">Close</button>
 	</div>
@@ -82,8 +81,9 @@ const { pictures } = Astro.props;
 		<figcaption></figcaption>
 	</figure>
 	<div class="viewer-nav">
-		<button type="button" data-viewer-prev>Previous picture</button>
-		<button type="button" data-viewer-next>Next picture</button>
+		<button type="button" data-viewer-prev aria-label="Previous picture">Previous</button>
+		<span class="viewer-count" aria-live="polite"></span>
+		<button type="button" data-viewer-next aria-label="Next picture">Next</button>
 	</div>
 </dialog>
 
@@ -97,7 +97,7 @@ const { pictures } = Astro.props;
 		const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 		const last = slides.length - 1;
 		// every slide is one strip wide
-		const current = () => Math.round(strip.scrollLeft / strip.clientWidth);
+		const current = () => Math.max(0, Math.min(last, Math.round(strip.scrollLeft / strip.clientWidth)));
 		const go = (i: number) =>
 			strip.scrollTo({
 				left: Math.max(0, Math.min(last, i)) * strip.clientWidth,
@@ -124,6 +124,7 @@ const { pictures } = Astro.props;
 		const sync = () => {
 			const at = current();
 			dot.forEach((d, i) => {
+				slides[i].toggleAttribute("data-current", i === at);
 				if (i === at) d.setAttribute("aria-current", "true");
 				else d.removeAttribute("aria-current");
 			});
@@ -143,6 +144,7 @@ const { pictures } = Astro.props;
 		for (const control of [prev, dots, next]) controls.appendChild(control);
 		strip.parentElement?.appendChild(controls);
 		sync();
+		strip.setAttribute("data-browsing", "");
 	}
 
 	const viewer = document.querySelector<HTMLDialogElement>(".picture-viewer");
