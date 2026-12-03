@@ -51,10 +51,10 @@ Met, the Cleveland Museum of Art), never generated text. The same `/today.json` 
   about 2 h past its 15 minutes.
 - Sources: Wikipedia featured feed (On this day, Did you know, the featured article), Wiktionary word of the day,
   Open Trivia DB (three questions per day, CC BY-SA 4.0, credited), NASA APOD (API key), The
-  Met collection API (public-domain highlights), the Cleveland Museum of Art (CC0), SMK (public domain), the Wellcome
+  Met collection API (public-domain highlights), the Cleveland Museum of Art (CC0), the Wellcome
   Collection (open licences, limited to botany, plants, birds and animals), the Wikipedia
   picture of the day (credited with its licence),
-  ZenQuotes (credited).
+  ZenQuotes (credited). SMK is an optional picture source.
 - Local Hague, below the paper: high and low water at Scheveningen (Rijkswaterstaat, in the
   moon's popover), and this week's shows and events from Paard, Amare and DenHaag.com. The five-item preview
   takes at most two per site when several are available; More events expands the rest.
@@ -82,7 +82,9 @@ Local Hague adapters are disabled for other cities. Configuration and fork deplo
 
 - Public, no accounts. Checkmarks and streaks stay in each browser (`localStorage`).
   Games and the quiz must still work when storage is unavailable, such as in private windows.
-- Each source fails on its own: a missing source drops its section, never the page. The pictures are a swipe strip of up to five, one per source, each with its own caption and credit; a source that fails drops only its slide.
+- Each source fails on its own: a missing source drops its section, never the page. The picture strip
+  has one slide per configured source, each with its own caption and credit. A source that fails
+  drops only its slide.
 - The page must read fully without JavaScript; only checkmarks, streaks and the quiz need it.
 - English only.
 - Open decision: a shared view of each other's progress, later, which would need server state.
