@@ -16,6 +16,12 @@ test("source explanations open on the paper and start collapsed in the viewer", 
   });
   const explanation = slide.locator("details");
   await expect(explanation).not.toHaveAttribute("open", "");
+  const gap = await slide.evaluate((figure) => {
+    const credit = figure.querySelector(".picture-credit")?.getBoundingClientRect();
+    const summary = figure.querySelector("summary")?.getBoundingClientRect();
+    return credit && summary ? summary.top - credit.bottom : Infinity;
+  });
+  expect(gap).toBeLessThanOrEqual(4);
   await explanation.locator("summary").focus();
   await page.keyboard.press("Enter");
   await expect(explanation.locator("p")).toHaveText("The Moon & stars. A second sentence.");

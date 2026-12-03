@@ -387,12 +387,14 @@ const { pictures } = Astro.props;
 </script>
 
 <style>
-	.picture-explanation {
-		margin-top: 8px;
-	}
 	.picture-explanation summary {
 		display: list-item;
 		align-content: center;
+	}
+	@media (min-width: 480px) and (hover: hover) and (pointer: fine) {
+		.picture-explanation summary {
+			min-height: 28px;
+		}
 	}
 	.picture-explanation p {
 		margin: 0 0 8px;

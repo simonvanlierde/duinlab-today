@@ -67,6 +67,7 @@ Set `content.pictures` to any subset of these sources, in your preferred order:
 | `wellcome` | Openly licensed images from the Wellcome Collection, limited to the subjects you choose |
 
 Use `pictures = []` to omit the picture strip.
+The Hague leaves out `smk`. To enable it in your own paper, add it to `content.pictures`.
 Each source picks one picture a day, the same for every visitor. A source skips a work much wider or taller than 3:1,
 and the strip shows an image only once when two sources return it.
 

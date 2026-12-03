@@ -560,11 +560,9 @@ h1 {
 @media (min-width: 1100px) {
   .front {
     grid-template-columns: minmax(0, 5.4fr) minmax(0, 4fr) minmax(0, 2.6fr);
-    /* the article follows the pictures in their column, so no gap waits for the reading */
-    grid-template-areas: "pic read games" "feat read games" "otd quote games";
-    /* the article's row takes whatever height the reading has beyond the pictures: with two
-       auto rows the grid splits it, and a gap opens between pictures and article */
-    grid-template-rows: auto 1fr auto;
+    grid-template-areas: "pic read games" "feat read games" "otd read games";
+    /* Put surplus height in the last row so the article stays just below the pictures. */
+    grid-template-rows: auto auto 1fr;
     align-items: start;
   }
   .feat {
@@ -577,34 +575,21 @@ h1 {
      The article then sits left of the reading it follows in the DOM; that tab order is
      accepted for this fallback, which only shows while a picture source is down. */
   .front:not(:has(.pic)) {
-    grid-template-areas: "feat read games" "otd quote games";
+    grid-template-areas: "feat read games" "otd read games";
     grid-template-rows: auto 1fr;
   }
   .front:not(:has(.pic, .feat)) {
-    grid-template-areas: "read otd games" "read quote games";
+    grid-template-areas: "read otd games";
+    grid-template-rows: auto;
   }
   /* a configuration without the featured article: what is left follows the pictures */
   .front:has(.pic):not(:has(.feat)) {
-    grid-template-areas: "pic read games" "otd read games" "quote read games";
-    grid-template-rows: auto auto 1fr;
+    grid-template-areas: "pic read games" "otd read games";
+    grid-template-rows: auto 1fr;
   }
   .front:has(.pic):not(:has(.feat, .otd)) {
-    grid-template-areas: "pic read games" "quote read games";
-    grid-template-rows: auto 1fr;
-  }
-}
-/* On short desktop screens, history and the quote follow the games.
-   The complete article can extend below the fold. */
-@media (min-width: 1100px) and (max-height: 760px) {
-  .front,
-  .front:not(:has(.pic)) {
-    grid-template-rows: auto 1fr;
-  }
-  .front {
-    grid-template-areas: "pic read games" "feat read games" "otd quote quote";
-  }
-  .front:not(:has(.pic)):has(.feat) {
-    grid-template-areas: "feat read games" "otd quote quote";
+    grid-template-areas: "pic read games";
+    grid-template-rows: auto;
   }
 }
 
@@ -620,7 +605,7 @@ h1 {
    strip does not change height as it moves. */
 .pic {
   --pic-max: min(52svh, 26rem);
-  padding-block: 12px;
+  padding-block: 12px 4px;
 }
 @media (min-width: 1100px) {
   .pic {
@@ -664,7 +649,7 @@ html.js .slides {
   background: color-mix(in oklab, var(--ink) 2.5%, var(--ground));
 }
 .pic figcaption {
-  margin-top: 8px;
+  margin-top: 6px;
   font-size: 0.9375rem;
   max-width: 62ch;
 }
@@ -987,6 +972,17 @@ summary {
   max-width: 52ch;
   padding-block: 12px;
   border-top: 1px solid var(--rule);
+}
+.reading .quote {
+  display: none;
+}
+@media screen and (min-width: 1100px) {
+  .reading .quote {
+    display: block;
+  }
+  .front > .quote {
+    display: none;
+  }
 }
 .quote blockquote {
   font-style: italic;
