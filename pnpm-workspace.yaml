@@ -10,7 +10,7 @@ minimumReleaseAge: 10080
 minimumReleaseAgeExcludePrune: true
 # Cloudflare tooling pins older versions affected by GHSA-37g9-w4hg-h9qr.
 overrides:
-  "ws@>=8.0.0 <8.23.0": 8.23.0
+  "ws@>=8.0.0 <8.23.0": 8.23.1
 # wrangler's esbuild and workerd run install scripts to set up their binaries; pnpm
 # refuses an install that skips a build no one has allowed or denied.
 allowBuilds:
