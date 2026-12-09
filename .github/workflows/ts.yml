@@ -37,7 +37,9 @@ jobs:
       # request alone, and it pushes main's entries out of the 10 GB per-repo limit, so
       # pull requests only restore.
       - id: pnpm-store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+        run: |
+          store=$(pnpm store path --silent)
+          echo "path=$store" >> "$GITHUB_OUTPUT"
       - id: pnpm-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -121,7 +123,9 @@ jobs:
       # Only the default branch saves this store, as in the check job. The container's
       # store path differs from the runner's, so this is a cache of its own.
       - id: pnpm-store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+        run: |
+          store=$(pnpm store path --silent)
+          echo "path=$store" >> "$GITHUB_OUTPUT"
       - id: pnpm-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
