@@ -46,7 +46,7 @@ jobs:
           restore-keys: pnpm-check-${{ runner.os }}-
 
       - run: pnpm install --frozen-lockfile
-      - if: github.event_name != 'pull_request' && steps.pnpm-cache.outputs.cache-hit != 'true'
+      - if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.pnpm-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
@@ -118,7 +118,7 @@ jobs:
         with:
           node-version: "26"
 
-      # Cached by hand, saved off pull requests only, as in the check job. The container's
+      # Only the default branch saves this store, as in the check job. The container's
       # store path differs from the runner's, so this is a cache of its own.
       - id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
@@ -130,7 +130,7 @@ jobs:
           restore-keys: pnpm-e2e-${{ runner.os }}-
 
       - run: pnpm install --frozen-lockfile
-      - if: github.event_name != 'pull_request' && steps.pnpm-cache.outputs.cache-hit != 'true'
+      - if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.pnpm-cache.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
