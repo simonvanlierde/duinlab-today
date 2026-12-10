@@ -1,5 +1,5 @@
 import { DurableObject, type env } from "cloudflare:workers";
-import { allFailed, buildDay, type Day, incomplete, mergeDay } from "./build";
+import { allFailed, buildDay, configured, type Day, incomplete, mergeDay } from "./build";
 import { configKey } from "./config";
 import { isoLocal, localDay, shift } from "./day";
 import { httpsUrl } from "./util";
@@ -34,7 +34,7 @@ export class DayCoordinator extends DurableObject<typeof env> {
       const mirrored = await this.env.DAYS.get(keyFor(date), "json");
       const day = mirrorDay(mirrored, date);
       if (mirrored && !day) console.warn(`kv mirror ${date} rejected`);
-      if (day) await this.save(day);
+      if (day) await this.save(day, false);
       return day;
     });
   }
@@ -51,14 +51,16 @@ export class DayCoordinator extends DurableObject<typeof env> {
   private async rebuild(now: Date): Promise<Day> {
     const date = localDay(now);
     const prev = await this.read(date);
-    if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return prev;
+    // a request that lost the race to an earlier rebuild gets the same fitted day as a read
+    if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return configured(prev);
     const day = mergeDay(prev, await buildDay(date, now, this.env.NASA_API_KEY, prev));
     // Persist before returning a quiz, so a restart cannot publish a different one.
     await this.save(day);
     return day;
   }
 
-  private async save(day: Day): Promise<void> {
+  /** `mirror` false: the day was read back from KV, so it is there already. */
+  private async save(day: Day, mirror = true): Promise<void> {
     const end = shift(day.date, 2);
     const midnight = `${end}T00:00:00`;
     const initial = Date.parse(`${midnight}${isoLocal(new Date(`${midnight}Z`)).slice(-6)}`);
@@ -71,7 +73,7 @@ export class DayCoordinator extends DurableObject<typeof env> {
       await storage.setAlarm(expiration);
     });
     // KV's edge copy can outlive the alarm: a mirrored failure would come back as the day.
-    if (allFailed(day)) return;
+    if (!mirror || allFailed(day)) return;
     try {
       await this.env.DAYS.put(keyFor(day.date), JSON.stringify(day), {
         expiration: Math.floor(expiration / 1000),

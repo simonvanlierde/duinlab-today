@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Day } from "../../src/lib/build";
 import { configKey } from "../../src/lib/config";
+import { PICTURE_ORDER } from "../../src/lib/sources/picture";
 
 const store = new Map<string, string>();
 const durable = new Map<string, Day>();
@@ -133,6 +134,25 @@ describe("canonical day publication", () => {
     const result = await refreshDay(NOW);
     expect(result.quiz).toEqual(day("published").quiz);
     expect(durable.get("day")?.quiz).toEqual(result.quiz);
+  });
+
+  it("does not write a day read back from KV to KV again", async () => {
+    store.set(KEY, JSON.stringify(day("published")));
+    expect((await owner.read("2026-11-10"))?.quiz).toEqual(day("published").quiz);
+    expect(durable.get("day")?.quiz).toEqual(day("published").quiz);
+    expect(kv.put).not.toHaveBeenCalled();
+  });
+
+  it("fits a complete stored day to the configuration when a refresh finds it", async () => {
+    const pictures = [...PICTURE_ORDER].reverse().map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` }));
+    durable.set("day", {
+      ...day("published"),
+      ...{ onThisDay: {}, featured: {}, word: {}, quote: {}, tides: {}, events: {}, didYouKnow: [{}] },
+      pictures,
+    } as unknown as Day);
+    const result = await refreshDay(NOW);
+    expect(buildDay).not.toHaveBeenCalled();
+    expect(result.pictures.map((p) => p.kind)).toEqual(PICTURE_ORDER);
   });
 
   it("builds once across separate callers and keeps the result after a restart", async () => {
