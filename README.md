@@ -82,19 +82,18 @@ are:
 | `generatedAt` | ISO instant (UTC) the day was built | always present |
 | `sun`, `moon` | worked out locally | always present |
 | `games` | the daily games | always present |
-| `onThisDay`, `featured`, `word`, `quote`, `quiz`, `tides`, `events`, `weather`, `sea` | objects | `null`, also when the configuration leaves the section out |
+| `word`, `quote`, `quiz`, `weather` | objects | `null` |
+| `onThisDay`, `featured`, `tides`, `events`, `sea` | objects | `null`, also when the configuration leaves the section out |
 | `didYouKnow` | a list of facts | `[]`, also when the configuration leaves it out |
 | `pictures` | one per enabled source, in configured order | `[]` |
 | `recipes` | up to nine recipes (`title`, `url`, `source`), three per site | `[]` |
 
 Pictures may include an optional `explanation`, `descriptionUrl` or `licenseUrl` from the source.
-Moonrise and moonset are calculated on the server for the page; the JSON `moon` fields are unchanged.
 
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the
 local clock, and `mm` is mm per hour: 5-minute steps from KNMI's radar nowcast (`rain/v1` in KV)
 or Buienradar's radar, or 15-minute steps from Open-Meteo when both are unavailable (`weather.rainCredit` says which).
 The JSON API keeps metric weather values (including Celsius and km/h) regardless of display units.
-Disabled tides, events and sea sections return `null`.
 Elapsed intervals are removed on each request, so the remaining forecast can cover less than two hours.
 An empty list means no usable rain forecast. New fields may
 appear at any time. A commit that renames or removes a field says so in its message.
