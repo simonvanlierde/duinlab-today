@@ -14,6 +14,7 @@ const quiz = day?.quiz?.questions.length ? day.quiz : null;
 <Plain
 	title={`Yesterday · ${site.site.title}`}
 	description={`Yesterday's page from ${site.location.name}: pictures, facts, a word and quiz answers.`}
+	paper={!!day}
 >
 	<Fragment slot="title">{day ? longDate(day.date) : "Yesterday"}</Fragment>
 
@@ -26,43 +27,40 @@ const quiz = day?.quiz?.questions.length ? day.quiz : null;
 	}
 	{day && day.pictures.length > 0 && <Pictures pictures={day.pictures} />}
 	{
-		day?.featured && (
-			<section aria-labelledby="h-featured">
-				<Cue id="h-featured" sr>Featured article</Cue>
-				<p>
-					<a href={day.featured.url}><strong>{day.featured.title}</strong></a>. {day.featured.extract}
-				</p>
-			</section>
-		)
-	}
-	{
-		day && day.didYouKnow.length > 0 && (
-			<section aria-labelledby="h-dyk">
-				<Cue id="h-dyk">Did you know</Cue>
-				<ul>
-					{day.didYouKnow.map((f) => (
-						<li>
-							&hellip; that <a href={f.url}>{f.text}</a>
-						</li>
-					))}
-				</ul>
-			</section>
-		)
-	}
-	{
-		day?.word && (
-			<section aria-labelledby="h-word">
-				<Cue id="h-word" sr>Word</Cue>
-				<p>
-					<a href={day.word.url}><strong lang="en">{day.word.word}</strong></a>
-					{day.word.partOfSpeech && <em> {day.word.partOfSpeech}</em>} {day.word.gloss}
-				</p>
-			</section>
+		day && (
+			<div class="reading">
+				{day.didYouKnow.length > 0 && (
+					<section class="sec" aria-labelledby="h-dyk">
+						<Cue id="h-dyk">Did you know</Cue>
+						<ul class="plain facts">
+							{day.didYouKnow.map((f) => (
+								<li>
+									<span class="that">&hellip; that</span> {f.text}{" "}
+									<span class="src"><a href={f.url}>{f.credit.name}</a></span>
+								</li>
+							))}
+						</ul>
+					</section>
+				)}
+				{day.word && (
+					<section class="sec" aria-labelledby="h-word">
+						<Cue id="h-word" sr>Word</Cue>
+						<p>
+							<strong class="word" lang="en">{day.word.word}</strong>{" "}
+							{day.word.partOfSpeech && <><em class="pos">{day.word.partOfSpeech}</em>{" "}</>}
+							{day.word.gloss}{" "}
+							<span class="src"><a href={day.word.url}>{day.word.credit.name}</a></span>
+						</p>
+					</section>
+				)}
+				{/* Only one copy is visible, so the quote's link follows the same order as the page. */}
+				{day.quote && <Quote quote={day.quote} />}
+			</div>
 		)
 	}
 	{
 		quiz && (
-			<section aria-labelledby="h-quiz">
+			<section class="recap" aria-labelledby="h-quiz">
 				<Cue id="h-quiz">Quiz answers</Cue>
 				<ol>
 					{quiz.questions.map((q) => (
@@ -76,11 +74,23 @@ const quiz = day?.quiz?.questions.length ? day.quiz : null;
 		)
 	}
 	{
+		day?.featured && (
+			<section class="sec feat" aria-labelledby="h-featured">
+				<Cue id="h-featured" sr>Featured article</Cue>
+				<p>
+					<a href={day.featured.url}><strong>{day.featured.title}</strong></a>. {day.featured.extract}{" "}
+					<span class="src"><a href={day.featured.credit.url}>{day.featured.credit.name}</a></span>
+				</p>
+			</section>
+		)
+	}
+	{
 		day?.onThisDay && (
-			<section aria-labelledby="h-otd">
+			<section class="sec otd" aria-labelledby="h-otd">
 				<Cue id="h-otd">On this day</Cue>
 				<p>
-					<strong>{day.onThisDay.year}</strong> <a href={day.onThisDay.url}>{day.onThisDay.text}</a>
+					<strong class="year">{day.onThisDay.year}</strong> {day.onThisDay.text}{" "}
+					<span class="src"><a href={day.onThisDay.url}>{day.onThisDay.credit.name}</a></span>
 				</p>
 			</section>
 		)

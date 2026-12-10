@@ -736,6 +736,14 @@ test("without localStorage the games are plain links and nothing breaks", async 
   expect(errors).toEqual([]);
 });
 
+for (const path of ["/yesterday"]) {
+  test(`no horizontal scroll on ${path}`, async ({ page }) => {
+    await page.goto(path);
+    const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    expect(wide).toBe(false);
+  });
+}
+
 test("no horizontal scroll and 44px game rows", async ({ page }) => {
   await page.goto("/");
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -865,12 +873,33 @@ test("the about page says what is kept and links the source", async ({ page }, t
   await expect(page.locator("h1")).toHaveText("Below the horizon");
 });
 
+test("yesterday's section labels and spacing match today's", async ({ page }) => {
+  const look = (path: string) =>
+    page.goto(path).then(() =>
+      page.locator(".cue:not(.sr)").evaluateAll((cues) =>
+        cues.map((cue) => {
+          const c = getComputedStyle(cue);
+          const section = getComputedStyle(cue.closest("section") ?? cue);
+          return [c.fontSize, c.fontWeight, c.letterSpacing, c.textTransform, c.marginTop, section.paddingTop].join(
+            " ",
+          );
+        }),
+      ),
+    );
+  const [today] = await look("/");
+  const yesterday = await look("/yesterday");
+  expect(yesterday.length).toBeGreaterThan(0);
+  expect(new Set(yesterday)).toEqual(new Set([today]));
+});
+
 test("yesterday's paper shows the stored day with the quiz answers", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Yesterday's paper" }).click();
+  // both copies of the quote are in the page until its stylesheet hides one
+  await page.waitForURL(/\/yesterday$/);
   await expect(page.getByText("Which planet is red?")).toBeVisible();
   await expect(page.locator("strong", { hasText: "Mars" })).toBeVisible();
-  await expect(page.getByText("Yesterday's quote.")).toBeVisible();
+  await expect(page.locator(".quote:visible")).toContainText("Yesterday's quote.");
   await page.getByRole("link", { name: "Today's paper" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/yesterday");

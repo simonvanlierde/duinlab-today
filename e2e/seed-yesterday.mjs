@@ -36,16 +36,48 @@ const day = {
       url: "https://en.wikipedia.org/wiki/Moss",
       credit,
     },
+    {
+      text: "the dunes at Meijendel hold part of the region's drinking water",
+      url: "https://en.wikipedia.org/wiki/Meijendel",
+      credit,
+    },
   ],
-  onThisDay: null,
-  featured: null,
-  word: null,
+  onThisDay: {
+    year: 1901,
+    text: "The first Nobel Prizes were awarded in Stockholm.",
+    url: "https://en.wikipedia.org/wiki/Nobel_Prize",
+    credit,
+  },
+  featured: {
+    title: "Ada Lovelace",
+    extract:
+      "Ada Lovelace was an English mathematician and writer, chiefly known for her work on the Analytical Engine.",
+    url: "https://en.wikipedia.org/wiki/Ada_Lovelace",
+    credit,
+  },
+  word: {
+    word: "dune",
+    gloss: "A ridge or hill of sand piled up by the wind.",
+    partOfSpeech: "noun",
+    url: "https://en.wiktionary.org/wiki/dune",
+    credit: { name: "Wiktionary", url: "https://en.wiktionary.org/" },
+  },
   quote: { text: "Yesterday's quote.", author: "Ada Lovelace", credit },
   quiz: {
     questions: [
       {
         question: "Which planet is red?",
         answers: ["Venus", "Mars", "Jupiter"],
+        correct: 1,
+      },
+      {
+        question: "Which gas do plants take in from the air?",
+        answers: ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"],
+        correct: 1,
+      },
+      {
+        question: "How many legs does a spider have?",
+        answers: ["Six", "Eight", "Ten", "Twelve"],
         correct: 1,
       },
     ],

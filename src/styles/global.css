@@ -539,7 +539,8 @@ h1 {
   gap: 8px 40px;
   padding-top: 4px;
 }
-.rail {
+.rail,
+.recap {
   grid-area: games;
 }
 .pic {
@@ -990,6 +991,18 @@ summary {
 .rail {
   padding-block: 12px 4px;
 }
+/* yesterday's quiz answers take the games' place */
+.recap {
+  max-width: 62ch;
+  padding-block: 12px 4px;
+}
+.recap ol {
+  padding-left: 1.25em;
+}
+.recap li + li,
+.facts li + li {
+  margin-top: 8px;
+}
 .quote {
   grid-area: quote;
   max-width: 52ch;
@@ -1208,7 +1221,7 @@ summary {
 .prose > * {
   max-width: 70ch;
 }
-.prose h2 {
+.prose h2:not(.cue) {
   margin: 1.4em 0 0.3em;
   font-size: 1.25rem;
   font-weight: 500;
