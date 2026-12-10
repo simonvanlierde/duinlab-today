@@ -5,6 +5,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+Before you upgrade:
+
+- A job that writes `rain/v1` to KV must add `lat` and `lon`, the coordinates the nowcast is for. The Worker now drops a feed without them, or one more than 0.005 degrees from the configured place, and falls back to Buienradar.
+- Add `content.featured`, `content.didYouKnow` and `content.onThisDay` to an existing `site.toml`.
+
 ### Added
 
 - Three new picture sources: `cleveland` (Cleveland Museum of Art), `smk` (SMK, the National Gallery of Denmark) and `wellcome` (Wellcome Collection). Wellcome pictures come only from the subjects in `[content.wellcome]`, botany, plants, birds and animals by default.
@@ -12,11 +17,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `content.featured`, `content.didYouKnow` and `content.onThisDay` choose which of Wikipedia's sections the page shows. **Breaking:** add all three to an existing `site.toml`.
 - A `[[games]]` table with only an `id` takes the game from the shared list in `src/data/games.toml`.
 - The footer and the About page link to how to make your own page and add a source.
+- "About this picture" in the viewer shows a source note or catalogue details for any source that has them, not only NASA.
+- `[pictureDescriptions]` in `site.toml` adds a context link to one picture, keyed by its source-page URL.
+- An editor schema, `site.schema.json`, offers the settings and source IDs as completions in `site.toml` and the examples.
 - The picture viewer frames a small object on a plain museum backdrop so it fills the screen; "Whole picture" shows all of it. A click or tap zooms in where you point, a mouse drag pans, and a swipe down closes the viewer.
 
 ### Changed
 
-- The Hague's page leaves out the featured article and On this day. Without the article, the quote follows the pictures on wide screens.
+- The Hague's page leaves out the featured article and On this day. On desktop the quote follows the quiz.
+- `radar = "knmi"` works for any coordinates in the Netherlands, not only The Hague. The KNMI feed must name the same place ([KV feeds](docs/configuration.md#kv-feeds)).
+- The recipe list shows the first five recipes; More recipes opens the rest.
 - The About, yesterday and missing pages share the front page's sky, greyed by cloud like it, and name the site above their title instead of in a separate bar. Their text starts under the title.
 - Previous and Next under the pictures show from 480 px wide, so the dots keep their full 44 px on one line.
 - A picture source skips works wider or taller than 3:1, such as handscrolls, and the strip shows an image only once when two sources return it.
@@ -29,10 +39,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - The Hague and Utrecht configurations no longer show a Rijksmuseum picture. The source stays available as `rijks` in `content.pictures`.
 - The Hague configuration no longer shows an Art Institute of Chicago picture, because its API blocks requests from Cloudflare's network. The source stays available as `aic` in `content.pictures`, and the Utrecht example now lists `cleveland`, `smk` and `wellcome` instead.
+- The viewer's "Open original" link. Without JavaScript, a picture still links to its image.
 - A deployment older than 0.1.0 no longer keeps its published day on upgrade. Upgrade through 0.2.0 to keep it.
 
 ### Security
 
+- The build tools' transitive `ws` dependency is pinned to 8.23.0 for GHSA-37g9-w4hg-h9qr.
 - A day read back from the KV mirror is rebuilt instead of shown when it is for another date or carries a link that isn't https ([assurance case](docs/assurance-case.md#trust-boundaries)).
 
 ## [0.2.0] - 2026-11-26
