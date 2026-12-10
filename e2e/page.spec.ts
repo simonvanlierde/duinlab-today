@@ -411,6 +411,27 @@ test("on desktop altitude reaches the full height of the sky", async ({ page }) 
     expect(sky.y + sky.height - (box.y + box.height / 2)).toBeGreaterThan((sky.height - 76) * 0.5);
 });
 
+test("a wrong answer is struck through but its verdict is not", async ({ page }) => {
+  await page.goto("/");
+  const quiz = page.locator(".quiz-live");
+  await page.locator("astro-island:not([ssr]) .quiz-live").waitFor();
+  const { questions }: Quiz = (await (await page.request.get("/today.json")).json()).quiz;
+  const wrong = (questions[0].correct + 1) % questions[0].answers.length;
+  await quiz.locator(".answer").nth(wrong).click();
+  await expect(quiz.locator(".verdict")).toHaveCount(2);
+  // a line-through on any box around the verdict would strike it too, so check each one up to the button
+  const struck = await quiz.locator(".verdict").evaluateAll((verdicts) =>
+    verdicts.map((verdict) => {
+      const lines: string[] = [];
+      for (let e: Element | null = verdict; e && !e.matches(".quiz-live"); e = e.parentElement)
+        lines.push(getComputedStyle(e).textDecorationLine);
+      return lines.filter((line) => line.includes("line-through")).length;
+    }),
+  );
+  expect(struck).toEqual([0, 0]);
+  await expect(quiz.locator(".answer.wrong .answer-text")).toHaveCSS("text-decoration-line", "line-through");
+});
+
 test("the quiz asks one question at a time and keeps the score", async ({ page }, testInfo) => {
   await page.goto("/");
   const quiz = page.locator(".quiz-live");
