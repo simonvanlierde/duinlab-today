@@ -1,19 +1,22 @@
 import { expect, test } from "@playwright/test";
 import { imageHosts, SLIDES } from "./fixture-pictures";
 
-// today's paper with each overlay left open, and yesterday's single picture
+// The page caps hold for the fixture day's content: a long real day can need a page more.
+// An open overlay may leave a page of its own, so those get one more.
 const CASES = [
-  { path: "/", overlay: "almanac", slides: SLIDES },
-  { path: "/", overlay: "picture-viewer", slides: SLIDES },
-  { path: "/yesterday", overlay: null, slides: 1 },
+  { path: "/", overlay: null, slides: SLIDES, image: "picture.png", pages: 3 },
+  { path: "/", overlay: null, slides: SLIDES, image: "portrait.png", pages: 3 },
+  { path: "/", overlay: "almanac", slides: SLIDES, image: "picture.png", pages: 4 },
+  { path: "/", overlay: "picture-viewer", slides: SLIDES, image: "picture.png", pages: 4 },
+  { path: "/yesterday", overlay: null, slides: 1, image: "picture.png", pages: 3 },
 ] as const;
 
-for (const { path, overlay, slides: count } of CASES) {
-  const name = overlay ? `${path} with ${overlay} open` : path;
+for (const { path, overlay, slides: count, image, pages: cap } of CASES) {
+  const name = `${path}${overlay ? ` with ${overlay} open` : ""}, ${image}`;
   test(`print lays out every picture and caption on ${name}`, async ({ page }, testInfo) => {
     await page.route(imageHosts, (r) =>
       r.fulfill({
-        path: "e2e/fixtures/picture.png",
+        path: `e2e/fixtures/${image}`,
         contentType: "image/png",
       }),
     );
@@ -46,12 +49,21 @@ for (const { path, overlay, slides: count } of CASES) {
       .locator(".pic img")
       .evaluateAll((imgs) => imgs.map((img) => getComputedStyle(img).backgroundColor)))
       expect(background).toBe("rgba(0, 0, 0, 0)");
+    // the caption follows its picture, whatever the picture's shape
+    for (const gap of await page.locator(".slide figure").evaluateAll((figures) =>
+      figures.map((figure) => {
+        const img = figure.querySelector("img")?.getBoundingClientRect();
+        const caption = figure.querySelector("figcaption")?.getBoundingClientRect();
+        return img && caption ? caption.left - img.right : Number.NaN;
+      }),
+    ))
+      expect(gap).toBeLessThanOrEqual(24);
     await expect(page.locator(".dots")).toBeHidden();
     await expect(page.locator("#almanac")).toBeHidden();
     await expect(page.locator(".arrow").first()).toBeHidden();
     await expect(page.locator(".more").first()).toBeHidden();
     await expect(page.locator(".picture-viewer")).toBeHidden();
-    const file = `${path === "/" ? "paper" : "yesterday"}-${overlay ?? "plain"}-${testInfo.project.name}`;
+    const file = `${path === "/" ? "paper" : "yesterday"}-${overlay ?? "plain"}-${image.replace(".png", "")}-${testInfo.project.name}`;
     await page.screenshot({ path: `test-results/print-${file}.png`, fullPage: true });
     const pdf = await page.pdf({
       path: `test-results/${file}.pdf`,
@@ -61,6 +73,6 @@ for (const { path, overlay, slides: count } of CASES) {
     // each page is one "/Type /Page" object; "/Type /Pages" is the page tree
     const pages = pdf.toString("latin1").match(/\/Type\s*\/Page(?!s)/g)?.length ?? 0;
     expect(pages).toBeGreaterThan(0);
-    expect(pages).toBeLessThanOrEqual(3);
+    expect(pages).toBeLessThanOrEqual(cap);
   });
 }

@@ -1293,7 +1293,7 @@ code {
   }
   .slide figure {
     display: grid;
-    grid-template-columns: 6cm minmax(0, 1fr);
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 16px;
     align-items: end;
   }
@@ -1310,7 +1310,7 @@ code {
   /* the picture's own shape, with no letterbox fill around it */
   .pic img {
     width: auto;
-    max-width: 100%;
+    max-width: 6cm;
     height: 4.5cm;
     max-height: none;
     aspect-ratio: auto;
