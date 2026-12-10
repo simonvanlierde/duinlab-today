@@ -168,13 +168,9 @@ export function loadSiteConfig(path = process.env.SITE_CONFIG || "site.toml") {
     throw new Error(`Cannot load site configuration ${path}: ${error.message}`);
   }
   const site = validateSiteConfig(config);
-  // Display settings must not regenerate a household’s daily quiz.
-  const stable = JSON.stringify({ location: site.location, content: site.content }, (_key, value) =>
-    value && typeof value === "object" && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
-      : value,
-  );
-  const configKey = createHash("sha256").update(stable).digest("hex").slice(0, 12);
-  // Removing SMK from The Hague changes what is displayed, not the identity of its saved papers.
-  return { site, configKey: configKey === "01ef4a142b54" ? "4cfcae5039df" : configKey };
+  // Only the place decides the day: a content or display change keeps the saved quiz and papers.
+  const { latitude, longitude, timezone } = site.location;
+  const key = createHash("sha256").update(JSON.stringify({ latitude, longitude, timezone })).digest("hex").slice(0, 12);
+  // The Hague keeps the key its saved days were published under when content settings were hashed too.
+  return { site, configKey: key === "e198e9df03ff" ? "4cfcae5039df" : key };
 }

@@ -222,7 +222,11 @@ describe("site configuration", () => {
     expect(validateSiteConfig(config).content.radar).toBe("knmi");
   });
 
-  it("keeps daily data through display edits and isolates source or location changes", () => {
+  it("keeps The Hague's published days under the key they were stored with", () => {
+    expect(loadSiteConfig("site.toml").configKey).toBe("4cfcae5039df");
+  });
+
+  it("keeps daily data through display and content edits and isolates location changes", () => {
     const dir = mkdtempSync(join(tmpdir(), "site-config-"));
     const path = join(dir, "site.toml");
     const original = readFileSync("examples/evanston.toml", "utf8");
@@ -236,9 +240,14 @@ describe("site configuration", () => {
           .replace('name = "Factmap"', 'name = "A game"'),
       );
       expect(loadSiteConfig(path).configKey).toBe(baseline);
+      writeFileSync(
+        path,
+        original.replace('"apod", "met",', '"apod",').replace("onThisDay = true", "onThisDay = false"),
+      );
+      expect(loadSiteConfig(path).configKey).toBe(baseline);
       writeFileSync(path, original.replace("latitude = 42.0451", "latitude = 42.1"));
       expect(loadSiteConfig(path).configKey).not.toBe(baseline);
-      writeFileSync(path, original.replace('"apod", "met",', '"apod",'));
+      writeFileSync(path, original.replace('timezone = "America/Chicago"', 'timezone = "America/Detroit"'));
       expect(loadSiteConfig(path).configKey).not.toBe(baseline);
     } finally {
       rmSync(dir, { recursive: true, force: true });
