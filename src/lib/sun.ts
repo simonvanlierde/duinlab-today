@@ -66,7 +66,7 @@ export const sunPasses = (date: string, altitude: number, morning: boolean) =>
   isoLocal(crossing(date, 90 - altitude, morning));
 
 /** The moon's phase and its name at `at` (see `moonNow`). */
-export function moonAt(at: Date): Moon {
+export function moonAt(at: Date): Pick<Moon, "phase" | "name"> {
   const { phase, name } = moonNow(at.getTime(), LAT, LON);
   return { phase, name };
 }

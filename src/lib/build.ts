@@ -1,4 +1,7 @@
 import { type SiteConfig, site } from "./config";
+import { moonTimes } from "./moon-times";
+import { occasionLine } from "./occasions";
+import { planetNights } from "./planets";
 import { fetchEvents } from "./sources/events";
 import { fetchPictures, mergePictures, PICTURE_ORDER } from "./sources/picture";
 import { fetchQuote } from "./sources/quote";
@@ -77,7 +80,8 @@ export async function buildDay(
     date,
     generatedAt: now.toISOString(),
     sun: sunTimes(date),
-    moon: moonAt(new Date(`${date}T12:00:00Z`)),
+    // a rebuild keeps the stored astronomy: the searches cost up to seconds of CPU in a fresh isolate
+    ...(stored?.planets ? { moon: stored.moon, occasion: stored.occasion, planets: stored.planets } : astronomy(date)),
     pictures: mergePictures(have, pictures, wiki?.image ? [wiki.image] : []),
     didYouKnow: wiki?.didYouKnow ?? [],
     onThisDay: wiki?.onThisDay ?? null,
@@ -89,6 +93,18 @@ export async function buildDay(
     events,
     ...kept,
   });
+}
+
+/**
+ * The day's moon, occasion line and planet nights. Their astronomy-engine searches take
+ * milliseconds warm and up to seconds cold, too much CPU per request, so they run once per day.
+ */
+export function astronomy(date: string): Pick<Day, "moon" | "occasion" | "planets"> {
+  return {
+    moon: { ...moonAt(new Date(`${date}T12:00:00Z`)), ...moonTimes(date) },
+    occasion: occasionLine(date),
+    planets: planetNights(date),
+  };
 }
 
 /**

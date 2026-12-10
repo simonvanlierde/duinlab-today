@@ -11,8 +11,6 @@ import Base from "../layouts/Base.astro";
 import { forecastUrl, site } from "../lib/config";
 import { clock, longDate, rainLine, sunLines, temperature, temperatureUnit, weekday, windLine } from "../lib/format";
 import { moonNow, planetsAt, starNow } from "../lib/moon";
-import { moonTimes } from "../lib/moon-times";
-import { occasionLine } from "../lib/occasions";
 import { planetPositions, planetsTonight } from "../lib/planets";
 import { previewEvents } from "../lib/sources/events";
 import { PHASES, phaseAt, type SkyPhase, sunAltitude } from "../lib/sun";
@@ -40,10 +38,10 @@ const fact = today.didYouKnow[0];
 const heading = longDate(today.date);
 const hasQuiz = !!quiz && quiz.questions.length > 0;
 const almanac = sunLines(today);
-const moon = moonTimes(today.date);
 // the moon, sun and star where they are right now; the sky script keeps them current
 const planets = planetPositions(now);
-const tonight = planetsTonight(today.date, now);
+// the day carries the night's planet windows; this only trims them to now
+const tonight = planetsTonight(today.planets, now, planets);
 const bodies = bodiesAt(
   today.sun,
   now.getTime(),
@@ -53,7 +51,7 @@ const bodies = bodiesAt(
   (t) => planetsAt(planets, t, site.location.latitude, site.location.longitude),
 );
 const orb = (b: { x: number; alt: number }) => `--x:${b.x.toFixed(4)};--alt:${b.alt.toFixed(2)}`;
-const occasion = occasionLine(today.date);
+const { moon, occasion } = today;
 const SKY_EVENTS = `https://www.timeanddate.com/astronomy/@${site.location.latitude},${site.location.longitude}`;
 const HOLIDAYS =
   "https://calendar.google.com/calendar/embed?src=en.dutch%23holiday%40group.v.calendar.google.com&ctz=Europe%2FAmsterdam";

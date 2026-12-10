@@ -1,5 +1,5 @@
 import { env, waitUntil } from "cloudflare:workers";
-import { configured, type Day } from "./build";
+import { astronomy, configured, type Day } from "./build";
 import { cached } from "./cache";
 import { configKey, site } from "./config";
 import { localDay, shift } from "./day";
@@ -100,6 +100,9 @@ export async function getToday(now: Date = new Date()): Promise<Today> {
   // games are static: added here so a change to the list shows without waiting for midnight
   return {
     ...day,
+    // NOTE: a day stored before the astronomy moved into the build lacks it, so it is worked out
+    // per request for that day; removable once such days are past their 2-day retention.
+    ...(day.planets ? {} : astronomy(day.date)),
     events: site.content.events ? withAgenda(day.events, agenda, day.date) : null,
     games,
     weather: withKnmiRain(weather, knmiRain, now),

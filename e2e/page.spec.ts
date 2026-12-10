@@ -137,8 +137,8 @@ test("sky controls provide 44px targets", async ({ page }) => {
 test("the sky's bright body opens the sun and moon times, and Escape closes them", async ({ page }) => {
   await pinSky(page, oneOrb);
   // the server renders tonight's planets on the real clock: one of these two is on the page
-  const { date } = await (await page.request.get("/today.json")).json();
-  const names = () => planetsTonight(date, new Date()).map((p) => p.name);
+  const { planets } = await (await page.request.get("/today.json")).json();
+  const names = () => planetsTonight(planets, new Date()).map((p) => p.name);
   const before = names();
   await page.goto("/");
   const after = names();

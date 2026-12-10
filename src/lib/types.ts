@@ -134,6 +134,35 @@ export interface Moon {
   phase: number;
   /** "waxing crescent", "full moon", ... */
   name: string;
+  /** Moonrise and moonset on the local day, ISO with offset; null on a day without one. */
+  rise: string | null;
+  set: string | null;
+}
+
+/** The line under the date: a Dutch holiday or custom, or a sky event, today or in the next 10 days. */
+export interface OccasionLine {
+  /** "Sint-Maarten in 5 days", "Full moon today" */
+  text: string;
+  /** True for a sky event, false for a holiday or custom. */
+  sky: boolean;
+}
+
+/** One night's dark hours, civil dusk to dawn (ISO with offset), and the bright planets in them. */
+export interface PlanetNight {
+  dusk: string;
+  dawn: string;
+  /** Each planet that stands above 5 degrees during the night; [] when none does. */
+  planets: {
+    name: string;
+    /** First and last 10-minute step from dusk with the planet above 5 degrees. */
+    from: string;
+    until: string;
+    /** Compass point ("south-east") at `from`. */
+    fromDirection: string;
+    /** The step where it stands highest, and the compass point there. */
+    highest: string;
+    highestDirection: string;
+  }[];
 }
 
 export interface Game {
@@ -191,6 +220,10 @@ export interface Today {
   generatedAt: string;
   sun: Sun;
   moon: Moon;
+  /** Null when no occasion falls in the next 10 days. */
+  occasion: OccasionLine | null;
+  /** The night ending on this morning, then the night starting this evening. */
+  planets: PlanetNight[];
   /** One per configured source, in the order of PICTURE_ORDER; [] when every source failed. */
   pictures: Picture[];
   didYouKnow: Fact[];

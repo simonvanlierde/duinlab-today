@@ -56,8 +56,9 @@ One Worker serves everything ([`src/worker.ts`](src/worker.ts)).
   Workers cache: 15 minutes for the weather, an hour for the sea, 3 hours for the recipes. An entry
   past that is still served while the request refreshes it in the background (`waitUntil`): for 2
   hours more for the weather, 6 for the sea and the recipes. Older than that, the request fetches it itself.
-- **Planets and sky events** are worked out on the server with Astronomy Engine for each request:
-  the planets tonight in the almanac, the sky events in the line under the date. The browser gets
+- **Planets and sky events** are worked out with Astronomy Engine once, when the day is built:
+  moonrise and moonset, each planet's observing window for last night and tonight, and the sky
+  events in the line under the date. Each request only trims the planet windows to the current time. The browser gets
   each planet's position for the day and works out altitude itself, like the moon and the bright star.
 - **The page** is rendered on the server and reads in full without JavaScript. A browser script
   moves the sky with the clock. Svelte components save game and quiz progress in `localStorage`;
@@ -89,7 +90,9 @@ are:
 |---|---|---|
 | `date` | the configured local day, `YYYY-MM-DD` | always present |
 | `generatedAt` | ISO instant (UTC) of the last build or rebuild, which runs while a section is missing | always present |
-| `sun`, `moon` | worked out locally | always present |
+| `sun`, `moon` | worked out locally; `moon.rise` and `moon.set` are `null` on a day without one | always present |
+| `occasion` | the line under the date (`text`, and `sky` for a sky event) | `null` when nothing falls in the next 10 days |
+| `planets` | the night ending this morning, then tonight: `dusk`, `dawn` and each planet above 5 degrees | a night's `planets` is `[]` when none is |
 | `games` | the daily games | always present |
 | `word`, `quote`, `quiz`, `weather` | objects | `null` |
 | `onThisDay`, `featured`, `tides`, `events`, `sea` | objects | `null`, also when the configuration leaves the section out |

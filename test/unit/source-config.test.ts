@@ -3,6 +3,7 @@ import meteo from "./fixtures/open-meteo.json";
 
 const profile = vi.hoisted(() => ({
   site: { url: "https://example.org" },
+  units: { temperature: "fahrenheit" },
   location: {
     name: "Evanston",
     latitude: 42.0451,
