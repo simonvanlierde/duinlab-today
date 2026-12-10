@@ -67,7 +67,15 @@ One Worker serves everything ([`src/worker.ts`](src/worker.ts)).
 
 ## Development
 
-[DEVELOPMENT.md](DEVELOPMENT.md) says how to set up, check and test the code.
+With Node, pnpm and just installed:
+
+```sh
+pnpm install
+pnpm exec prek install
+just check
+```
+
+[DEVELOPMENT.md](DEVELOPMENT.md) says which versions to install and how to run and test the code.
 [CONTRIBUTING](.github/CONTRIBUTING.md) says how to propose a change.
 
 ## Data
