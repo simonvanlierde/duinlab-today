@@ -48,8 +48,8 @@ Forks deploy as [configuration and deployment](docs/configuration.md#deploy-a-fo
 
 ### NASA key
 
-In production, the NASA key is a Worker secret (`pnpm exec wrangler secret put NASA_API_KEY`); the
-production workflow puts it from the `production` environment on every deploy.
+The production job stores the NASA key as a Worker secret on every deploy, from `NASA_API_KEY` in the
+`production` environment.
 NASA leads the picture strip when available. If its API returns a placeholder or fails, the
 Worker reads the same day's image, credit and description from NASA's official APOD feed.
 

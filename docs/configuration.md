@@ -159,7 +159,7 @@ A game others would enjoy too belongs in the shared list: [adding a source](addi
 
 ## Deploy a fork
 
-Use your own Cloudflare account, Worker and storage. Do these steps in order: each one needs the one before it.
+Use your own Cloudflare account, Worker and storage. Do these steps in order.
 
 1. Sign in to Cloudflare. `wrangler login` opens a browser; `wrangler whoami` shows the account it uses:
 
@@ -190,16 +190,21 @@ Use your own Cloudflare account, Worker and storage. Do these steps in order: ea
 
 4. Make it yours. These files name the original site and its maintainer, so a fork would show them as its own:
 
-   - `src/components/Foot.astro`: the footer's author link and code links.
+   - `src/components/Foot.astro`: the footer's author link and code links. `e2e/page.spec.ts` checks
+     that author link, and production deploys only after e2e passes, so update the test with it.
    - `src/pages/about.astro`: the issue, code and privacy statement links.
    - `docs/privacy.md` and `docs/accessibility.md`: they name the person responsible and the domain.
      Write your own, or remove them and their links.
    - `docs/og-card.html`: the social card's title and place. Render `public/og.png` with `just og-card`.
+   - `public/.well-known/security.txt`: the security contact, policy and canonical URLs.
    - `justfile`, recipe `repo-about`: the GitHub description and homepage.
    - `.github/workflows/ts.yml` and `.github/workflows/preview-retire.yml`: the `duinlab-today` Worker name
      in the preview steps (`SLUG` and the `duinlab-today-pr-` prefix).
 
-5. Set `site.url` in `site.toml` to your `workers.dev` origin.
+5. Set `site.url` in `site.toml` to your `workers.dev` origin. Your subdomain is under Workers & Pages →
+   Overview in the Cloudflare dashboard. If you have none yet, deploy once (step 6), set `site.url` to the
+   address wrangler prints, and deploy again. A wrong `site.url` ends up in the outgoing User-Agent, the
+   social image link, robots.txt and the sitemap.
    If you add a custom domain later, add the route in your own account and update `site.url` before you rebuild.
 
 6. Build and deploy your edited `site.toml`:

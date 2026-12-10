@@ -39,7 +39,7 @@ They hold the address asked for, the time, and connection details such as your I
 read them only to trace a fault.
 
 If a page fails to load, your browser may send Cloudflare a short error report at
-a.nel.cloudflare.com (Network Error Logging). It holds the address, the kind of error and your IP address.
+a.nel.cloudflare.com (Network Error Logging). It holds the address and the kind of error. Cloudflare sees your IP address when it arrives.
 
 ## Other sites your browser contacts
 

@@ -5,9 +5,10 @@ background with `just dev`; `pnpm exec astro dev stop`, `status` and `logs` mana
 
 Rules the code doesn't show:
 
-- **e2e never calls a live source.** The Worker reads every source from `e2e/fixture-server.mjs`
-  through `FIXTURE_ORIGIN`. A failing section in e2e is a real bug, not a flaky upstream. A new source
-  needs its fixture there and in `src/lib/fixtures.ts`.
+- **e2e never calls a live source.** The Worker reads every source from a local fixture server
+  through `FIXTURE_ORIGIN`. Its answers live in `src/lib/fixtures.ts`. A failing section in e2e is a
+  real bug, not a flaky upstream. A new source needs a fixture there
+  ([adding a source](docs/adding-a-source.md), step 4).
 - **The sky e2e depends on today's date.** The sun, moon and planets sit at their real positions, so a
   body can move somewhere new and turn every branch red at once. Reproduce the failure locally and
   check main's last run before you rerun. New sky tests pin the browser clock with `pinSky()` from `e2e/sky.ts`.
