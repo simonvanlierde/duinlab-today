@@ -27,7 +27,7 @@ const quiz = day?.quiz?.questions.length ? day.quiz : null;
 	}
 	{day && day.pictures.length > 0 && <Pictures pictures={day.pictures} />}
 	{
-		day && (
+		day && (day.didYouKnow.length > 0 || day.word || day.quote) && (
 			<div class="reading">
 				{day.didYouKnow.length > 0 && (
 					<section class="sec" aria-labelledby="h-dyk">
@@ -53,7 +53,7 @@ const quiz = day?.quiz?.questions.length ? day.quiz : null;
 						</p>
 					</section>
 				)}
-				{/* Only one copy is visible, so the quote's link follows the same order as the page. */}
+				{/* Today's pattern: this copy shows beside the pictures from 1100px, the one at the end below that. */}
 				{day.quote && <Quote quote={day.quote} />}
 			</div>
 		)

@@ -16,6 +16,13 @@ const credit = { name: "Wikipedia", url: "https://en.wikipedia.org/" };
 const day = {
   date,
   generatedAt: new Date().toISOString(),
+  sun: {
+    dawn: `${date}T07:58:00+01:00`,
+    sunrise: `${date}T08:38:00+01:00`,
+    sunset: `${date}T16:28:00+01:00`,
+    dusk: `${date}T17:08:00+01:00`,
+  },
+  moon: { phase: 0.6, name: "waning gibbous" },
   pictures: [
     {
       kind: "met",
@@ -24,6 +31,9 @@ const day = {
       title: "Wheat Field with Cypresses",
       alt: "Wheat Field with Cypresses, by Vincent van Gogh",
       by: "Vincent van Gogh",
+      date: null,
+      width: null,
+      height: null,
       credit: {
         name: "The Metropolitan Museum of Art",
         url: "https://www.metmuseum.org/",
@@ -69,22 +79,32 @@ const day = {
         question: "Which planet is red?",
         answers: ["Venus", "Mars", "Jupiter"],
         correct: 1,
+        category: "Science & Nature",
+        difficulty: "easy",
       },
       {
         question: "Which gas do plants take in from the air?",
         answers: ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"],
         correct: 1,
+        category: "Science & Nature",
+        difficulty: "easy",
       },
       {
         question: "How many legs does a spider have?",
         answers: ["Six", "Eight", "Ten", "Twelve"],
         correct: 1,
+        category: "Animals",
+        difficulty: "easy",
       },
     ],
     credit: { name: "Open Trivia DB", url: "https://opentdb.com/" },
   },
   tides: null,
   events: null,
+  weather: null,
+  sea: null,
+  recipes: [],
+  games: [],
 };
 const file = ".wrangler/yesterday.json";
 writeFileSync(file, JSON.stringify(day));

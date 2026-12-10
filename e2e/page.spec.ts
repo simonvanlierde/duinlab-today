@@ -736,13 +736,18 @@ test("without localStorage the games are plain links and nothing breaks", async 
   expect(errors).toEqual([]);
 });
 
-for (const path of ["/yesterday"]) {
-  test(`no horizontal scroll on ${path}`, async ({ page }) => {
-    await page.goto(path);
-    const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-    expect(wide).toBe(false);
-  });
-}
+// the project widths, and 1150px, just past the three-column breakpoint
+for (const width of [0, 1150])
+  for (const path of ["/yesterday", "/about", "/no-such-page"]) {
+    test(`no horizontal scroll on ${path}${width ? ` at ${width}px` : ""}`, async ({ page }) => {
+      if (width) await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(wide).toBe(false);
+    });
+  }
 
 test("no horizontal scroll and 44px game rows", async ({ page }) => {
   await page.goto("/");

@@ -603,6 +603,10 @@ h1 {
     grid-template-areas: "pic read games";
     grid-template-rows: auto;
   }
+  /* no games and no quiz answers: the first two columns share the width */
+  .front:not(:has(.rail, .recap)) {
+    grid-template-columns: minmax(0, 5.4fr) minmax(0, 4fr) 0;
+  }
 }
 
 .cue {
