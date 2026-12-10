@@ -4,15 +4,19 @@
   "type": "object",
   "properties": {
     "site": {
+      "description": "The page's name, address and summary.",
       "type": "object",
       "properties": {
         "title": {
+          "description": "The page title.",
           "$ref": "#/definitions/text"
         },
         "url": {
+          "description": "The HTTPS origin that serves the page, without a path, query or fragment.",
           "$ref": "#/definitions/https"
         },
         "description": {
+          "description": "A one-sentence summary for search results and link previews.",
           "$ref": "#/definitions/text"
         }
       },
@@ -20,25 +24,31 @@
       "additionalProperties": false
     },
     "location": {
+      "description": "The place that sets the calendar day, clock, weather and sky.",
       "type": "object",
       "properties": {
         "name": {
+          "description": "The place name shown on the page.",
           "$ref": "#/definitions/text"
         },
         "latitude": {
+          "description": "Degrees north; between -55 and 55, so dawn and dusk happen every day.",
           "type": "number",
           "minimum": -55,
           "maximum": 55
         },
         "longitude": {
+          "description": "Degrees east, between -180 and 180.",
           "type": "number",
           "minimum": -180,
           "maximum": 180
         },
         "timezone": {
+          "description": "An IANA time zone, such as Europe/Amsterdam.",
           "$ref": "#/definitions/text"
         },
         "country": {
+          "description": "A two-letter uppercase country code, such as NL.",
           "type": "string",
           "pattern": "^[A-Z]{2}$"
         }
@@ -47,13 +57,16 @@
       "additionalProperties": false
     },
     "units": {
+      "description": "Display units. /today.json stays metric.",
       "type": "object",
       "properties": {
         "temperature": {
+          "description": "Temperature display: celsius or fahrenheit.",
           "type": "string",
           "enum": ["celsius", "fahrenheit"]
         },
         "wind": {
+          "description": "Wind speed display: kmh or mph.",
           "type": "string",
           "enum": ["kmh", "mph"]
         }
@@ -62,6 +75,7 @@
       "additionalProperties": false
     },
     "content": {
+      "description": "Which sources and sections the page shows.",
       "type": "object",
       "properties": {
         "pictures": {
@@ -74,35 +88,45 @@
           "description": "Picture sources in display order."
         },
         "tides": {
+          "description": "Scheveningen tide times; only at The Hague's coordinates.",
           "type": "boolean"
         },
         "sea": {
+          "description": "Sea temperature and waves off Scheveningen; only at The Hague's coordinates.",
           "type": "boolean"
         },
         "events": {
+          "description": "This week's shows and events in The Hague; only at The Hague's coordinates.",
           "type": "boolean"
         },
         "radar": {
+          "description": "Rain radar: knmi needs a rain/v1 feed in KV, buienradar works in the Netherlands, none uses Open-Meteo.",
           "type": "string",
           "enum": ["knmi", "buienradar", "none"]
         },
         "holidays": {
+          "description": "Public holidays: nl when country is NL, or none.",
           "type": "string",
           "enum": ["nl", "none"]
         },
         "featured": {
+          "description": "Show Wikipedia's featured article.",
           "type": "boolean"
         },
         "didYouKnow": {
+          "description": "Show Wikipedia's Did you know.",
           "type": "boolean"
         },
         "onThisDay": {
+          "description": "Show Wikipedia's On this day.",
           "type": "boolean"
         },
         "wellcome": {
+          "description": "Settings for the wellcome picture source.",
           "type": "object",
           "properties": {
             "subjects": {
+              "description": "Catalogue subjects to pick pictures from; botany, plants, birds and animals by default.",
               "type": "array",
               "minItems": 1,
               "items": {
@@ -128,13 +152,16 @@
       }
     },
     "games": {
+      "description": "The daily games, one table each.",
       "type": "array",
       "items": {
         "oneOf": [
           {
+            "description": "A game from the shared list in src/data/games.toml.",
             "type": "object",
             "properties": {
               "id": {
+                "description": "A lowercase ID; keep it when renaming the game, because browser progress uses it.",
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]*$"
               }
@@ -143,19 +170,24 @@
             "additionalProperties": false
           },
           {
+            "description": "A game of your own.",
             "type": "object",
             "properties": {
               "id": {
+                "description": "A lowercase ID; keep it when renaming the game, because browser progress uses it.",
                 "type": "string",
                 "pattern": "^[a-z][a-z0-9-]*$"
               },
               "name": {
+                "description": "The game's display name.",
                 "$ref": "#/definitions/text"
               },
               "url": {
+                "description": "The game's HTTPS address.",
                 "$ref": "#/definitions/https"
               },
               "blurb": {
+                "description": "One line about the game.",
                 "$ref": "#/definitions/text"
               }
             },

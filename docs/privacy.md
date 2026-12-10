@@ -9,7 +9,7 @@ https://github.com/simonvanlierde/project-templates/blob/main/docs/web-legal.md
 # Privacy statement
 
 duinlab-today keeps your work on your device. It isn't sent to me or to anyone else.
-It has no accounts, no cookies and no analytics.
+It has no accounts and no analytics, and sets no cookies of its own.
 
 This page covers [today.duinlab.nl](https://today.duinlab.nl). I'm Simon van Lierde. I run
 duinlab-today and I'm responsible for it.
@@ -38,6 +38,9 @@ Cloudflare Workers Logs is on, so Cloudflare keeps request logs in my account fo
 They hold the address asked for, the time, and connection details such as your IP address. I
 read them only to trace a fault.
 
+If a page fails to load, your browser may send Cloudflare a short error report at
+a.nel.cloudflare.com (Network Error Logging). It holds the address and the kind of error. Cloudflare sees your IP address when it arrives.
+
 ## Other sites your browser contacts
 
 duinlab-today loads its scripts, styles and fonts from today.duinlab.nl.
@@ -57,8 +60,15 @@ Those sites have their own privacy statements.
 
 ## Cookies
 
-duinlab-today sets no cookies, so there is no cookie banner. Local storage holds only what the
-page's own features need, and that needs no consent.
+duinlab-today sets no cookies of its own, so there is no cookie banner. Two kinds of cookie can still
+appear:
+
+- If Cloudflare suspects a visitor is a bot, it shows a check page. Once you pass it, Cloudflare
+  sets a `cf_clearance` security cookie.
+- The sites that serve the pictures can set their own cookies when your browser loads an image,
+  such as Wikimedia and The Met (through its Imperva firewall). Their privacy statements cover them.
+
+Local storage holds only what the page's own features need, and that needs no consent.
 
 ## Your rights
 
@@ -73,7 +83,7 @@ to your data protection authority. In the Netherlands, that's the
 
 ## About this statement
 
-Last updated: 26 November 2026
+Last updated: 10 December 2026
 
 duinlab-today is free software under the
 [MIT licence](https://github.com/simonvanlierde/duinlab-today/blob/main/LICENSE) and

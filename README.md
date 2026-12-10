@@ -34,7 +34,7 @@ flowchart LR
     build["refreshDay<br/>fetch the sources,<br/>keep what the day had"]
     page["Astro page<br/>and /today.json"]
   end
-  sources[("Wikipedia, Wiktionary,<br/>APOD and five museums,<br/>Open Trivia DB, ZenQuotes,<br/>Rijkswaterstaat, Paard")] --> build
+  sources[("Wikipedia, Wiktionary,<br/>picture sources,<br/>Open Trivia DB, ZenQuotes,<br/>Rijkswaterstaat, Paard")] --> build
   build --> owner[("Per-day Durable Object")]
   owner --> page
   owner -- "public day mirror" --> kv[("Workers KV")]
@@ -67,9 +67,7 @@ One Worker serves everything ([`src/worker.ts`](src/worker.ts)).
 
 ## Development
 
-Install Node 22.23.4 or later (CI uses 26), [pnpm](https://pnpm.io/installation) and
-[just](https://just.systems/man/en/packages.html). Use the pnpm version pinned by
-`packageManager` in `package.json`.
+With Node, pnpm and just installed:
 
 ```sh
 pnpm install
@@ -77,43 +75,8 @@ pnpm exec prek install
 just check
 ```
 
-`just check` runs CI's lint, types, unit tests, build, licence check and production dependency audit.
-Checks and builds generate Cloudflare runtime and binding types from `wrangler.jsonc`.
-`pnpm exec prek install` sets up the git hooks, including the commit-message and sign-off checks;
-`just hooks` runs them over the whole repo.
-
-`just dev` starts the dev server in the background. Use `pnpm exec astro dev status` to check it,
-`pnpm exec astro dev logs` to read its output and `pnpm exec astro dev stop` to end it.
-
-`just e2e` runs the browser tests against a production build, after a one-time
-`pnpm exec playwright install chromium`. They include axe scans of today, yesterday, about and 404 pages and
-a print-layout check. It runs the default suite and a separate APOD suite with a fixture key, so no real NASA key is needed. The Worker reads every source from a local fixture server
-([`e2e/fixture-server.mjs`](e2e/fixture-server.mjs)) through the `FIXTURE_ORIGIN` variable, so the tests run
-offline with repeatable content.
-Read [release preparation](docs/releasing.md) before a deployment or release tag.
-
-### Pull request previews
-
-Each ready pull request deploys `duinlab-today-pr-<number>` to workers.dev and posts its address on the
-pull request. Each commit gets a fresh preview cache. The same fixtures as the e2e tests
-([`src/lib/fixtures.ts`](src/lib/fixtures.ts)) answer every source, so the preview Worker never calls a live
-API and shows a full paper on any day. Visitors' browsers still load the pictures from the museums. `env.preview` in `wrangler.jsonc` has no cron and no custom domain.
-Its first deploy creates its own KV namespace, `duinlab-today-pr-<number>-days`. When the pull request
-closes or turns draft, `.github/workflows/preview-retire.yml` deletes the Worker and the namespace, and
-a daily sweep removes any it missed. Previews need `CLOUDFLARE_API_TOKEN` (Workers Scripts and Workers
-KV Storage, edit) and `CLOUDFLARE_ACCOUNT_ID` in the `preview` environment. Pull requests from forks
-and bots get none. To build one locally, run `PREVIEW=local CLOUDFLARE_ENV=preview pnpm run build`, then
-`pnpm exec wrangler dev`.
-
-The social card `public/og.png` is rendered from `docs/og-card.html`. Keep its text inside the centred 630 px
-column, because some link previews crop to it. After editing, run `just og-card`.
-
-For the NASA slide, put a line `NASA_API_KEY=<your key>` in `.dev.vars` for local runs. In
-production it is a Worker secret (`pnpm wrangler secret put NASA_API_KEY`). Without a key the
-strip has no NASA slide. The tests don't need it.
-
-NASA leads the picture strip when available. If its API returns a placeholder or fails, the
-Worker reads the same day's image, credit and description from NASA's official APOD feed.
+[DEVELOPMENT.md](DEVELOPMENT.md) says which versions to install and how to run and test the code.
+[CONTRIBUTING](.github/CONTRIBUTING.md) says how to propose a change.
 
 ## Data
 
@@ -127,19 +90,18 @@ are:
 | `generatedAt` | ISO instant (UTC) the day was built | always present |
 | `sun`, `moon` | worked out locally | always present |
 | `games` | the daily games | always present |
-| `onThisDay`, `featured`, `word`, `quote`, `quiz`, `tides`, `events`, `weather`, `sea` | objects | `null`, also when the configuration leaves the section out |
+| `word`, `quote`, `quiz`, `weather` | objects | `null` |
+| `onThisDay`, `featured`, `tides`, `events`, `sea` | objects | `null`, also when the configuration leaves the section out |
 | `didYouKnow` | a list of facts | `[]`, also when the configuration leaves it out |
 | `pictures` | one per enabled source, in configured order | `[]` |
 | `recipes` | up to nine recipes (`title`, `url`, `source`), three per site | `[]` |
 
 Pictures may include an optional `explanation`, `descriptionUrl` or `licenseUrl` from the source.
-Moonrise and moonset are calculated on the server for the page; the JSON `moon` fields are unchanged.
 
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the
 local clock, and `mm` is mm per hour: 5-minute steps from KNMI's radar nowcast (`rain/v1` in KV)
 or Buienradar's radar, or 15-minute steps from Open-Meteo when both are unavailable (`weather.rainCredit` says which).
 The JSON API keeps metric weather values (including Celsius and km/h) regardless of display units.
-Disabled tides, events and sea sections return `null`.
 Elapsed intervals are removed on each request, so the remaining forecast can cover less than two hours.
 An empty list means no usable rain forecast. New fields may
 appear at any time. A commit that renames or removes a field says so in its message.
@@ -149,7 +111,8 @@ Worker itself fails, it answers 503 with `{"error": ...}`.
 ## Sources
 
 Wikipedia (On this day, Did you know, the featured article), Wiktionary (word of the day),
-NASA APOD, The Metropolitan Museum of Art, the Cleveland Museum of Art, SMK, the Wellcome Collection, the Wikipedia picture of the day (credited with its licence), Open Trivia DB (CC BY-SA 4.0),
+the picture sources `site.toml` enables (NASA APOD, The Met, the Wikipedia picture of the day, the
+Cleveland Museum of Art and the Wellcome Collection; [all sources](docs/configuration.md#pictures-and-local-sources)), Open Trivia DB (CC BY-SA 4.0),
 ZenQuotes, Rijkswaterstaat (tide times at Scheveningen), Paard, Amare and DenHaag.com (this week's shows and events; the last two through a weekly job that writes `agenda/v1` to KV), Open-Meteo (weather, air quality, pollen and the sea off Scheveningen), KNMI (`radar_forecast/2.0` via a scheduled job that writes `rain/v1` to KV) and Buienradar (fallback rain radar),
 Astronomy Engine (planets, full moons, eclipses; an npm package, not a feed), and the
 recipe feeds of the Guardian, BBC Good Food and

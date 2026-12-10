@@ -31,8 +31,9 @@ returns one picture, the same for every visitor.
    and pull request previews run without the network. Add its image host to
    [`e2e/fixture-pictures.ts`](../e2e/fixture-pictures.ts).
 5. **Test the parser** in `test/unit/sources.test.ts`: a good result, and one it must refuse.
-6. **Document it** in the sources table in [configuration.md](configuration.md#pictures-and-local-sources),
-   the README's source list and the privacy statement's list of sites the browser contacts.
+6. **Document it** in the sources table in [configuration.md](configuration.md#pictures-and-local-sources).
+   If `site.toml` enables it, also add it to the README's source list and the privacy statement's
+   list of sites the browser contacts.
 
 `just check` and `just e2e` must pass. Say in the pull request whether you could reach the API
 from a Cloudflare Worker: some museums block Cloudflare's network.

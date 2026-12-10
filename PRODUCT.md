@@ -54,7 +54,8 @@ Met, the Cleveland Museum of Art), never generated text. The same `/today.json` 
   Met collection API (public-domain highlights), the Cleveland Museum of Art (CC0), the Wellcome
   Collection (open licences, limited to botany, plants, birds and animals), the Wikipedia
   picture of the day (credited with its licence),
-  ZenQuotes (credited). SMK is an optional picture source.
+  ZenQuotes (credited). The other picture sources are listed in
+  [configuration](docs/configuration.md#pictures-and-local-sources).
 - Local Hague, below the paper: high and low water at Scheveningen (Rijkswaterstaat, in the
   moon's popover), and this week's shows and events from Paard, Amare and DenHaag.com. The five-item preview
   takes at most two per site when several are available; More events expands the rest.
@@ -99,7 +100,7 @@ Local Hague adapters are disabled for other cities. Configuration and fork deplo
 
 ## Evidence on Hand
 
-No logo, photography or brand assets exist. Daily imagery comes from APOD, Wikipedia and five museum collections; credit
+No logo, photography or brand assets exist. Daily imagery comes from APOD, Wikipedia and three museum collections; credit
 lines come with each source. There are no measured usage figures or testimonials to cite.
 
 ## Product Principles
