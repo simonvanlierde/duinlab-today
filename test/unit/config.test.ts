@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "smol-toml";
 import { describe, expect, it } from "vitest";
-import { loadSiteConfig, validateSiteConfig } from "../../scripts/site-config.mjs";
+import { choices, fields, loadSiteConfig, validateSiteConfig } from "../../scripts/site-config.mjs";
 import { PICTURE_SOURCES } from "../../src/lib/picture-sources";
 
 type InvalidConfig = {
@@ -17,11 +17,36 @@ type InvalidConfig = {
 const raw = () => parse(readFileSync("site.toml", "utf8")) as unknown as InvalidConfig;
 
 describe("site configuration", () => {
+  const schema = JSON.parse(readFileSync("site.schema.json", "utf8"));
+  const sourceTables = Object.entries(PICTURE_SOURCES).flatMap(([kind, source]) => ("options" in source ? [kind] : []));
+
+  it("offers the validator's sections in the editor schema", () => {
+    expect(Object.keys(schema.properties).sort()).toEqual(
+      [...Object.keys(fields), "games", "pictureDescriptions"].sort(),
+    );
+    expect([...schema.required].sort()).toEqual([...Object.keys(fields), "games"].sort());
+  });
+
+  it.each(Object.entries(fields))(
+    "offers exactly the validator's [%s] settings in the editor schema",
+    (section, keys) => {
+      const tables = section === "content" ? sourceTables : [];
+      const offered = Object.keys(schema.properties[section].properties).filter((key) => !tables.includes(key));
+      expect(offered.sort()).toEqual([...keys].sort());
+      expect([...schema.properties[section].required].sort()).toEqual([...keys].sort());
+    },
+  );
+
+  it.each(Object.entries(choices))("offers exactly the validator's %s choices in the editor schema", (path, list) => {
+    const [section, key] = path.split(".");
+    expect(schema.properties[section].properties[key].enum).toEqual(list);
+  });
+
   it("offers every registered picture source and its settings in the editor schema", () => {
-    const schema = JSON.parse(readFileSync("site.schema.json", "utf8")).properties.content.properties;
-    expect(schema.pictures.items.enum).toEqual(Object.keys(PICTURE_SOURCES));
+    const content = schema.properties.content.properties;
+    expect(content.pictures.items.enum).toEqual(Object.keys(PICTURE_SOURCES));
     for (const [kind, source] of Object.entries(PICTURE_SOURCES)) {
-      if ("options" in source) expect(Object.keys(schema[kind].properties)).toEqual(Object.keys(source.options));
+      if ("options" in source) expect(Object.keys(content[kind].properties)).toEqual(Object.keys(source.options));
     }
   });
 

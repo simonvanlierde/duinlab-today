@@ -3,11 +3,18 @@ import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { PICTURE_SOURCES } from "../src/lib/picture-sources.ts";
 
-const fields = {
+/** The settings each section takes, and the values each choice allows; site.schema.json must match both. */
+export const fields = {
   site: ["title", "url", "description"],
   location: ["name", "latitude", "longitude", "timezone", "country"],
   units: ["temperature", "wind"],
   content: ["pictures", "tides", "sea", "events", "radar", "holidays", "featured", "didYouKnow", "onThisDay"],
+};
+export const choices = {
+  "units.temperature": ["celsius", "fahrenheit"],
+  "units.wind": ["kmh", "mph"],
+  "content.radar": ["knmi", "buienradar", "none"],
+  "content.holidays": ["nl", "none"],
 };
 
 function fail(path, message) {
@@ -111,8 +118,8 @@ export function validateSiteConfig(config) {
   }
   if (typeof config.location.country !== "string" || !/^[A-Z]{2}$/.test(config.location.country))
     fail("location.country", "must be a two-letter uppercase country code");
-  choice(config.units.temperature, ["celsius", "fahrenheit"], "units.temperature");
-  choice(config.units.wind, ["kmh", "mph"], "units.wind");
+  choice(config.units.temperature, choices["units.temperature"], "units.temperature");
+  choice(config.units.wind, choices["units.wind"], "units.wind");
   if (!Array.isArray(config.content.pictures)) fail("content.pictures", "must be a list");
   for (const source of config.content.pictures) choice(source, Object.keys(PICTURE_SOURCES), "content.pictures");
   for (const kind of sourceTables) {
@@ -137,12 +144,12 @@ export function validateSiteConfig(config) {
   }
   for (const section of ["featured", "didYouKnow", "onThisDay"])
     if (typeof config.content[section] !== "boolean") fail(`content.${section}`, "must be true or false");
-  choice(config.content.radar, ["knmi", "buienradar", "none"], "content.radar");
+  choice(config.content.radar, choices["content.radar"], "content.radar");
   // Inside the KNMI radar grid (49.4-56 N, 0-10.9 E) with room to spare.
   const dutch = country === "NL" && latitude >= 50.7 && latitude <= 53.6 && longitude >= 3.3 && longitude <= 7.3;
   if (config.content.radar !== "none" && !dutch)
     fail("content.radar", `${config.content.radar} requires coordinates in the Netherlands`);
-  choice(config.content.holidays, ["nl", "none"], "content.holidays");
+  choice(config.content.holidays, choices["content.holidays"], "content.holidays");
   if (config.content.holidays === "nl" && country !== "NL") fail("content.holidays", "nl requires country NL");
   if (!Array.isArray(config.games)) fail("games", "must be a list of game tables");
   const ids = new Set();
