@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allFailed, buildDay, configured, type Day, incomplete, mergeDay } from "../../src/lib/build";
+import { allFailed, buildDay, configured, type Day, incomplete } from "../../src/lib/build";
 import { cached, freshness } from "../../src/lib/cache";
 import { rainLine } from "../../src/lib/format";
 import {
@@ -1042,7 +1042,14 @@ describe("hardening", () => {
     expect(rainLine([])).toBe("");
   });
 
-  it("rebuilds an incomplete day without losing what it had", () => {
+  it("rebuilds an incomplete day without losing what it had", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.includes("wiktionary")
+        ? new Response(wiktionary)
+        : url.includes("api.wikimedia.org")
+          ? new Response(JSON.stringify(wikipedia))
+          : new Response("", { status: 503 }),
+    );
     const base = {
       date: "2026-11-06",
       generatedAt: "2026-11-05T23:05:00Z",
@@ -1055,33 +1062,28 @@ describe("hardening", () => {
       tides: { events: [] },
       events: { items: [] },
       didYouKnow: [{ text: "a" }],
-    } as unknown as NonNullable<Parameters<typeof mergeDay>[0]>;
+    } as unknown as Day;
     expect(incomplete(base, true)).toBe(true); // word missing, and APOD is not in
     expect(incomplete({ ...base, word: {} as never }, false)).toBe(true);
-    const fresh = {
-      ...base,
-      generatedAt: "2026-11-06T06:05:00Z",
-      pictures: [
-        { kind: "apod", title: "Moon" },
-        { kind: "met", title: "Reshuffled" },
-      ],
-      word: { word: "dune" },
-      quote: null,
-      quiz: { questions: [{ question: "second draw" }] },
-    } as unknown as typeof base;
-    const merged = mergeDay(base, fresh);
-    expect(merged.quiz?.questions[0].question).toBe("first draw");
-    expect(merged.pictures.map((p) => `${p.kind}:${p.title}`)).toEqual(["apod:Moon", "met:Chest"]);
-    expect(merged.word?.word).toBe("dune");
-    expect(merged.quote?.text).toBe("old");
-    expect(merged.generatedAt).toBe("2026-11-06T06:05:00Z");
-    expect(incomplete(merged, true)).toBe(true);
+    const now = new Date("2026-11-06T06:05:00Z");
+    const rebuilt = await buildDay("2026-11-06", now, undefined, base);
+    expect(rebuilt.quiz).toBe(base.quiz);
+    expect(rebuilt.quote).toBe(base.quote);
+    // the Wikipedia feed was asked for its picture: the stored hooks still win
+    expect(rebuilt.didYouKnow).toBe(base.didYouKnow);
+    expect(rebuilt.pictures.map((p) => `${p.kind}:${p.title ?? ""}`)).toEqual([
+      "met:Chest",
+      expect.stringMatching(/^wikipedia:/),
+    ]);
+    expect(rebuilt.word?.word).toBe("sax");
+    expect(rebuilt.generatedAt).toBe(now.toISOString());
+    expect(incomplete(rebuilt, true)).toBe(true);
     const complete = {
-      ...merged,
+      ...rebuilt,
       pictures: ["apod", "met", "wikipedia", "cleveland", "wellcome"].map((kind) => ({
         kind,
       })),
-    } as typeof merged;
+    } as typeof rebuilt;
     expect(incomplete(complete, true)).toBe(false);
     for (const missing of complete.pictures) {
       expect(
@@ -1103,13 +1105,8 @@ describe("hardening", () => {
         false,
       ),
     ).toBe(false);
-    expect(mergeDay({ ...base, date: "2026-11-05" }, fresh)).toBe(fresh);
-
-    // a day stored before tides existed has no such key: the next run fills it in
-    const { tides: _, ...older } = { ...base, word: {} as never };
-    const stored = older as unknown as typeof base;
-    expect(incomplete(stored, false)).toBe(true);
-    expect(mergeDay(stored, fresh).tides).toEqual(fresh.tides);
+    // a stored day for another date keeps nothing
+    expect((await buildDay("2026-11-06", now, undefined, { ...base, date: "2026-11-05" })).quiz).toBeNull();
   });
 
   it("reads RSS recipe titles, CDATA or not", () => {

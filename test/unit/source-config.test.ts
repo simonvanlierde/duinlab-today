@@ -25,7 +25,7 @@ vi.mock("../../src/lib/config", () => ({
 
 const { fetchWeather } = await import("../../src/lib/sources/weather");
 const { fetchPictures, mergePictures } = await import("../../src/lib/sources/picture");
-const { buildDay, configured, incomplete, mergeDay } = await import("../../src/lib/build");
+const { buildDay, configured, incomplete } = await import("../../src/lib/build");
 const { cached } = await import("../../src/lib/cache");
 
 afterEach(() => vi.unstubAllGlobals());
@@ -117,7 +117,9 @@ describe("city source selection", () => {
     expect(mergePictures([{ kind: "apod" }, { kind: "wikipedia" }] as never)).toEqual([{ kind: "wikipedia" }]);
   });
 
-  it("does not retry missing Hague-only sections or restore them from stored content", () => {
+  it("does not retry missing Hague-only sections or restore them from stored content", async () => {
+    const fetch = vi.fn();
+    vi.stubGlobal("fetch", fetch);
     const day = {
       date: "2026-11-14",
       pictures: [{ kind: "wikipedia" }],
@@ -131,10 +133,13 @@ describe("city source selection", () => {
       events: null,
     } as unknown as Parameters<typeof incomplete>[0];
     expect(incomplete(day, false)).toBe(false);
-    expect(mergeDay({ ...day, tides: {} as never, events: {} as never }, day)).toMatchObject({
-      tides: null,
-      events: null,
+    const rebuilt = await buildDay("2026-11-14", new Date("2026-11-14T12:00:00Z"), undefined, {
+      ...day,
+      tides: {} as never,
+      events: {} as never,
     });
+    expect(rebuilt).toMatchObject({ tides: null, events: null });
+    expect(fetch).not.toHaveBeenCalled();
   });
 
   it("isolates cached weather by deployment configuration", async () => {

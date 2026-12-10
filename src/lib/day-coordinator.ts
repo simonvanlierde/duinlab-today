@@ -1,5 +1,5 @@
 import { DurableObject, type env } from "cloudflare:workers";
-import { allFailed, buildDay, configured, type Day, incomplete, mergeDay } from "./build";
+import { allFailed, buildDay, configured, type Day, incomplete } from "./build";
 import { configKey } from "./config";
 import { isoLocal, localDay, shift } from "./day";
 import { httpsUrl, logWarn } from "./util";
@@ -53,7 +53,7 @@ export class DayCoordinator extends DurableObject<typeof env> {
     const prev = await this.read(date);
     // a request that lost the race to an earlier rebuild gets the same fitted day as a read
     if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return configured(prev);
-    const day = mergeDay(prev, await buildDay(date, now, this.env.NASA_API_KEY, prev));
+    const day = await buildDay(date, now, this.env.NASA_API_KEY, prev);
     // Persist before returning a quiz, so a restart cannot publish a different one.
     await this.save(day);
     return day;
