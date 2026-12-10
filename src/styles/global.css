@@ -1236,7 +1236,7 @@ code {
   font-size: 0.875em;
 }
 
-/* Print every picture with its caption, in black on white. */
+/* Print every picture small, beside its caption, in black on white. */
 @media print {
   html:has(.picture-viewer[open]) {
     overflow: visible;
@@ -1282,7 +1282,16 @@ code {
   }
   .slide {
     break-inside: avoid;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+  }
+  .slide figure {
+    display: grid;
+    grid-template-columns: 6cm minmax(0, 1fr);
+    gap: 16px;
+    align-items: end;
+  }
+  .pic figcaption {
+    margin-top: 0;
   }
   .date-time time {
     color: inherit;
@@ -1291,10 +1300,21 @@ code {
     display: block;
     overflow: visible;
   }
+  /* the picture's own shape, with no letterbox fill around it */
   .pic img {
-    height: 9cm;
+    width: auto;
+    max-width: 100%;
+    height: 4.5cm;
     max-height: none;
+    aspect-ratio: auto;
+    object-position: left bottom;
+    background: none;
     animation: none;
+  }
+  ul,
+  ol,
+  .quote {
+    break-inside: avoid;
   }
   .sec a[href^="http"]::after {
     content: " (" attr(href) ")";

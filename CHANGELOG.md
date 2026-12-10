@@ -40,6 +40,7 @@ Before you upgrade:
 - On touch screens "Look closer" no longer covers the picture.
 - Only the picture in view can take keyboard focus or be read out; the other slides join in as you browse. Each slide is a group around a plain figure.
 - On wide screens the viewer's Previous and Next sit under the caption instead of at the foot of the screen.
+- Printing shows the pictures small beside their captions, without a grey fill around them, and keeps lists on one page. Today's paper prints on at most three A4 pages.
 
 ### Removed
 
