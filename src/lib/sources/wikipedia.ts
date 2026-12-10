@@ -17,7 +17,7 @@ interface Feed {
     title?: string;
     thumbnail?: { source?: string; width?: number; height?: number };
     file_page?: string;
-    artist?: { text?: string };
+    artist?: { name?: string; html?: string; text?: string };
     license?: { type?: string; url?: string };
     description?: { text?: string };
   };
@@ -81,6 +81,19 @@ export function parseFeatured(feed: Feed): Featured | null {
   return { title, extract: shortExtract(extract), url, credit: CREDIT };
 }
 
+/**
+ * Who made the picture of the day: the Commons user name, else the file's attribution span, else
+ * a short one-line credit. The artist field can hold a whole note to reusers (an email address, a
+ * plea to ask first): then null, as the caption already links the file page and the licence.
+ */
+function artistName(artist: NonNullable<Feed["image"]>["artist"]): string | null {
+  const attr = /<span[^>]*\blicensetpl_attr\b[^>]*>([\s\S]*?)<\/span>/.exec(artist?.html ?? "")?.[1];
+  const text = artist?.text?.trim() ?? "";
+  return (
+    artist?.name?.trim() || (attr && stripTags(attr)) || (text.length <= 80 && !/[@\n]/.test(text) ? text : "") || null
+  );
+}
+
 /** The picture of the day; its file page is the credit. */
 export function parseImage(feed: Feed): Picture | null {
   const i = feed.image;
@@ -99,7 +112,7 @@ export function parseImage(feed: Feed): Picture | null {
   return {
     kind: "wikipedia",
     title,
-    by: i?.artist?.text?.trim() || null,
+    by: artistName(i?.artist),
     date: null,
     imageUrl,
     width: i?.thumbnail?.width ?? null,

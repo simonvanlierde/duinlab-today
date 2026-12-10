@@ -333,6 +333,25 @@ describe("parsers", () => {
     ).toBeNull();
   });
 
+  // The three shapes the feed's image.artist took on 2026-12-09, 12-10 and 12-11.
+  const plea = {
+    html: '<table class="toccolours" style="width:100%; margin-top:10px;" cellpadding="2">\n\n<tbody><tr class="plainlinks">\n<td><a href="https://upload.wikimedia.org/wikipedia/commons/c/c5/Vegetables_Tea_Fields_Nilgiris_Nov25_A7CR_09820-4_HDR1.jpg?utm_source=commons.wikimedia.org&amp;utm_campaign=job&amp;utm_content=original" class="internal" title="Vegetables Tea Fields Nilgiris Nov25 A7CR 09820-4 HDR1.jpg">This Photo</a> was taken by <i><b><span class="licensetpl_attr"><a href="//commons.wikimedia.org/wiki/User:Example_photographer" title="User:Example_photographer">Anna B. Dune</a></span></b></i>.  Feel free to use my photos, but please mention me as the author.  I would much appreciate if you send me an email <a rel="nofollow" class="external text" href="mailto:someone@example.org">someone@example.org</a> or write on <a class="external text" href="https://commons.wikimedia.org/w/index.php?title=User_talk:Example_photographer&amp;action=edit&amp;section=new">my talk page</a>, for my information.  Please contact me before commercial use.\n</td></tr></tbody></table>',
+    text: "This Photo was taken by Anna B. Dune.  Feel free to use my photos, but please mention me as the author.  I would much appreciate if you send me an email someone@example.org or write on my talk page, for my information.  Please contact me before commercial use.",
+  };
+  it.each([
+    [
+      "plain text",
+      { html: '<a href="//commons.wikimedia.org/wiki/User:Jan_Duin">Jan Duin</a>', text: "Jan Duin" },
+      "Jan Duin",
+    ],
+    ["an attribution span inside a note to reusers", plea, "Anna B. Dune"],
+    ["a user name", { html: "<a>DuneWalker</a>", text: "DuneWalker", name: "DuneWalker" }, "DuneWalker"],
+    ["only a note to reusers", { text: plea.text }, null],
+    ["a two-line credit", { text: "Jane Doe\nphoto studio" }, null],
+  ])("credits the Commons artist from %s", (_, artist, by) => {
+    expect(parseImage({ image: { ...wikipedia.image, artist } })?.by).toBe(by);
+  });
+
   it("decodes and shuffles the quiz the same way every time", () => {
     const a = parseQuiz(opentdb, "2026-11-06");
     const b = parseQuiz(opentdb, "2026-11-06");
