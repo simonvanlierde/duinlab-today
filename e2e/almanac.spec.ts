@@ -52,6 +52,8 @@ test("each planet leads with its own detail, and sun opening resets the order", 
     await expect(lead).toHaveAttribute("data-almanac-body", name);
     await expect(lead).toBeVisible();
     await expect(lead).toContainText(/in the |No remaining observing window/);
+    // the heading names the planet, so its row does not repeat it
+    await expect(lead.locator(".planet-name")).toBeHidden();
     await expect(almanac.locator("[data-almanac-body=sun]")).toBeVisible();
     await expect(almanac.locator("[data-moon-line]")).toBeVisible();
     await expect(almanac.locator("[data-moon-line]")).toHaveCount(1);

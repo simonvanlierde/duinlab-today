@@ -376,6 +376,13 @@ h1 {
 .planet-name {
   font-weight: 500;
 }
+/* the heading already names the selected planet */
+.almanac-selected .planet-window {
+  display: block;
+}
+.almanac-selected .planet-name {
+  display: none;
+}
 .planet-observing {
   font-size: 0.9375rem;
 }
