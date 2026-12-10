@@ -16,3 +16,10 @@ overrides:
 allowBuilds:
   esbuild: true
   workerd: true
+# css-what 7 (astro > svgo > css-select 6): svgo only optimises the repo's own SVGs at
+# build time and ships nothing to the Worker. Drop these once svgo moves to css-select 7.
+auditConfig:
+  ignoreGhsas:
+    - GHSA-4x64-245j-54h4
+    - GHSA-2xp8-p559-r942
+    - GHSA-9j36-46c5-8qff
