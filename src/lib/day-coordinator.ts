@@ -1,7 +1,7 @@
 import { DurableObject, type env } from "cloudflare:workers";
 import { allFailed, buildDay, configured, type Day, incomplete } from "./build";
 import { configKey } from "./config";
-import { isoLocal, localDay, shift } from "./day";
+import { localDay, localMidnight, shift } from "./day";
 import { httpsUrl, logWarn } from "./util";
 
 const keyFor = (date: string) => `day/v3/${configKey}/${date}`;
@@ -61,13 +61,7 @@ export class DayCoordinator extends DurableObject<typeof env> {
 
   /** `mirror` false: the day was read back from KV, so it is there already. */
   private async save(day: Day, mirror = true): Promise<void> {
-    const end = shift(day.date, 2);
-    const midnight = `${end}T00:00:00`;
-    const initial = Date.parse(`${midnight}${isoLocal(new Date(`${midnight}Z`)).slice(-6)}`);
-    const corrected = Date.parse(`${midnight}${isoLocal(new Date(initial)).slice(-6)}`);
-    // Use the offset at local midnight; a forward jump can make midnight itself nonexistent.
-    const boundary = localDay(new Date(corrected)) < end ? initial : corrected;
-    const expiration = allFailed(day) ? Date.now() + 60_000 : boundary;
+    const expiration = allFailed(day) ? Date.now() + 60_000 : localMidnight(shift(day.date, 2));
     await this.ctx.storage.transaction(async (storage) => {
       await storage.put("day", day);
       await storage.setAlarm(expiration);
