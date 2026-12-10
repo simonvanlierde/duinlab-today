@@ -38,6 +38,7 @@ Before you upgrade:
 - A wrong quiz answer is struck through, but its "not this" label no longer is.
 - On touch screens "Look closer" no longer covers the picture.
 - Only the picture in view can take keyboard focus or be read out; the other slides join in as you browse. Each slide is a group around a plain figure.
+- On wide screens the viewer's Previous and Next sit under the caption instead of at the foot of the screen.
 
 ### Removed
 
