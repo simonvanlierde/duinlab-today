@@ -1,5 +1,5 @@
 import type { Recipe } from "../types";
-import { getText, httpsUrl, safe, stripTags } from "../util";
+import { decodeEntities, getText, httpsUrl, safe, stripTags } from "../util";
 
 /** The newest recipes from each of these feeds. */
 const RECIPE_FEEDS = [
@@ -24,7 +24,7 @@ export function parseRecipes(rss: string, source: string, only?: RegExp): Recipe
   const recipes: Recipe[] = [];
   for (const [item] of rss.matchAll(/<item[\s>][\s\S]*?<\/item>/g)) {
     const title = stripTags(tag(item, "title") ?? "");
-    const url = httpsUrl(tag(item, "link")?.trim());
+    const url = httpsUrl(decodeEntities(tag(item, "link")?.trim() ?? ""));
     if (title && url && (!only || only.test(url)) && !recipes.some((r) => r.url === url))
       recipes.push({ title, url, source });
     if (recipes.length === 3) break;

@@ -1,5 +1,5 @@
 import type { Credit, Fact, Featured, OnThisDay, Picture } from "../types";
-import { getJson, httpsUrl, safe, stripTags } from "../util";
+import { decodeEntities, getJson, httpsUrl, safe, stripTags } from "../util";
 
 const CREDIT: Credit = { name: "Wikipedia", url: "https://en.wikipedia.org/" };
 const GRIM =
@@ -36,8 +36,9 @@ export function parseFacts(feed: Feed, count = 2): Fact[] {
     const hook = /^\.{3,4}\s*that\b,?\s*/.exec(item.text);
     if (!hook) continue;
     // The bold link is the article the hook is about; fall back to any link.
-    const url =
+    const href =
       /<b[^>]*>\s*<a[^>]*href="(https:[^"]+)"/.exec(item.html)?.[1] ?? /href="(https:[^"]+)"/.exec(item.html)?.[1];
+    const url = href && decodeEntities(href);
     const text = item.text.slice(hook[0].length).trim();
     if (url && text) out.push({ text, url, credit: CREDIT });
     if (out.length === count) break;

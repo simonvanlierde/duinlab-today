@@ -962,6 +962,28 @@ describe("hardening", () => {
     expect(got.image).not.toBeNull();
   });
 
+  // Every parser that reads a link out of XML or HTML markup, where `&` is written `&amp;`.
+  const query = "https://example.org/recipes/soup?a=1&b=2";
+  const marked = query.replace("&", "&amp;");
+  it.each([
+    ["a recipe link", () => parseRecipes(`<item><title>Soup</title><link>${marked}</link></item>`, "X")[0]?.url],
+    [
+      "a did-you-know link",
+      () => parseFacts({ dyk: [{ html: `<b><a href="${marked}">Soup</a></b>`, text: "... that soup?" }] })[0]?.url,
+    ],
+    [
+      "the APOD feed's page link",
+      () =>
+        parseApodFeed(
+          `<item><title>Soup</title><pubDate>Fri, 06 Nov 2026 05:00:00 GMT</pubDate><link>${marked}</link>` +
+            "<apod:hdurl>https://example.org/soup.jpg</apod:hdurl></item>",
+          "2026-11-06",
+        )?.pageUrl,
+    ],
+  ])("decodes entities in %s", (_, url) => {
+    expect(url()).toBe(query);
+  });
+
   it("keeps only https links from upstream", () => {
     const html = (href: string) => ({
       dyk: [{ html: `<b><a href="${href}">X</a></b>`, text: "... that X." }],
