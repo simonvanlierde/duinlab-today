@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "smol-toml";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { choices, fields, loadSiteConfig, validateSiteConfig } from "../../scripts/site-config.mjs";
 import { PICTURE_SOURCES } from "../../src/lib/picture-sources";
 
@@ -275,6 +275,35 @@ describe("site configuration", () => {
       writeFileSync(path, original.replace('timezone = "America/Chicago"', 'timezone = "America/Detroit"'));
       expect(loadSiteConfig(path).configKey).not.toBe(baseline);
     } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps the key when a picture source is added, and refetches to fill it in", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "site-config-"));
+    const path = join(dir, "site.toml");
+    try {
+      const original = readFileSync("examples/evanston.toml", "utf8");
+      writeFileSync(path, original.replace('"apod", "met",', '"apod", "met", "cleveland",'));
+      const before = loadSiteConfig("examples/evanston.toml");
+      const after = loadSiteConfig(path);
+      expect(after.site.content.pictures).toContain("cleveland");
+      expect(after.configKey).toBe(before.configKey);
+      // a day complete under the old settings, as the coordinator stored it
+      const stored = {
+        date: "2026-11-14",
+        pictures: before.site.content.pictures.map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` })),
+        ...{ didYouKnow: [{}], onThisDay: {}, featured: {}, word: {}, quote: {}, quiz: {}, tides: {}, events: {} },
+      } as unknown as import("../../src/lib/build").Day;
+      const incompleteUnder = async (config: typeof before) => {
+        vi.resetModules();
+        vi.doMock("../../src/lib/config", () => config);
+        return (await import("../../src/lib/build")).incomplete(stored, true);
+      };
+      expect(await incompleteUnder(before)).toBe(false);
+      expect(await incompleteUnder(after)).toBe(true);
+    } finally {
+      vi.doUnmock("../../src/lib/config");
       rmSync(dir, { recursive: true, force: true });
     }
   });
