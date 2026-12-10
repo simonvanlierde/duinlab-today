@@ -22,8 +22,7 @@ const { pictures } = Astro.props;
 			{
 				pictures.map((p, i) => {
 					const descriptionUrl = site.pictureDescriptions?.[p.pageUrl] ?? p.descriptionUrl;
-					// Archived Wikimedia pictures stored their licence URL in the credit.
-					const licenseUrl = p.licenseUrl ?? (p.kind === "wikipedia" ? p.credit.url : undefined);
+					const { licenseUrl } = p;
 					return (
 						<div class="slide" {...(pictures.length > 1 ? { role: "group", "aria-roledescription": "slide", "aria-label": `${i + 1} of ${pictures.length}` } : {})}>
 						<figure>

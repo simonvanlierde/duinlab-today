@@ -18,9 +18,9 @@ export interface Picture {
   /** The work's own date as the source gives it ("1889"), not today's date. */
   date: string | null;
   imageUrl: string;
-  /** Source original for closer viewing; older stored days have only the preview. */
+  /** Source original for closer viewing, when the source has a larger one. */
   fullImageUrl?: string;
-  /** Plain-text source context, when supplied; absent on older stored days. */
+  /** Plain-text source context, when supplied. */
   explanation?: string;
   /** More context, when the source has a separate page for it. */
   descriptionUrl?: string;
