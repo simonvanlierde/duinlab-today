@@ -331,7 +331,10 @@ jobs:
 
       # Built here, not downloaded: wrangler finds the adapter's generated config through
       # .wrangler/deploy/config.json, which the build writes outside dist/.
+      # An empty FIXTURE_ORIGIN keeps the e2e fixture redirect out of the deployed bundle.
       - if: steps.gate.outputs.run == 'true'
+        env:
+          FIXTURE_ORIGIN: ""
         run: pnpm run build
 
       # The route (today.duinlab.nl) is in wrangler.jsonc, so no --domain.

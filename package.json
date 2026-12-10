@@ -26,7 +26,7 @@
     "coverage": "vitest run --coverage --coverage.reporter=text",
     "test:e2e": "playwright test",
     "licenses": "pnpm licenses list --prod --json | node scripts/checkLicenses.mjs",
-    "deploy": "pnpm run build && wrangler deploy"
+    "deploy": "FIXTURE_ORIGIN= pnpm run build && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/cloudflare": "14.4.9",
