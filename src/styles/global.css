@@ -376,6 +376,17 @@ h1 {
 .planet-name {
   font-weight: 500;
 }
+/* the heading already names the selected planet */
+.almanac-selected .planet-window {
+  display: block;
+}
+.almanac-selected .planet-name {
+  display: none;
+}
+/* without the name, the observing line starts the sentence */
+.almanac-selected .planet-window::first-letter {
+  text-transform: uppercase;
+}
 .planet-observing {
   font-size: 0.9375rem;
 }
@@ -539,7 +550,8 @@ h1 {
   gap: 8px 40px;
   padding-top: 4px;
 }
-.rail {
+.rail,
+.recap {
   grid-area: games;
 }
 .pic {
@@ -590,6 +602,10 @@ h1 {
   .front:has(.pic):not(:has(.feat, .otd)) {
     grid-template-areas: "pic read games";
     grid-template-rows: auto;
+  }
+  /* no games and no quiz answers: the first two columns share the width */
+  .front:not(:has(.rail, .recap)) {
+    grid-template-columns: minmax(0, 5.4fr) minmax(0, 4fr) 0;
   }
 }
 
@@ -690,9 +706,10 @@ h1 {
   opacity: 1;
   translate: 0;
 }
+/* without hover the hint would sit on the artwork for good; the link's name still says it */
 @media (hover: none) {
-  .picture-hint {
-    opacity: 1;
+  .picture-open:not(:focus-visible) .picture-hint {
+    display: none;
   }
 }
 html:has(.picture-viewer[open]) {
@@ -843,9 +860,11 @@ html:has(.picture-viewer[open]) {
 }
 /* Keep all controls in the side column so the picture gets the full height. */
 @media (min-width: 1000px) and (min-aspect-ratio: 5 / 4) {
+  /* the caption row grows with its text and gives way when the screen runs out, so the
+     browsing buttons follow the caption and the spare height goes to the last row */
   .picture-viewer[open] {
     grid-template-columns: minmax(0, 1fr) 22rem;
-    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, max-content) auto minmax(0, 1fr);
   }
   .viewer-tools {
     grid-row: 1;
@@ -986,6 +1005,18 @@ summary {
 /* games: a 2 x 5 board on the phone, a rail on the desktop */
 .rail {
   padding-block: 12px 4px;
+}
+/* yesterday's quiz answers take the games' place */
+.recap {
+  max-width: 62ch;
+  padding-block: 12px 4px;
+}
+.recap ol {
+  padding-left: 1.25em;
+}
+.recap li + li,
+.facts li + li {
+  margin-top: 8px;
 }
 .quote {
   grid-area: quote;
@@ -1205,7 +1236,7 @@ summary {
 .prose > * {
   max-width: 70ch;
 }
-.prose h2 {
+.prose h2:not(.cue) {
   margin: 1.4em 0 0.3em;
   font-size: 1.25rem;
   font-weight: 500;
@@ -1220,7 +1251,7 @@ code {
   font-size: 0.875em;
 }
 
-/* Print every picture with its caption, in black on white. */
+/* Print every picture small, beside its caption, in black on white. */
 @media print {
   html:has(.picture-viewer[open]) {
     overflow: visible;
@@ -1266,7 +1297,16 @@ code {
   }
   .slide {
     break-inside: avoid;
-    margin-bottom: 16px;
+    margin-bottom: 12px;
+  }
+  .slide figure {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 16px;
+    align-items: end;
+  }
+  .pic figcaption {
+    margin-top: 0;
   }
   .date-time time {
     color: inherit;
@@ -1275,10 +1315,21 @@ code {
     display: block;
     overflow: visible;
   }
+  /* the picture's own shape, with no letterbox fill around it */
   .pic img {
-    height: 9cm;
+    width: auto;
+    max-width: 6cm;
+    height: 4.5cm;
     max-height: none;
+    aspect-ratio: auto;
+    object-position: left bottom;
+    background: none;
     animation: none;
+  }
+  ul,
+  ol,
+  .quote {
+    break-inside: avoid;
   }
   .sec a[href^="http"]::after {
     content: " (" attr(href) ")";

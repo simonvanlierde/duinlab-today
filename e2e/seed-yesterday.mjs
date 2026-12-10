@@ -16,6 +16,13 @@ const credit = { name: "Wikipedia", url: "https://en.wikipedia.org/" };
 const day = {
   date,
   generatedAt: new Date().toISOString(),
+  sun: {
+    dawn: `${date}T07:58:00+01:00`,
+    sunrise: `${date}T08:38:00+01:00`,
+    sunset: `${date}T16:28:00+01:00`,
+    dusk: `${date}T17:08:00+01:00`,
+  },
+  moon: { phase: 0.6, name: "waning gibbous" },
   pictures: [
     {
       kind: "met",
@@ -24,6 +31,9 @@ const day = {
       title: "Wheat Field with Cypresses",
       alt: "Wheat Field with Cypresses, by Vincent van Gogh",
       by: "Vincent van Gogh",
+      date: null,
+      width: null,
+      height: null,
       credit: {
         name: "The Metropolitan Museum of Art",
         url: "https://www.metmuseum.org/",
@@ -36,10 +46,32 @@ const day = {
       url: "https://en.wikipedia.org/wiki/Moss",
       credit,
     },
+    {
+      text: "the dunes at Meijendel hold part of the region's drinking water",
+      url: "https://en.wikipedia.org/wiki/Meijendel",
+      credit,
+    },
   ],
-  onThisDay: null,
-  featured: null,
-  word: null,
+  onThisDay: {
+    year: 1901,
+    text: "The first Nobel Prizes were awarded in Stockholm.",
+    url: "https://en.wikipedia.org/wiki/Nobel_Prize",
+    credit,
+  },
+  featured: {
+    title: "Ada Lovelace",
+    extract:
+      "Ada Lovelace was an English mathematician and writer, chiefly known for her work on the Analytical Engine.",
+    url: "https://en.wikipedia.org/wiki/Ada_Lovelace",
+    credit,
+  },
+  word: {
+    word: "dune",
+    gloss: "A ridge or hill of sand piled up by the wind.",
+    partOfSpeech: "noun",
+    url: "https://en.wiktionary.org/wiki/dune",
+    credit: { name: "Wiktionary", url: "https://en.wiktionary.org/" },
+  },
   quote: { text: "Yesterday's quote.", author: "Ada Lovelace", credit },
   quiz: {
     questions: [
@@ -47,12 +79,32 @@ const day = {
         question: "Which planet is red?",
         answers: ["Venus", "Mars", "Jupiter"],
         correct: 1,
+        category: "Science & Nature",
+        difficulty: "easy",
+      },
+      {
+        question: "Which gas do plants take in from the air?",
+        answers: ["Oxygen", "Carbon dioxide", "Nitrogen", "Helium"],
+        correct: 1,
+        category: "Science & Nature",
+        difficulty: "easy",
+      },
+      {
+        question: "How many legs does a spider have?",
+        answers: ["Six", "Eight", "Ten", "Twelve"],
+        correct: 1,
+        category: "Animals",
+        difficulty: "easy",
       },
     ],
     credit: { name: "Open Trivia DB", url: "https://opentdb.com/" },
   },
   tides: null,
   events: null,
+  weather: null,
+  sea: null,
+  recipes: [],
+  games: [],
 };
 const file = ".wrangler/yesterday.json";
 writeFileSync(file, JSON.stringify(day));

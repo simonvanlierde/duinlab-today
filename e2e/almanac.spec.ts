@@ -51,7 +51,12 @@ test("each planet leads with its own detail, and sun opening resets the order", 
     const lead = almanac.locator(".almanac-selected > :first-child");
     await expect(lead).toHaveAttribute("data-almanac-body", name);
     await expect(lead).toBeVisible();
-    await expect(lead).toContainText(/in the |No remaining observing window/);
+    await expect(lead).toContainText(/in the |No remaining observing window/i);
+    // the heading names the planet, so its row does not repeat it
+    await expect(lead.locator(".planet-name")).toBeHidden();
+    expect(
+      await lead.locator(".planet-window").evaluate((row) => getComputedStyle(row, "::first-letter").textTransform),
+    ).toBe("uppercase");
     await expect(almanac.locator("[data-almanac-body=sun]")).toBeVisible();
     await expect(almanac.locator("[data-moon-line]")).toBeVisible();
     await expect(almanac.locator("[data-moon-line]")).toHaveCount(1);

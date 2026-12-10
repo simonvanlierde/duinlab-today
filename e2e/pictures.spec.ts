@@ -61,6 +61,18 @@ test("the viewer puts the count with navigation and gives the wide image the ful
   if (testInfo.project.name === "desktop") {
     expect(stageBox.height).toBeGreaterThanOrEqual(dialogBox.height - 17);
     expect(stageBox.x + stageBox.width).toBeLessThanOrEqual(toolsBox.x);
+    // browsing follows the caption instead of sitting at the foot of the screen
+    const caption = viewer.locator("figcaption");
+    const [captionBox, navBox] = await Promise.all([
+      caption.boundingBox(),
+      viewer.locator(".viewer-nav").boundingBox(),
+    ]);
+    if (!captionBox || !navBox) throw new Error("viewer caption or navigation is missing");
+    expect(await caption.evaluate((c) => c.scrollHeight <= c.clientHeight + 1)).toBe(true);
+    expect(navBox.y - captionBox.y - captionBox.height).toBeGreaterThanOrEqual(0);
+    expect(navBox.y - captionBox.y - captionBox.height).toBeLessThanOrEqual(16);
+    // a short caption leaves the buttons in the top half, not pinned to the foot of the screen
+    expect(navBox.y + navBox.height).toBeLessThan(dialogBox.height / 2);
   } else {
     expect(stageBox.y - toolsBox.y - toolsBox.height).toBeLessThanOrEqual(8);
   }

@@ -9,9 +9,11 @@ interface Props {
   description: string;
   /** Override the current sky for a missing page. */
   sky?: "day" | "night";
+  /** Lay the content out in today's paper grid instead of one reading column. */
+  paper?: boolean;
 }
 
-const { title, description, sky } = Astro.props;
+const { title, description, sky, paper = false } = Astro.props;
 ---
 
 <Base {title} {description} {sky}>
@@ -19,7 +21,7 @@ const { title, description, sky } = Astro.props;
 		<nav aria-label="Site"><a class="home" href="/">{site.site.title}</a></nav>
 		<h1><slot name="title" /></h1>
 	</Masthead>
-	<main class="wrap prose" id="paper">
+	<main class:list={["wrap", paper ? "front" : "prose"]} id="paper">
 		<slot />
 	</main>
 	<Foot><a href="/">Today's paper</a> &middot;</Foot>

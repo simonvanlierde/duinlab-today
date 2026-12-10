@@ -25,7 +25,8 @@ const { pictures } = Astro.props;
 					// Archived Wikimedia pictures stored their licence URL in the credit.
 					const licenseUrl = p.licenseUrl ?? (p.kind === "wikipedia" ? p.credit.url : undefined);
 					return (
-						<figure class="slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${pictures.length}`}>
+						<div class="slide" {...(pictures.length > 1 ? { role: "group", "aria-roledescription": "slide", "aria-label": `${i + 1} of ${pictures.length}` } : {})}>
+						<figure>
 							<a class="picture-open" href={p.fullImageUrl ?? p.imageUrl} aria-label={`Look closer: ${p.title}`}>
 								<img
 									src={p.imageUrl}
@@ -56,6 +57,7 @@ const { pictures } = Astro.props;
 								</template>}
 							</figcaption>
 						</figure>
+						</div>
 					);
 				})
 			}
@@ -97,7 +99,7 @@ const { pictures } = Astro.props;
 		const reduce = matchMedia("(prefers-reduced-motion: reduce)");
 		const last = slides.length - 1;
 		// every slide is one strip wide
-		const current = () => Math.max(0, Math.min(last, Math.round(strip.scrollLeft / strip.clientWidth)));
+		const current = () => Math.max(0, Math.min(last, Math.round(strip.scrollLeft / (strip.clientWidth || 1))));
 		const go = (i: number) =>
 			strip.scrollTo({
 				left: Math.max(0, Math.min(last, i)) * strip.clientWidth,
@@ -123,12 +125,15 @@ const { pictures } = Astro.props;
 		});
 		const sync = () => {
 			const at = current();
-			const caption = document.activeElement?.closest(".slide figcaption");
-			if (caption && strip.contains(caption) && !slides[at].contains(caption)) {
+			const slide = document.activeElement?.closest(".slide");
+			if (slide && strip.contains(slide) && slide !== slides[at]) {
 				strip.focus({ preventScroll: true });
 			}
 			dot.forEach((d, i) => {
 				slides[i].toggleAttribute("data-current", i === at);
+				// a slide out of view keeps its links out of the tab order and the reading order
+				const hidden = i !== at;
+				if (slides[i].inert !== hidden) slides[i].inert = hidden;
 				if (i === at) d.setAttribute("aria-current", "true");
 				else d.removeAttribute("aria-current");
 			});
@@ -148,6 +153,8 @@ const { pictures } = Astro.props;
 		for (const control of [prev, dots, next]) controls.appendChild(control);
 		strip.parentElement?.appendChild(controls);
 		sync();
+		// a resize or rotation can move the snap point without a scroll event
+		new ResizeObserver(sync).observe(strip);
 		strip.setAttribute("data-browsing", "");
 	}
 

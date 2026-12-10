@@ -102,7 +102,7 @@ const score = $derived(picks.filter((p, i) => p !== null && p === quiz.questions
 						aria-disabled={chosen !== null}
 						onclick={() => pick(i)}
 					>
-						{a}
+						<span class="answer-text">{a}</span>
 						{#if chosen !== null && i === q.correct}<span class="verdict">right</span>{/if}
 						{#if chosen === i && i !== q.correct}<span class="verdict">not this</span>{/if}
 					</button>
@@ -204,6 +204,9 @@ const score = $derived(picks.filter((p, i) => p !== null && p === quiz.questions
 	}
 	.answer.wrong {
 		color: var(--ink);
+	}
+	/* only the answer: a line-through on the button would also strike its verdict */
+	.wrong .answer-text {
 		text-decoration: line-through;
 		text-decoration-color: var(--mute);
 	}
@@ -212,7 +215,6 @@ const score = $derived(picks.filter((p, i) => p !== null && p === quiz.questions
 		margin-top: 2px;
 		font-size: 0.8125rem;
 		color: var(--ink);
-		text-decoration: none;
 	}
 	.wrong .verdict {
 		color: var(--mute);

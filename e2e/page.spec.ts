@@ -317,6 +317,9 @@ test("the picture strip moves with arrows, dots and the keyboard", async ({ page
   if (picture && controls) expect(controls.y).toBeGreaterThanOrEqual(picture.y + picture.height);
   await expect(dots).toHaveCount(SLIDES);
   await expect(dots.first()).toHaveAttribute("aria-current", "true");
+  // only the current slide is in the tab order and the accessibility tree
+  const inert = () => strip.locator(".slide").evaluateAll((slides) => slides.map((s) => (s as HTMLElement).inert));
+  expect(await inert()).toEqual(Array.from({ length: SLIDES }, (_, i) => i !== 0));
   const next = page.getByRole("button", { name: "Next picture" });
   const previous = page.getByRole("button", { name: "Previous picture" });
   // below 480 px the dots take the whole line, so the arrows step aside
@@ -326,6 +329,7 @@ test("the picture strip moves with arrows, dots and the keyboard", async ({ page
   else await dots.nth(1).click();
   await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
   await expect(dots.first()).not.toHaveAttribute("aria-current");
+  expect(await inert()).toEqual(Array.from({ length: SLIDES }, (_, i) => i !== 1));
   await dots.nth(SLIDES - 1).click();
   await expect(dots.nth(SLIDES - 1)).toHaveAttribute("aria-current", "true");
   if (arrows) await expect(next).toBeDisabled();
@@ -356,6 +360,7 @@ test.describe("the pictures without JavaScript", () => {
     await page.goto("/");
     await expect(page.locator(".pic .slide")).toHaveCount(SLIDES);
     await expect(page.locator(".pic button")).toHaveCount(0);
+    await expect(page.locator(".pic .slide[inert]")).toHaveCount(0);
     const strip = page.locator(".pic .slides");
     expect(await strip.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
     await expect(page.locator(".pic figcaption a")).not.toHaveCount(0);
@@ -409,6 +414,27 @@ test("on desktop altitude reaches the full height of the sky", async ({ page }) 
   if (sky && box)
     // the old 64px band would put 60 degrees under 76px; here it is two thirds of the way up
     expect(sky.y + sky.height - (box.y + box.height / 2)).toBeGreaterThan((sky.height - 76) * 0.5);
+});
+
+test("a wrong answer is struck through but its verdict is not", async ({ page }) => {
+  await page.goto("/");
+  const quiz = page.locator(".quiz-live");
+  await page.locator("astro-island:not([ssr]) .quiz-live").waitFor();
+  const { questions }: Quiz = (await (await page.request.get("/today.json")).json()).quiz;
+  const wrong = (questions[0].correct + 1) % questions[0].answers.length;
+  await quiz.locator(".answer").nth(wrong).click();
+  await expect(quiz.locator(".verdict")).toHaveCount(2);
+  // a line-through on any box around the verdict would strike it too, so check each one up to the button
+  const struck = await quiz.locator(".verdict").evaluateAll((verdicts) =>
+    verdicts.map((verdict) => {
+      const lines: string[] = [];
+      for (let e: Element | null = verdict; e && !e.matches(".quiz-live"); e = e.parentElement)
+        lines.push(getComputedStyle(e).textDecorationLine);
+      return lines.filter((line) => line.includes("line-through")).length;
+    }),
+  );
+  expect(struck).toEqual([0, 0]);
+  await expect(quiz.locator(".answer.wrong .answer-text")).toHaveCSS("text-decoration-line", "line-through");
 });
 
 test("the quiz asks one question at a time and keeps the score", async ({ page }, testInfo) => {
@@ -710,6 +736,19 @@ test("without localStorage the games are plain links and nothing breaks", async 
   expect(errors).toEqual([]);
 });
 
+// the project widths, and 1150px, just past the three-column breakpoint
+for (const width of [0, 1150])
+  for (const path of ["/yesterday", "/about", "/no-such-page"]) {
+    test(`no horizontal scroll on ${path}${width ? ` at ${width}px` : ""}`, async ({ page }) => {
+      if (width) await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      const wide = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      );
+      expect(wide).toBe(false);
+    });
+  }
+
 test("no horizontal scroll and 44px game rows", async ({ page }) => {
   await page.goto("/");
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -839,12 +878,33 @@ test("the about page says what is kept and links the source", async ({ page }, t
   await expect(page.locator("h1")).toHaveText("Below the horizon");
 });
 
+test("yesterday's section labels and spacing match today's", async ({ page }) => {
+  const look = (path: string) =>
+    page.goto(path).then(() =>
+      page.locator(".cue:not(.sr)").evaluateAll((cues) =>
+        cues.map((cue) => {
+          const c = getComputedStyle(cue);
+          const section = getComputedStyle(cue.closest("section") ?? cue);
+          return [c.fontSize, c.fontWeight, c.letterSpacing, c.textTransform, c.marginTop, section.paddingTop].join(
+            " ",
+          );
+        }),
+      ),
+    );
+  const [today] = await look("/");
+  const yesterday = await look("/yesterday");
+  expect(yesterday.length).toBeGreaterThan(0);
+  expect(new Set(yesterday)).toEqual(new Set([today]));
+});
+
 test("yesterday's paper shows the stored day with the quiz answers", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("link", { name: "Yesterday's paper" }).click();
+  // both copies of the quote are in the page until its stylesheet hides one
+  await page.waitForURL(/\/yesterday$/);
   await expect(page.getByText("Which planet is red?")).toBeVisible();
   await expect(page.locator("strong", { hasText: "Mars" })).toBeVisible();
-  await expect(page.getByText("Yesterday's quote.")).toBeVisible();
+  await expect(page.locator(".quote:visible")).toContainText("Yesterday's quote.");
   await page.getByRole("link", { name: "Today's paper" }).click();
   await expect(page).toHaveURL(/\/$/);
   await page.goto("/yesterday");
@@ -913,14 +973,14 @@ for (const path of ["/about", "/yesterday", "/no-such-page"]) {
 
 const PHASES = ["night", "first-light", "dawn", "day", "dusk"];
 for (const path of [...PHASES.map((p) => `/?phase=${p}`), "/about", "/yesterday", "/no-such-page"]) {
-  test(`no axe violations (WCAG 2.2 AA) on ${path}`, async ({ page }) => {
+  test(`no axe violations (WCAG 2.2 AA and best practice) on ${path}`, async ({ page }) => {
     await page.goto(path);
     // let the sky settle: contrast is checked on the final colours
     await page.waitForTimeout(2800);
     const phase = new URL(path, "http://x").searchParams.get("phase");
     if (phase) await expect(page.locator("html")).toHaveAttribute("data-phase", phase);
     const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   });
