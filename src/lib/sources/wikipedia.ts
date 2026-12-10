@@ -119,8 +119,15 @@ async function feed(date: string): Promise<Feed> {
   return getJson<Feed>(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${date.replaceAll("-", "/")}`);
 }
 
-/** One request feeds all four sections; a failure drops all four. */
-export async function fetchWikipedia(date: string): Promise<{
+/**
+ * One request feeds all four sections; a failure drops all four. The feed answers a date it
+ * hasn't reached with the current hooks, which turn over a few minutes after 00:00 UTC: until
+ * 00:30 UTC on `date` the hooks are left out, so the day stays incomplete and a retry fills them.
+ */
+export async function fetchWikipedia(
+  date: string,
+  now: Date,
+): Promise<{
   didYouKnow: Fact[];
   onThisDay: OnThisDay | null;
   featured: Featured | null;
@@ -130,7 +137,7 @@ export async function fetchWikipedia(date: string): Promise<{
   const got = await safe("wikipedia", async () => {
     const f = await feed(date);
     return {
-      didYouKnow: parseFacts(f),
+      didYouKnow: now.getTime() < Date.parse(`${date}T00:30:00Z`) ? [] : parseFacts(f),
       onThisDay: parseOnThisDay(f),
       featured: parseFeatured(f),
       image: parseImage(f),

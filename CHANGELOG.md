@@ -43,6 +43,10 @@ Before you upgrade:
 - The viewer's "Open original" link. Without JavaScript, a picture still links to its image.
 - A deployment older than 0.1.0 no longer keeps its published day on upgrade. Upgrade through 0.2.0 to keep it.
 
+### Fixed
+
+- Did you know no longer shows the previous day's hooks after midnight: Wikipedia's feed only changes them a few minutes after 00:00 UTC, so the page waits until 00:30 UTC and then fills them in.
+
 ### Security
 
 - The build tools' transitive `ws` dependency is pinned to 8.23.0 for GHSA-37g9-w4hg-h9qr.

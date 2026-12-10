@@ -34,7 +34,7 @@ export async function buildDay(
   const have = prev?.pictures ?? [];
   const [wiki, pictures, word, quote, quiz, tides, events] = await Promise.all([
     wikiNeeded
-      ? fetchWikipedia(date)
+      ? fetchWikipedia(date, now)
       : Promise.resolve({
           didYouKnow: prev?.didYouKnow ?? [],
           onThisDay: prev?.onThisDay ?? null,

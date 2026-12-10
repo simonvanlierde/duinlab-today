@@ -917,12 +917,25 @@ describe("hardening", () => {
   });
   it("drops every Wikipedia section on a malformed feed instead of throwing", async () => {
     vi.stubGlobal("fetch", async () => new Response('{"dyk":5}'));
-    expect(await fetchWikipedia("2026-11-06")).toEqual({
+    expect(await fetchWikipedia("2026-11-06", new Date("2026-11-06T08:00:00Z"))).toEqual({
       didYouKnow: [],
       onThisDay: null,
       featured: null,
       image: null,
     });
+  });
+
+  // The feed answers 11-06 with whatever hooks run now; before 00:30 UTC those are still the 5th's.
+  it.each([
+    ["2026-11-05T23:05:00Z", 0],
+    ["2026-11-06T00:29:59Z", 0],
+    ["2026-11-06T00:30:00Z", 2],
+  ])("at %s keeps %i did-you-know hooks and the other sections", async (now, hooks) => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(wikipedia)));
+    const got = await fetchWikipedia("2026-11-06", new Date(now));
+    expect(got.didYouKnow).toHaveLength(hooks);
+    expect(got.featured).not.toBeNull();
+    expect(got.image).not.toBeNull();
   });
 
   it("keeps only https links from upstream", () => {
