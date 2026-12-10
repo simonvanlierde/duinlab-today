@@ -960,8 +960,19 @@ test("security headers and a CSP that the page keeps to", async ({ page, request
   // static files skip the Worker: public/_headers
   const icon = await request.get("/favicon.svg");
   expect(icon.headers()["x-content-type-options"]).toBe("nosniff");
-  const font = await request.get("/fonts/literata-v2.woff2");
-  expect(font.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
+  const cached = {
+    "/fonts/literata-v2.woff2": "public, max-age=31536000, immutable",
+    "/og.png": "public, max-age=31536000, immutable",
+    "/favicon.svg": "public, max-age=86400",
+    "/favicon.ico": "public, max-age=86400",
+    "/apple-touch-icon.png": "public, max-age=86400",
+    "/icon-192.png": "public, max-age=86400",
+    "/icon-512.png": "public, max-age=86400",
+    "/manifest.webmanifest": "public, max-age=86400",
+  };
+  for (const [path, cacheControl] of Object.entries(cached)) {
+    expect((await request.get(path)).headers()["cache-control"], path).toBe(cacheControl);
+  }
 });
 
 // Each page carries its own script and style hashes, so each is checked against its CSP.
