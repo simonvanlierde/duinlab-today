@@ -33,9 +33,18 @@ async function save() {
   write();
 }
 
+/** Saved plays from storage; unreadable JSON counts as none, and the next save replaces it. */
+function parsed(text: string | null): unknown {
+  try {
+    return JSON.parse(text ?? "{}");
+  } catch {
+    return {};
+  }
+}
+
 function load() {
   try {
-    const raw = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+    const raw = parsed(localStorage.getItem(KEY));
     const clean: Record<string, string[]> = {};
     if (raw && typeof raw === "object") {
       for (const [id, days] of Object.entries(raw)) {
@@ -83,6 +92,8 @@ export function isPlayed(id: string, day = store.day): boolean {
 }
 
 export async function mark(id: string) {
+  // a tab left open past midnight marks the game for the new day
+  store.day = localDay();
   if (isPlayed(id)) return;
   store.played[id] = [...(store.played[id] ?? []), store.day];
   syncSky();

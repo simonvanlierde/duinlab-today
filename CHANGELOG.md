@@ -50,6 +50,8 @@ Before you upgrade:
 - The Wikipedia picture's credit names the photographer instead of repeating a long note to reusers from its Commons page.
 - Recipe and Did you know links with a query string keep their `&` instead of a literal `&amp;`.
 - A day on which every source failed is no longer copied to the KV mirror, so after its one-minute retry the page rebuilds it instead of showing the empty day for up to ten minutes.
+- A quiz finished in a tab left open past midnight counts for the day it belongs to, not the next one.
+- A game opened in a tab left open past midnight counts for the new day, and unreadable saved game progress is replaced on the next save instead of switching progress off for good.
 
 ### Security
 

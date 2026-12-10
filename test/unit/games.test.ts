@@ -62,6 +62,29 @@ describe("games store", () => {
     expect(store.played).toEqual({ first: [store.day] });
   });
 
+  it("treats unreadable saved plays as none and replaces them on the next save", async () => {
+    const { KEY, store, mark, init } = await import("../../src/components/games.svelte");
+    vi.stubGlobal("addEventListener", vi.fn());
+    Object.assign(document, { addEventListener: vi.fn() });
+    localStorage.setItem(KEY, "{not json");
+    init(["first"]);
+    expect(store.off).toBe(false);
+    expect(store.played).toEqual({});
+    await mark("first");
+    expect(JSON.parse(localStorage.getItem(KEY) ?? "null")).toEqual({ first: ["2026-11-14"] });
+  });
+
+  it("marks a game on the clock's day in a tab left open past midnight", async () => {
+    const { store, mark, init } = await import("../../src/components/games.svelte");
+    vi.stubGlobal("addEventListener", vi.fn());
+    Object.assign(document, { addEventListener: vi.fn() });
+    init(["first"]);
+    expect(store.day).toBe("2026-11-14");
+    vi.setSystemTime(new Date("2026-11-14T23:30:00Z")); // 00:30 on the 15th in Amsterdam
+    await mark("first");
+    expect(store.played).toEqual({ first: ["2026-11-15"] });
+  });
+
   it("keeps unsaved plays when a later storage refresh succeeds", async () => {
     const { KEY, store, mark, init } = await import("../../src/components/games.svelte");
     vi.stubGlobal("addEventListener", vi.fn());
