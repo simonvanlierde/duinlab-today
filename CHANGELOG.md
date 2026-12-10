@@ -45,7 +45,7 @@ Before you upgrade:
 
 ### Fixed
 
-- Did you know no longer shows the previous day's hooks after midnight: Wikipedia's feed only changes them a few minutes after 00:00 UTC, so the page waits until 00:30 UTC and then fills them in.
+- Did you know no longer shows the previous day's hooks after midnight: Wikipedia's feed only changes them a few minutes after 00:00 UTC, so the hooks appear from 00:30 UTC.
 - The quote is the day's own: a quote ZenQuotes dates to another day is skipped and asked for again later.
 - The Wikipedia picture's credit names the photographer instead of repeating a long note to reusers from its Commons page.
 - Recipe and Did you know links with a query string keep their `&` instead of a literal `&amp;`.

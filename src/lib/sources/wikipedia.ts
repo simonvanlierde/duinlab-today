@@ -1,5 +1,5 @@
 import type { Credit, Fact, Featured, OnThisDay, Picture } from "../types";
-import { decodeEntities, getJson, httpsUrl, safe, stripTags } from "../util";
+import { decodeEntities, fromFixtures, getJson, httpsUrl, safe, stripTags } from "../util";
 
 const CREDIT: Credit = { name: "Wikipedia", url: "https://en.wikipedia.org/" };
 const GRIM =
@@ -137,6 +137,7 @@ async function feed(date: string): Promise<Feed> {
  * One request feeds all four sections; a failure drops all four. The feed answers a date it
  * hasn't reached with the current hooks, which turn over a few minutes after 00:00 UTC: until
  * 00:30 UTC on `date` the hooks are left out, so the day stays incomplete and a retry fills them.
+ * Fixtures are always today's, so e2e and previews show the hooks at any hour.
  */
 export async function fetchWikipedia(
   date: string,
@@ -150,8 +151,9 @@ export async function fetchWikipedia(
   // parsing inside `safe`: a malformed feed drops the sections, never the page
   const got = await safe("wikipedia", async () => {
     const f = await feed(date);
+    const early = now.getTime() < Date.parse(`${date}T00:30:00Z`) && !(await fromFixtures());
     return {
-      didYouKnow: now.getTime() < Date.parse(`${date}T00:30:00Z`) ? [] : parseFacts(f),
+      didYouKnow: early ? [] : parseFacts(f),
       onThisDay: parseOnThisDay(f),
       featured: parseFeatured(f),
       image: parseImage(f),
