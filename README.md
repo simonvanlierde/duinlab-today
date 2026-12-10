@@ -100,7 +100,7 @@ Pictures may include an optional `explanation`, `descriptionUrl` or `licenseUrl`
 
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the
 local clock, and `mm` is mm per hour: 5-minute steps from KNMI's radar nowcast (`rain/v1` in KV)
-or Buienradar's radar, or 15-minute steps from Open-Meteo when both are unavailable (`weather.rainCredit` says which).
+or Buienradar's radar, or 15-minute steps from Open-Meteo when both are unavailable (`weather.rainCredit` says which, `weather.rainStepMin` the step in minutes).
 The JSON API keeps metric weather values (including Celsius and km/h) regardless of display units.
 Elapsed intervals are removed on each request, so the remaining forecast can cover less than two hours.
 An empty list means no usable rain forecast. New fields may

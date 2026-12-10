@@ -16,6 +16,7 @@ Before you upgrade:
 - [Adding a source](docs/adding-a-source.md) explains how to add a picture source or a game.
 - `content.featured`, `content.didYouKnow` and `content.onThisDay` choose which of Wikipedia's sections the page shows. **Breaking:** add all three to an existing `site.toml`.
 - A `[[games]]` table with only an `id` takes the game from the shared list in `src/data/games.toml`.
+- `weather.rainStepMin` in `/today.json` gives the minutes per `rainNext2h` step: 5 for radar, 15 for Open-Meteo.
 - The footer and the About page link to how to make your own page and add a source.
 - "About this picture" in the viewer shows a source note or catalogue details for any source that has them, not only NASA.
 - `[pictureDescriptions]` in `site.toml` adds a context link to one picture, keyed by its source-page URL.

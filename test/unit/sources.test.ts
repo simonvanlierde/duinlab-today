@@ -437,7 +437,7 @@ describe("parsers", () => {
       url.includes("buienradar") ? new Response(raintext) : new Response(JSON.stringify(meteo)),
     );
     const radar = await fetchWeather(now);
-    expect(radar?.rainCredit.name).toBe("Buienradar");
+    expect(radar).toMatchObject({ rainCredit: { name: "Buienradar" }, rainStepMin: 5 });
     expect(radar?.rainNext2h).toHaveLength(5);
     expect(radar?.credit.name).toBe("Open-Meteo");
 
@@ -446,7 +446,7 @@ describe("parsers", () => {
       url.includes("buienradar") ? new Response("", { status: 503 }) : new Response(JSON.stringify(meteo)),
     );
     const fallback = await fetchWeather(now);
-    expect(fallback?.rainCredit.name).toBe("Open-Meteo");
+    expect(fallback).toMatchObject({ rainCredit: { name: "Open-Meteo" }, rainStepMin: 15 });
     expect(fallback?.rainNext2h).toHaveLength(8);
     warn.mockRestore();
   });
@@ -492,7 +492,7 @@ describe("parsers", () => {
     };
     const base = parseWeather(meteo, now);
     const applied = withKnmiRain(base, fresh, now);
-    expect(applied?.rainCredit.name).toBe("KNMI");
+    expect(applied).toMatchObject({ rainCredit: { name: "KNMI" }, rainStepMin: 5 });
     expect(applied?.rainNext2h).toEqual(fresh.steps);
 
     // Stale (> 45 min) falls back to existing weather
@@ -922,6 +922,7 @@ describe("hardening", () => {
     const radar = {
       ...base,
       rainCredit: { name: "Buienradar", url: "https://www.buienradar.nl/" },
+      rainStepMin: 5 as const,
       rainNext2h: [
         { time: "21:20", mm: 1 },
         { time: "21:25", mm: 0 },

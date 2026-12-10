@@ -64,7 +64,8 @@ export async function todayOrUnavailable(now: Date): Promise<Today | Response> {
 export function readWeather(now: Date) {
   return cached(
     edgeCache(),
-    `weather/${localDay(now)}`,
+    // v2: forecasts carry rainStepMin
+    `weather/v2/${localDay(now)}`,
     () => fetchWeather(now),
     (w) => (w ? WEATHER_LIFE : FAILED),
     waitUntil,

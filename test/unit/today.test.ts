@@ -114,8 +114,8 @@ describe("canonical day publication", () => {
     durable.set("day", day("published"));
     await getToday(new Date(before));
     await getToday(new Date(after));
-    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/${first}`);
-    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/${second}`);
+    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/v2/${first}`);
+    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/v2/${second}`);
   });
   it("keeps the stored day when its KV mirror is absent", async () => {
     durable.set("day", day("canonical"));
@@ -295,6 +295,7 @@ describe("canonical day publication", () => {
       today: { maxC: 12, minC: 8, rainChancePct: 20 },
       rainNext2h: [{ time: "09:00", mm: 0 }],
       rainCredit: { name: "Buienradar", url: "https://www.buienradar.nl/" },
+      rainStepMin: 5,
       air: null,
       fetchedAt: NOW.toISOString(),
       credit: { name: "Open-Meteo", url: "https://open-meteo.com/" },

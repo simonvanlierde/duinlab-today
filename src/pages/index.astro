@@ -35,7 +35,7 @@ const tideTimes = (kind: "high" | "low") =>
     .filter((e) => e.kind === kind)
     .map((e) => e.at)
     .join(" and ");
-const rain = weather ? rainLine(weather.rainNext2h, now, weather.rainCredit.name === "Open-Meteo" ? 15 : 5) : "";
+const rain = weather ? rainLine(weather.rainNext2h, now, weather.rainStepMin) : "";
 const fact = today.didYouKnow[0];
 const heading = longDate(today.date);
 const hasQuiz = !!quiz && quiz.questions.length > 0;

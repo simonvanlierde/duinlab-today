@@ -104,13 +104,14 @@ export interface Weather {
   };
   today: { maxC: number; minC: number; rainChanceMax: number };
   /**
-   * Remaining forecast intervals: KNMI/Buienradar in 5-minute steps, or Open-Meteo
-   * in 15-minute steps. Cached forecasts may cover less than two hours or be empty.
-   * `time` is the interval start as local "HH:MM", `mm` is mm/h.
+   * Remaining forecast intervals, `rainStepMin` minutes each. Cached forecasts may cover less
+   * than two hours or be empty. `time` is the interval start as local "HH:MM", `mm` is mm/h.
    */
   rainNext2h: { time: string; mm: number }[];
   /** The source of `rainNext2h`. */
   rainCredit: Credit;
+  /** Minutes per `rainNext2h` interval: 5 for KNMI and Buienradar, 15 for Open-Meteo. */
+  rainStepMin: 5 | 15;
   /** "Air quality poor (AQI 64)" or "Grass pollen high today"; null when both are fine or the air feed failed. */
   air: string | null;
   /** ISO instant the forecast was fetched; weather is cached for 15 minutes. */

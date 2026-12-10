@@ -153,6 +153,7 @@ export function parseWeather(r: Raw, fetchedAt: Date): Weather {
       mm: (r.minutely_15.precipitation[i] as number) * 4,
     })),
     rainCredit: OPEN_METEO,
+    rainStepMin: 15,
     air: null,
     fetchedAt: fetchedAt.toISOString(),
     credit: OPEN_METEO,
@@ -210,7 +211,7 @@ export async function fetchWeather(now: Date): Promise<Weather | null> {
     safe("open-meteo air", async () => airLine(await getJson<AirRaw>(AIR))),
   ]);
   if (!weather) return null;
-  return radar ? { ...weather, rainNext2h: radar, rainCredit: BUIENRADAR, air } : { ...weather, air };
+  return radar ? { ...weather, rainNext2h: radar, rainCredit: BUIENRADAR, rainStepMin: 5, air } : { ...weather, air };
 }
 
 const sameSpot = (a: unknown, b: number) => typeof a === "number" && Math.abs(a - b) < 0.005;
@@ -251,14 +252,9 @@ export function withKnmiRain(weather: Weather | null, rawRain: unknown, now: Dat
   if (!weather) return null;
   const steps = site.content.radar === "knmi" ? parseKnmiRain(rawRain, now) : null;
   return steps
-    ? { ...weather, rainNext2h: steps, rainCredit: KNMI }
+    ? { ...weather, rainNext2h: steps, rainCredit: KNMI, rainStepMin: 5 }
     : {
         ...weather,
-        rainNext2h: remainingRain(
-          weather.rainNext2h,
-          new Date(weather.fetchedAt),
-          now,
-          weather.rainCredit.name === "Open-Meteo" ? 15 : 5,
-        ),
+        rainNext2h: remainingRain(weather.rainNext2h, new Date(weather.fetchedAt), now, weather.rainStepMin),
       };
 }
