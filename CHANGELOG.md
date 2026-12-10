@@ -27,6 +27,7 @@ Before you upgrade:
 - The Hague's page leaves out the featured article and On this day. On desktop the quote follows the quiz.
 - `radar = "knmi"` works for any coordinates in the Netherlands, not only The Hague. The KNMI feed must name the same place ([KV feeds](docs/configuration.md#kv-feeds)).
 - The recipe list shows the first five recipes; More recipes opens the rest.
+- The privacy statement names the cookies other parties can still set (Cloudflare's `cf_clearance` security cookie and the picture hosts' own) and Cloudflare's error reports.
 - The About, yesterday and missing pages share the front page's sky, greyed by cloud like it, and name the site above their title instead of in a separate bar. Their text starts under the title.
 - Previous and Next under the pictures show from 480 px wide, so the dots keep their full 44 px on one line.
 - A picture source skips works wider or taller than 3:1, such as handscrolls, and the strip shows an image only once when two sources return it.
