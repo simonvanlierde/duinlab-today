@@ -690,9 +690,10 @@ h1 {
   opacity: 1;
   translate: 0;
 }
+/* without hover the hint would sit on the artwork for good; the link's name still says it */
 @media (hover: none) {
   .picture-hint {
-    opacity: 1;
+    display: none;
   }
 }
 html:has(.picture-viewer[open]) {

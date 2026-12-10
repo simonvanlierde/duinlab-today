@@ -317,6 +317,9 @@ test("the picture strip moves with arrows, dots and the keyboard", async ({ page
   if (picture && controls) expect(controls.y).toBeGreaterThanOrEqual(picture.y + picture.height);
   await expect(dots).toHaveCount(SLIDES);
   await expect(dots.first()).toHaveAttribute("aria-current", "true");
+  // only the current slide is in the tab order and the accessibility tree
+  const inert = () => strip.locator(".slide").evaluateAll((slides) => slides.map((s) => (s as HTMLElement).inert));
+  expect(await inert()).toEqual(Array.from({ length: SLIDES }, (_, i) => i !== 0));
   const next = page.getByRole("button", { name: "Next picture" });
   const previous = page.getByRole("button", { name: "Previous picture" });
   // below 480 px the dots take the whole line, so the arrows step aside
@@ -326,6 +329,7 @@ test("the picture strip moves with arrows, dots and the keyboard", async ({ page
   else await dots.nth(1).click();
   await expect(dots.nth(1)).toHaveAttribute("aria-current", "true");
   await expect(dots.first()).not.toHaveAttribute("aria-current");
+  expect(await inert()).toEqual(Array.from({ length: SLIDES }, (_, i) => i !== 1));
   await dots.nth(SLIDES - 1).click();
   await expect(dots.nth(SLIDES - 1)).toHaveAttribute("aria-current", "true");
   if (arrows) await expect(next).toBeDisabled();
@@ -356,6 +360,7 @@ test.describe("the pictures without JavaScript", () => {
     await page.goto("/");
     await expect(page.locator(".pic .slide")).toHaveCount(SLIDES);
     await expect(page.locator(".pic button")).toHaveCount(0);
+    await expect(page.locator(".pic .slide[inert]")).toHaveCount(0);
     const strip = page.locator(".pic .slides");
     expect(await strip.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
     await expect(page.locator(".pic figcaption a")).not.toHaveCount(0);
@@ -934,14 +939,14 @@ for (const path of ["/about", "/yesterday", "/no-such-page"]) {
 
 const PHASES = ["night", "first-light", "dawn", "day", "dusk"];
 for (const path of [...PHASES.map((p) => `/?phase=${p}`), "/about", "/yesterday", "/no-such-page"]) {
-  test(`no axe violations (WCAG 2.2 AA) on ${path}`, async ({ page }) => {
+  test(`no axe violations (WCAG 2.2 AA and best practice) on ${path}`, async ({ page }) => {
     await page.goto(path);
     // let the sky settle: contrast is checked on the final colours
     await page.waitForTimeout(2800);
     const phase = new URL(path, "http://x").searchParams.get("phase");
     if (phase) await expect(page.locator("html")).toHaveAttribute("data-phase", phase);
     const { violations } = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+      .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
       .analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   });
