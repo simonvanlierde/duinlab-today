@@ -1,18 +1,8 @@
-import { expect, test } from "@playwright/test";
-import { imageHosts } from "./fixture-pictures";
+import { expect, test } from "./base";
 
 const moon = "Moon & stars";
 const note = "Example astronomy note for the preview. On the live page this text comes from NASA.";
 const source = "https://science.nasa.gov/image-article/example-apod/";
-
-test.beforeEach(async ({ page }) => {
-  await page.route(imageHosts, (route) =>
-    route.fulfill({
-      path: "e2e/fixtures/picture.png",
-      contentType: "image/png",
-    }),
-  );
-});
 
 test("picture context is available in the viewer, not on the paper", async ({ page }) => {
   await page.goto("/");

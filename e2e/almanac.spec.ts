@@ -1,16 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
-import { imageHosts } from "./fixture-pictures";
+import { expect, test } from "./base";
 import { moonNow, pinSky, starNow } from "./sky";
-
-test.beforeEach(async ({ page }) => {
-  await page.route(imageHosts, (route) =>
-    route.fulfill({
-      path: "e2e/fixtures/picture.png",
-      contentType: "image/png",
-    }),
-  );
-});
 
 test("the moon leads on keyboard opening and the rest of the almanac stays available", async ({ page }, testInfo) => {
   const at = await pinSky(page, (at) => moonNow(at).alt > 5);

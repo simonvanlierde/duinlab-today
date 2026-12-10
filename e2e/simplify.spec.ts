@@ -1,15 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { imageHosts, SLIDES } from "./fixture-pictures";
-
-test.beforeEach(async ({ context }) => {
-  await context.route(/^https?:\/\/(?!localhost)/, (route) => route.abort());
-  await context.route(imageHosts, (route) =>
-    route.fulfill({
-      path: "e2e/fixtures/picture.png",
-      contentType: "image/png",
-    }),
-  );
-});
+import { expect, test } from "./base";
+import { SLIDES } from "./fixture-pictures";
 
 test("the masthead keeps date and time together without extra controls", async ({ page }, testInfo) => {
   await page.goto("/?phase=day");

@@ -1,26 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
 import { site } from "../src/lib/config";
-import { localDay } from "../src/lib/day";
 import { clock, temperature } from "../src/lib/format";
-import { awayFromMidnight, middayOf } from "./sky";
+import { expect, test } from "./base";
+import { FIXTURE_DAY, middayOf } from "./sky";
 
 test("configured paper uses its city, clock, units, sources and identity", async ({ page }, testInfo) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route(/^https:\/\//, (route) =>
-    route.request().resourceType() === "image"
-      ? route.fulfill({
-          path: "e2e/fixtures/picture.png",
-          contentType: "image/png",
-        })
-      : route.abort(),
-  );
-  await awayFromMidnight(page);
-  // the server's day is on the real clock: it is one of the days either side of the request
-  const before = localDay();
   const day = await (await page.request.get("/today.json")).json();
-  expect([before, localDay()]).toContain(day.date);
+  expect(day.date).toBe(FIXTURE_DAY);
   // the browser clock stands still mid-day in the city, so the painted clock cannot roll over
   const at = new Date(middayOf(day.date));
   await page.clock.setFixedTime(at);

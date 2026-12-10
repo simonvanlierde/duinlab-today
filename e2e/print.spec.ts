@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 import { imageHosts, SLIDES } from "./fixture-pictures";
 
 // The page caps hold for the fixture day's content: a long real day can need a page more.

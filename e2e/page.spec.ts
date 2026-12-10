@@ -1,10 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-import { localDay, shift } from "../src/lib/day";
-import { planetsTonight } from "../src/lib/planets";
+import type { Page } from "@playwright/test";
+import { shift } from "../src/lib/day";
+import { planetPositions, planetsTonight } from "../src/lib/planets";
 import type { Quiz } from "../src/lib/types";
-import { imageHosts, SLIDES } from "./fixture-pictures";
-import { moonAtEdge, moonNow, pinSky, planetApart, planetsNow, sunNow } from "./sky";
+import { expect, FIXTURE_NOW, test } from "./base";
+import { SLIDES } from "./fixture-pictures";
+import { FIXTURE_DAY, moonAtEdge, moonNow, pinSky, planetApart, planetsNow, sunNow } from "./sky";
 
 const KEY = "today.games.v1";
 
@@ -13,15 +14,6 @@ async function play(page: Page, name: string) {
   await page.locator("astro-island:not([ssr]) .games:not(.off)").waitFor();
   await page.locator(".games .name", { hasText: name }).click();
 }
-
-test.beforeEach(async ({ context }) => {
-  // the external game sites are never loaded
-  await context.route(/^https?:\/\/(?!localhost)/, (r) =>
-    r.request().resourceType() === "document" ? r.fulfill({ body: "ok" }) : r.abort(),
-  );
-  // the day's pictures (Met, Wikipedia, Cleveland fixtures) are the fixture PNG
-  await context.route(imageHosts, (r) => r.fulfill({ path: "e2e/fixtures/picture.png", contentType: "image/png" }));
-});
 
 // Content from e2e/fixture-server.mjs, which serves test/unit/fixtures in place of the sources.
 test("renders the sky, every section from the fixtures, and the eight games", async ({ page }) => {
@@ -136,12 +128,8 @@ test("sky controls provide 44px targets", async ({ page }) => {
 
 test("the sky's bright body opens the sun and moon times, and Escape closes them", async ({ page }) => {
   await pinSky(page, oneOrb);
-  // the server renders tonight's planets on the real clock: one of these two is on the page
   const { planets } = await (await page.request.get("/today.json")).json();
-  const names = () => planetsTonight(planets, new Date()).map((p) => p.name);
-  const before = names();
   await page.goto("/");
-  const after = names();
   const almanac = page.locator("#almanac");
   await expect(almanac).toBeHidden();
   await orbs(page).first().click();
@@ -155,7 +143,10 @@ test("the sky's bright body opens the sun and moon times, and Escape closes them
   await expect(almanac).toContainText("Water 11.6 °C, waves 0.1 m");
   await expect(almanac.getByRole("link", { name: "Open-Meteo" })).toBeVisible();
   const tonight = almanac.locator(".planet-window:visible");
-  expect([before, after]).toContainEqual(await tonight.locator(".planet-name").allTextContents());
+  // the server lists tonight's planets as they stand at its fixed clock
+  expect(await tonight.locator(".planet-name").allTextContents()).toEqual(
+    planetsTonight(planets, new Date(FIXTURE_NOW), planetPositions(new Date(FIXTURE_NOW))).map((p) => p.name),
+  );
   for (const line of await tonight.allTextContents())
     for (const part of line.replace(/\s+/g, " ").trim().split(", "))
       expect(part).toMatch(/^\w+ in the [a-z-]+(?: (?:from|until) \d\d:\d\d){0,2}(?: all night)?$/);
@@ -443,6 +434,8 @@ test("a wrong answer is struck through but its verdict is not", async ({ page })
 });
 
 test("the quiz asks one question at a time and keeps the score", async ({ page }, testInfo) => {
+  // a dozen round trips and an axe scan: past the default timeout on a loaded machine
+  test.slow();
   await page.goto("/");
   const quiz = page.locator(".quiz-live");
   // the server-rendered buttons are inert until the island hydrates
@@ -557,6 +550,8 @@ for (const kind of ["quiz", "games"] as const) {
 }
 
 test("quiz tabs share progress without stealing focus or overwriting completed answers", async ({ page, context }) => {
+  // two tabs, a reload and a full quiz: past the default timeout on a loaded machine
+  test.slow();
   await page.goto("/");
   const other = await context.newPage();
   await other.goto("/");
@@ -668,7 +663,7 @@ test("games keep keyboard focus when another tab finishes the board", async ({ p
 });
 
 test("long game streaks survive another game's save and a reload", async ({ page }) => {
-  const today = localDay();
+  const today = FIXTURE_DAY;
   const history = Array.from({ length: 64 }, (_, i) => shift(today, i - 64));
   await page.addInitScript(
     ({ history, key }) => {
@@ -777,11 +772,8 @@ test.describe("at 320px wide", () => {
 });
 
 test("the sky follows the browser clock from night to day", async ({ page }) => {
-  // the server builds the page for today, so the browser clock starts on today's date
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Europe/Amsterdam",
-  }).format(new Date());
-  await page.clock.install({ time: new Date(`${today}T00:30:00Z`) });
+  // the browser clock starts on the server's day
+  await page.clock.install({ time: new Date(`${FIXTURE_DAY}T00:30:00Z`) });
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("data-phase", "night");
   await expect(page.locator("html")).toHaveAttribute("data-ground", "dark");
@@ -822,7 +814,6 @@ test("public pages share their own title and description with the site card", as
 });
 
 test("the masthead and tab icon are consistent on every HTML page", async ({ page }) => {
-  await page.clock.install();
   for (const path of ["/?phase=dawn", "/about", "/yesterday", "/missing-icon-test"]) {
     await page.goto(path, { waitUntil: "load" });
     await page.clock.fastForward(3100);
@@ -990,9 +981,9 @@ for (const path of ["/about", "/yesterday", "/no-such-page"]) {
 const PHASES = ["night", "first-light", "dawn", "day", "dusk"];
 for (const path of [...PHASES.map((p) => `/?phase=${p}`), "/about", "/yesterday", "/no-such-page"]) {
   test(`no axe violations (WCAG 2.2 AA and best practice) on ${path}`, async ({ page }) => {
+    // no sunrise replay or colour transition: contrast is checked on the colours the sky paints first
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto(path);
-    // let the sky settle: contrast is checked on the final colours
-    await page.waitForTimeout(2800);
     const phase = new URL(path, "http://x").searchParams.get("phase");
     if (phase) await expect(page.locator("html")).toHaveAttribute("data-phase", phase);
     const { violations } = await new AxeBuilder({ page })

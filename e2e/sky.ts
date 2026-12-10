@@ -1,9 +1,10 @@
-import { type Page, test } from "@playwright/test";
+import type { Page } from "@playwright/test";
 import { site } from "../src/lib/config";
 import { localDay } from "../src/lib/day";
 import { moonNow as moonPosition, planetsAt, starNow as starPosition } from "../src/lib/moon";
 import { planetPositions } from "../src/lib/planets";
 import { sunAltitude } from "../src/lib/sun";
+import { FIXTURE_NOW } from "./base";
 
 const { latitude, longitude } = site.location;
 const HALF_HOUR = 1800000;
@@ -11,20 +12,11 @@ const HALF_HOUR = 1800000;
 export const moonNow = (at: number) => moonPosition(at, latitude, longitude);
 export const starNow = (at: number) => starPosition(at, latitude, longitude);
 export const sunNow = (at: number) => sunAltitude(at, latitude, longitude);
-// the page's planets come from the server's real clock; the browser clock only turns the sky under them
-const planets = planetPositions(new Date());
+// the page's planets come from the server's fixed clock; the browser clock only turns the sky under them
+const planets = planetPositions(new Date(FIXTURE_NOW));
 export const planetsNow = (at: number) => planetsAt(planets, at, latitude, longitude);
-
-/**
- * Waits out the last 90 s before the real local midnight, so the server's day cannot turn over
- * between a test reading it and loading the page; a page on the old day reloads on every paint.
- */
-export async function awayFromMidnight(page: Page) {
-  const soon = Date.now() + 90_000;
-  if (localDay(new Date(soon)) === localDay()) return;
-  test.info().setTimeout(test.info().timeout + 100_000);
-  await page.waitForTimeout(soon - Date.now());
-}
+/** The server's day: every e2e request renders at FIXTURE_NOW. */
+export const FIXTURE_DAY = localDay(new Date(FIXTURE_NOW));
 
 /** A time near the middle of `date` in the configured city, whatever its UTC offset. */
 export function middayOf(date: string): number {
@@ -34,18 +26,17 @@ export function middayOf(date: string): number {
 }
 
 /**
- * Pins the browser clock to the first half hour of the server's local day where `pick` holds,
- * at least an hour before local midnight so a test that runs on does not reload into the next
- * day, and returns it. The server renders with the real clock; the boot script repaints the sun,
- * moon, star and planets for the pinned time. Reduced motion keeps the orbs from gliding there
- * from the server's positions, which would stack a planet on the moon and move click targets.
+ * Pins the browser clock to the first `step` of the server's day where `pick` holds, at least an
+ * hour before local midnight so a test that runs on does not reload into the next day, and
+ * returns it. The server renders at FIXTURE_NOW; the boot script repaints the sky, sun, moon,
+ * star and planets for the pinned time. Reduced motion keeps the orbs from gliding there from the
+ * server's positions, which would stack a planet on the moon and move click targets.
  */
-export async function pinSky(page: Page, pick: (at: number) => boolean): Promise<number> {
-  await awayFromMidnight(page);
-  const { date } = await (await page.request.get("/today.json")).json();
+export async function pinSky(page: Page, pick: (at: number) => boolean, step = HALF_HOUR): Promise<number> {
+  const date = FIXTURE_DAY;
   const start = Date.parse(`${date}T00:00:00Z`) - 14 * 3600000;
   const local = (at: number) => localDay(new Date(at)) === date;
-  const at = Array.from({ length: 104 }, (_, i) => start + i * HALF_HOUR)
+  const at = Array.from({ length: (52 * 3600000) / step }, (_, i) => start + i * step)
     .filter((at) => local(at) && local(at + 2 * HALF_HOUR))
     .find(pick);
   if (at === undefined) throw new Error(`No sky time on ${date} fits this test`);
