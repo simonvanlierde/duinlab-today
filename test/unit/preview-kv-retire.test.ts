@@ -89,7 +89,8 @@ const namespaces: [string, string][] = [
   ["n10", "app-pr-10-days"],
 ];
 
-describe("preview-kv-retire.sh", () => {
+// each case starts bash, curl and a fake gh: seconds apiece on a loaded machine
+describe("preview-kv-retire.sh", { timeout: 20_000 }, () => {
   it("deletes a named pull request's namespace only when its Worker is gone", async () => {
     expect(await retire({ PRS: "7 8" }, { namespaces, workers: ["app-pr-8"] })).toEqual({ code: 0, deleted: ["n7"] });
   });

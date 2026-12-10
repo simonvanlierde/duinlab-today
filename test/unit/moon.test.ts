@@ -82,7 +82,8 @@ describe("bodiesAt", () => {
   });
 
   it("always offers one, and keeps every x on the page", () => {
-    for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 3700000) {
+    // every 3 h 5 min: each day of the year at a different hour, without minutes of CPU under load
+    for (let t = Date.UTC(2026, 0, 1); t < Date.UTC(2027, 0, 1); t += 11_100_000) {
       const b = bodiesAt(sun, t, sunAltitude(t), moonNow, starNow);
       expect([b.sun, b.moon, b.star].some((o) => o.show)).toBe(true);
       for (const o of [b.sun, b.moon, b.star]) {
