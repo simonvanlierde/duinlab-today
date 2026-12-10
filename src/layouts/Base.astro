@@ -1,5 +1,6 @@
 ---
 import { site } from "../lib/config";
+import { now as clockNow } from "../lib/day";
 import "../styles/global.css";
 import { skyBootScript } from "../components/boot";
 import { PHASE_SUN, SKY, saturation, skyAt } from "../components/sky";
@@ -25,9 +26,9 @@ interface Props {
 const { title, description, sky, daily } = Astro.props;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fixed = daily?.forced ? daily.phase : sky;
-const sat = daily?.saturation ?? (sky ? 1 : saturation(await readWeather(new Date()).catch(() => null)));
+const sat = daily?.saturation ?? (sky ? 1 : saturation(await readWeather(clockNow()).catch(() => null)));
 
-const now = Date.now();
+const now = clockNow().getTime();
 const sun = fixed
   ? PHASE_SUN[fixed]
   : {
