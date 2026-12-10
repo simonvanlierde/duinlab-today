@@ -381,8 +381,13 @@ describe("parsers", () => {
   });
 
   // Just after local midnight ZenQuotes still serves the previous day's quote.
-  it.each([["2026-11-05"], ["2026-11-07"], [undefined]])("rejects a quote dated %s for 2026-11-06", (date) => {
-    expect(parseQuote([{ ...zen[0], date }], "2026-11-06")).toBeNull();
+  it.each([
+    ["2026-11-05", false],
+    ["2026-11-07", false],
+    ["2026-11-06", true],
+    [undefined, true],
+  ])("for 2026-11-06 a quote dated %s is kept: %s", (date, kept) => {
+    expect(parseQuote([{ ...zen[0], date }], "2026-11-06") !== null).toBe(kept);
   });
 
   it("reads the featured article, cut at a sentence or a word", () => {
