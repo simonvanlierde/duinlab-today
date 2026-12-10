@@ -46,6 +46,7 @@ Before you upgrade:
 ### Fixed
 
 - Did you know no longer shows the previous day's hooks after midnight: Wikipedia's feed only changes them a few minutes after 00:00 UTC, so the page waits until 00:30 UTC and then fills them in.
+- The quote is the day's own: a quote ZenQuotes dates to another day is skipped and asked for again later.
 
 ### Security
 

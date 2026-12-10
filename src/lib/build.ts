@@ -47,7 +47,7 @@ export async function buildDay(
       have.map((p) => p.kind),
     ),
     keep(prev?.word, () => fetchWord(date)),
-    keep(prev?.quote, () => fetchQuote()),
+    keep(prev?.quote, () => fetchQuote(date)),
     keep(prev?.quiz, () => fetchQuiz(date)),
     site.content.tides ? keep(prev?.tides, () => fetchTides(date)) : Promise.resolve(null),
     site.content.events ? keep(prev?.events, () => fetchEvents(date)) : Promise.resolve(null),

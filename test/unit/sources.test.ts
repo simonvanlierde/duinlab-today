@@ -352,8 +352,13 @@ describe("parsers", () => {
   });
 
   it("reads the quote and ignores the rate-limit notice", () => {
-    expect(parseQuote(zen)?.author).toBe("Robert Kiyosaki");
-    expect(parseQuote([{ q: "Too many requests.", a: "Zen Quotes" }])).toBeNull();
+    expect(parseQuote(zen, "2026-11-06")?.author).toBe("Robert Kiyosaki");
+    expect(parseQuote([{ q: "Too many requests.", a: "Zen Quotes", date: "2026-11-06" }], "2026-11-06")).toBeNull();
+  });
+
+  // Just after local midnight ZenQuotes still serves the previous day's quote.
+  it.each([["2026-11-05"], ["2026-11-07"], [undefined]])("rejects a quote dated %s for 2026-11-06", (date) => {
+    expect(parseQuote([{ ...zen[0], date }], "2026-11-06")).toBeNull();
   });
 
   it("reads the featured article, cut at a sentence or a word", () => {
