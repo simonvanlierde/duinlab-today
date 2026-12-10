@@ -383,6 +383,10 @@ h1 {
 .almanac-selected .planet-name {
   display: none;
 }
+/* without the name, the observing line starts the sentence */
+.almanac-selected .planet-window::first-letter {
+  text-transform: uppercase;
+}
 .planet-observing {
   font-size: 0.9375rem;
 }
