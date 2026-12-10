@@ -32,6 +32,8 @@ const storage = {
 };
 const namespace = { getByName: vi.fn() };
 const waitUntil = vi.fn();
+/** The coordinator's own waitUntil, for its background refill. */
+const refill = vi.fn();
 vi.mock("cloudflare:workers", () => ({
   env: { DAYS: kv, DAY_COORDINATOR: namespace, NASA_API_KEY: "" },
   waitUntil: (promise: Promise<unknown>) => waitUntil(promise),
@@ -78,6 +80,7 @@ const coordinator = () => {
   return new DayCoordinator(
     {
       storage,
+      waitUntil: (promise: Promise<unknown>) => refill(promise),
       blockConcurrencyWhile<T>(fn: () => Promise<T>) {
         const result = pending.then(fn);
         pending = result.then(
@@ -228,10 +231,29 @@ describe("canonical day publication", () => {
     buildOffline();
     const result = await getToday(NOW);
     expect(result.quiz).toEqual(day("published").quiz);
-    expect(waitUntil).toHaveBeenCalledTimes(1);
-    await waitUntil.mock.calls[0]?.[0];
+    // one call to the coordinator, which refills on its own
+    expect(namespace.getByName).toHaveBeenCalledTimes(1);
+    expect(refill).toHaveBeenCalledTimes(1);
+    await refill.mock.calls[0]?.[0];
     expect(buildDay).toHaveBeenCalledTimes(1);
     expect(durable.get("day")).toMatchObject({ generatedAt: NOW.toISOString(), quiz: result.quiz });
+  });
+
+  it.each([
+    ["an incomplete day built 9 minutes ago", {}, "2026-11-10T07:51:00Z"],
+    [
+      "a complete day built 2 hours ago",
+      {
+        ...{ onThisDay: {}, featured: {}, word: {}, quote: {}, tides: {}, events: {}, didYouKnow: [{}] },
+        pictures: PICTURE_ORDER.map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` })),
+      },
+      "2026-11-10T06:00:00Z",
+    ],
+  ])("serves %s without a refill", async (_, sections, generatedAt) => {
+    durable.set("day", { ...day("published"), ...sections, generatedAt } as unknown as Day);
+    expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
+    expect(refill).not.toHaveBeenCalled();
+    expect(buildDay).not.toHaveBeenCalled();
   });
 
   it("reads yesterday through its own canonical owner and expires after two Amsterdam days", async () => {
@@ -317,7 +339,7 @@ describe("canonical day publication", () => {
 describe("front page fallback", () => {
   it("answers 503 with a retry hint when the day can't be read", async () => {
     namespace.getByName.mockImplementation(() => ({
-      read: async () => {
+      day: async () => {
         throw new Error("KV timeout");
       },
     }));

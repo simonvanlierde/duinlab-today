@@ -51,7 +51,7 @@ One Worker serves everything ([`src/worker.ts`](src/worker.ts)).
   Both retain two days in the configured time zone. Later runs retry incomplete days and keep
   existing content, so the quiz and pictures stay the same. Each artwork source picks by date.
   A request with no stored day builds it through the same coordinator
-  ([`src/lib/today.ts`](src/lib/today.ts)). An incomplete day is served while missing sources retry in the background.
+  ([`src/lib/day-coordinator.ts`](src/lib/day-coordinator.ts)). An incomplete day is served while missing sources retry in the background.
 - **Weather, sea and recipes** change during the day, so each request reads them through the
   Workers cache: 15 minutes for the weather, an hour for the sea, 3 hours for the recipes. An entry
   past that is still served while the request refreshes it in the background (`waitUntil`): for 2

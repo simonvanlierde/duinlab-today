@@ -5,6 +5,8 @@ import { localDay, localMidnight, shift } from "./day";
 import { httpsUrl, logWarn } from "./util";
 
 const keyFor = (date: string) => `day/v3/${configKey}/${date}`;
+/** A request rebuilds an incomplete day at most this often; the hourly refresh does the rest. */
+const RETRY_MS = 10 * 60 * 1000;
 
 /** Whether every string under a `url` or `*Url` key is an https URL, so a planted mirror day can't add a `javascript:` link. */
 const linksSafe = (value: unknown): boolean =>
@@ -37,6 +39,23 @@ export class DayCoordinator extends DurableObject<typeof env> {
       if (day) await this.save(day, false);
       return day;
     });
+  }
+
+  /**
+   * The day at `instant`, fitted to the configuration: the stored one, or built now when there is
+   * none. A stored day that still lacks a section is served as it is and refilled in the
+   * background, at most once per RETRY_MS.
+   */
+  async day(instant: string): Promise<Day> {
+    const now = new Date(instant);
+    const stored = await this.read(localDay(now));
+    if (!stored) return this.refresh(instant);
+    if (incomplete(stored, !!this.env.NASA_API_KEY) && now.getTime() - Date.parse(stored.generatedAt) >= RETRY_MS) {
+      this.ctx.waitUntil(
+        this.refresh(instant).catch((error) => logWarn("day refresh failed", { date: localDay(now), error })),
+      );
+    }
+    return configured(stored);
   }
 
   refresh(instant: string): Promise<Day> {

@@ -1,5 +1,5 @@
 import { env, waitUntil } from "cloudflare:workers";
-import { configured, type Day, incomplete } from "./build";
+import { configured, type Day } from "./build";
 import { cached } from "./cache";
 import { configKey, site } from "./config";
 import { localDay, shift } from "./day";
@@ -19,35 +19,17 @@ const SEA_LIFE = { ttl: 60 * 60, stale: 6 * 60 * 60 };
 const RECIPES_LIFE = { ttl: 3 * 60 * 60, stale: 6 * 60 * 60 };
 /** A failed fetch is retried after a minute, not on every request, and never served stale. */
 const FAILED = { ttl: 60, stale: 0 };
-/** A request rebuilds an incomplete day at most this often; the hourly refresh does the rest. */
-const RETRY_MS = 10 * 60 * 1000;
-const hasApodKey = () => !!env.NASA_API_KEY;
-const coordinatorName = (date: string) => `${configKey}/${date}`;
-
 /** Each configuration has one durable coordinator per local day. */
-export function refreshDay(now: Date): Promise<Day> {
-  return env.DAY_COORDINATOR.getByName(coordinatorName(localDay(now))).refresh(now.toISOString());
-}
+const coordinator = (date: string) => env.DAY_COORDINATOR.getByName(`${configKey}/${date}`);
 
-async function readDay(date: string): Promise<Day | null> {
-  const day = await env.DAY_COORDINATOR.getByName(coordinatorName(date)).read(date);
-  return day && configured(day);
-}
+/** Fills in what today's stored day lacks, or builds it; the hourly cron calls this. */
+export const refreshDay = (now: Date): Promise<Day> => coordinator(localDay(now)).refresh(now.toISOString());
 
 /** Yesterday's stored day, or null after its two-day retention. */
-export const getYesterday = (now: Date = new Date()) => readDay(shift(localDay(now), -1));
-
-async function getDay(now: Date): Promise<Day> {
-  const stored = await readDay(localDay(now));
-  const fresh =
-    stored && (!incomplete(stored, hasApodKey()) || now.getTime() - Date.parse(stored.generatedAt) < RETRY_MS);
-  if (stored) {
-    if (!fresh) {
-      waitUntil(refreshDay(now).catch((error) => logWarn("day refresh failed", { date: localDay(now), error })));
-    }
-    return stored;
-  }
-  return refreshDay(now);
+export async function getYesterday(now: Date = new Date()): Promise<Day | null> {
+  const date = shift(localDay(now), -1);
+  const day = await coordinator(date).read(date);
+  return day && configured(day);
 }
 
 /** The agenda job's events; it refreshes weekly, so KV's edge copy may be an hour old. */
@@ -105,7 +87,7 @@ export function readWeather(now: Date) {
 export async function getToday(now: Date = new Date()): Promise<Today> {
   const cache = (caches as unknown as { default: Cache }).default;
   const [day, agenda, knmiRain, weather, sea, recipes] = await Promise.all([
-    getDay(now),
+    coordinator(localDay(now)).day(now.toISOString()),
     site.content.events ? readAgenda() : Promise.resolve(null),
     site.content.radar === "knmi" ? readKnmiRain() : Promise.resolve(null),
     readWeather(now),
