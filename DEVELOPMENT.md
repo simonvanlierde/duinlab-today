@@ -28,6 +28,8 @@ and production dependency audit. `just fmt` fixes and formats. `just hooks` runs
 whole repo. Checks and builds generate Cloudflare runtime and binding types from `wrangler.jsonc`.
 `just` lists every recipe.
 
+[Architecture](docs/architecture.md) maps the modules, the request and cron paths, and every cache and store.
+
 ## Browser tests
 
 Install Chromium once with `pnpm exec playwright install chromium`. Then:
@@ -39,7 +41,7 @@ Install Chromium once with `pnpm exec playwright install chromium`. Then:
 
 The Worker reads every source from a local fixture server
 ([`e2e/fixture-server.mjs`](e2e/fixture-server.mjs)), so the tests run offline with repeatable content.
-The e2e build sets `FIXTURE_ORIGIN` to that server; a build without it leaves the redirect out.
+[Architecture](docs/architecture.md#fixtures) says how the build points the Worker at it.
 
 ## Maintainer tasks
 

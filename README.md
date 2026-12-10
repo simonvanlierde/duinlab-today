@@ -76,6 +76,7 @@ just check
 ```
 
 [DEVELOPMENT.md](DEVELOPMENT.md) says which versions to install and how to run and test the code.
+[Architecture](docs/architecture.md) maps the modules, the request and cron paths, and where data is kept.
 [CONTRIBUTING](.github/CONTRIBUTING.md) says how to propose a change.
 
 ## Data
