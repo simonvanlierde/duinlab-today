@@ -4,10 +4,10 @@
 // preview built on any day shows a full paper.
 
 /** The recorded files this module answers from, by name in test/unit/fixtures/. */
-export type FixtureText = (name: string) => string;
+type FixtureText = (name: string) => string;
 
 /** [content type, body] */
-export type Answer = [string, string | Uint8Array<ArrayBuffer>];
+type Answer = [string, string | Uint8Array<ArrayBuffer>];
 
 const RECIPE_HOSTS: Record<string, string> = {
   "www.theguardian.com": "The Guardian",

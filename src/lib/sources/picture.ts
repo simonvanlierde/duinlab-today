@@ -10,14 +10,6 @@ import { fetchRijks } from "./pictures/rijks";
 import { fetchSmk } from "./pictures/smk";
 import { fetchWellcome } from "./pictures/wellcome";
 
-export { parseAic } from "./pictures/aic";
-export { parseApod, parseApodFeed } from "./pictures/apod";
-export { parseCleveland } from "./pictures/cleveland";
-export { parseMet } from "./pictures/met";
-export { parseRijks } from "./pictures/rijks";
-export { parseSmk } from "./pictures/smk";
-export { parseWellcome } from "./pictures/wellcome";
-
 /**
  * Each source's picture for a date, or null. Wikipedia's picture comes with its feed
  * (./wikipedia.ts), so it has none here. A new source also needs an entry in ../picture-sources.ts.

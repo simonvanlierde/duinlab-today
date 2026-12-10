@@ -54,7 +54,7 @@ function checkGame(game, path) {
 }
 
 /** Games any configuration can list by id; read from the working directory, like site.toml. */
-export const GAMES_FILE = "src/data/games.toml";
+const GAMES_FILE = "src/data/games.toml";
 let games;
 function knownGames() {
   if (!games) {

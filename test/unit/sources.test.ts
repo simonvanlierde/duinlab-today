@@ -2,22 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { allFailed, buildDay, configured, type Day, incomplete } from "../../src/lib/build";
 import { cached, freshness } from "../../src/lib/cache";
 import { rainLine } from "../../src/lib/format";
-import {
-  fetchPictures,
-  imageSize,
-  mergePictures,
-  parseAic,
-  parseApod,
-  parseApodFeed,
-  parseCleveland,
-  parseMet,
-  parseRijks,
-  parseSmk,
-  parseWellcome,
-} from "../../src/lib/sources/picture";
-import { fetchApod } from "../../src/lib/sources/pictures/apod";
+import { fetchPictures, imageSize, mergePictures } from "../../src/lib/sources/picture";
+import { parseAic } from "../../src/lib/sources/pictures/aic";
+import { fetchApod, parseApod, parseApodFeed } from "../../src/lib/sources/pictures/apod";
+import { parseCleveland } from "../../src/lib/sources/pictures/cleveland";
 import { firstPicture } from "../../src/lib/sources/pictures/kit";
-import { wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
+import { parseMet } from "../../src/lib/sources/pictures/met";
+import { parseRijks } from "../../src/lib/sources/pictures/rijks";
+import { parseSmk } from "../../src/lib/sources/pictures/smk";
+import { parseWellcome, wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
 import { parseQuote } from "../../src/lib/sources/quote";
 import { parseRecipes } from "../../src/lib/sources/recipes";
 import { parseSea } from "../../src/lib/sources/sea";
