@@ -960,7 +960,7 @@ test("security headers and a CSP that the page keeps to", async ({ page, request
   // static files skip the Worker: public/_headers
   const icon = await request.get("/favicon.svg");
   expect(icon.headers()["x-content-type-options"]).toBe("nosniff");
-  const font = await request.get("/fonts/literata.woff2");
+  const font = await request.get("/fonts/literata-v2.woff2");
   expect(font.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
 });
 

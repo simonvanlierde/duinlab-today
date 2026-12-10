@@ -9,7 +9,8 @@ colors:
   sky-text: '#fff'
 typography:
   body:
-    fontFamily: 'Literata, Georgia, serif'
+    # Literata Georgia and Literata Noto are metric-matched fallbacks, defined in src/styles/global.css
+    fontFamily: 'Literata, Literata Georgia, Literata Noto, Georgia, serif'
     fontSize: '1rem'
     lineHeight: 1.55
   label:
