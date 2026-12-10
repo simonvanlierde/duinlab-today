@@ -36,6 +36,7 @@ Before you upgrade:
 - The masthead leaves room above the date.
 - The viewer grows out of the picture you open and shows the preview at once while the original loads.
 - Only the location (latitude, longitude and time zone) decides where a day is stored. Turning a section or picture source on or off keeps the day's quiz: a section you turn on fills in within the hour. The Hague keeps its existing store, so its day carries over.
+- NASA's picture loads at 960 px instead of its 2-3 MB original, with 640 and 1600 px copies for other screens; the viewer still opens the original. IIIF and Wikimedia pictures offer a smaller copy too, and pictures after the first load at low priority.
 - The default Hague configuration names its daily store like every other configuration. The day in progress carries over through the KV mirror on upgrade, so don't deploy across midnight in the configured time zone.
 - Yesterday's page is laid out like today's: the same section labels and spacing, and from 1100 px the pictures, reading and quiz answers sit in three columns.
 - A wrong quiz answer is struck through, but its "not this" label no longer is.

@@ -1,5 +1,6 @@
 ---
 import { site } from "../lib/config";
+import { imageSources } from "../lib/image-sources";
 import type { Picture } from "../lib/types";
 import Cue from "./Cue.astro";
 
@@ -23,17 +24,20 @@ const { pictures } = Astro.props;
 				pictures.map((p, i) => {
 					const descriptionUrl = site.pictureDescriptions?.[p.pageUrl] ?? p.descriptionUrl;
 					const { licenseUrl } = p;
+					const { src, srcset, sizes } = imageSources(p.imageUrl, p.width, p.height);
 					return (
 						<div class="slide" {...(pictures.length > 1 ? { role: "group", "aria-roledescription": "slide", "aria-label": `${i + 1} of ${pictures.length}` } : {})}>
 						<figure>
 							<a class="picture-open" href={p.fullImageUrl ?? p.imageUrl} aria-label={`Look closer: ${p.title}`}>
 								<img
-									src={p.imageUrl}
+									src={src}
+									srcset={srcset}
+									sizes={sizes}
 									alt={p.alt}
 									width={p.width ?? undefined}
 									height={p.height ?? undefined}
 									loading={i === 0 ? "eager" : "lazy"}
-									fetchpriority={i === 0 ? "high" : undefined}
+									fetchpriority={i === 0 ? "high" : "low"}
 									decoding="async"
 								/>
 								<span class="picture-hint" aria-hidden="true">Look closer</span>
@@ -74,7 +78,7 @@ const { pictures } = Astro.props;
 			{
 				// draggable: a mouse drag pans the zoomed picture, and the browser's own image drag would cancel it
 				pictures[0] && (
-					<img src={pictures[0].imageUrl} alt={pictures[0].alt} loading="lazy" decoding="async" draggable="false" />
+					<img src={imageSources(pictures[0].imageUrl, pictures[0].width, pictures[0].height).src} alt={pictures[0].alt} loading="lazy" decoding="async" draggable="false" />
 				)
 			}
 			<p class="viewer-error" hidden>This image couldn’t load. Try its source below.</p>
@@ -269,7 +273,9 @@ const { pictures } = Astro.props;
 			zoom.disabled = false;
 			image.alt = source.alt;
 			// the preview is already on screen, so it shows at once; the original replaces it once loaded
-			previewUrl = source.currentSrc || source.src;
+			// without a separate original the link is the stored src: show that, not the strip's smaller
+			// srcset copy, so the viewer makes one request and isn't blurry
+			previewUrl = link?.href === source.src ? source.src : source.currentSrc || source.src;
 			image.src = previewUrl;
 			const original = link?.href ?? previewUrl;
 			if (original !== previewUrl) {

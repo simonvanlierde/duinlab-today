@@ -37,7 +37,12 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   await expect(img).toHaveAttribute("src", "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg");
   await expect(img).toHaveAttribute("alt", "Wheat Field with Cypresses, by Vincent van Gogh");
   await expect(img).toHaveAttribute("loading", "eager");
-  await expect(slides.nth(1).locator("img")).toHaveAttribute("loading", "lazy");
+  await expect(img).toHaveAttribute("fetchpriority", "high");
+  const second = slides.nth(1).locator("img");
+  await expect(second).toHaveAttribute("loading", "lazy");
+  await expect(second).toHaveAttribute("fetchpriority", "low");
+  // the Wikimedia thumbnail offers its smaller standard width too
+  await expect(second).toHaveAttribute("srcset", /\/500px-[^ ]+ 500w, [^ ]+\/960px-[^ ]+ 960w$/);
   await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(64);
   await expect(slides.first().locator("figcaption")).toContainText("Wheat Field with Cypresses, Vincent van Gogh");
   await expect(slides.nth(1).locator("figcaption a").first()).toHaveAttribute(
