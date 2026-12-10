@@ -980,7 +980,7 @@ describe("hardening", () => {
 
   // Every parser that reads a link out of XML or HTML markup, where `&` is written `&amp;`.
   const query = "https://example.org/recipes/soup?a=1&b=2";
-  const marked = query.replace("&", "&amp;");
+  const marked = query.replaceAll("&", "&amp;");
   it.each([
     ["a recipe link", () => parseRecipes(`<item><title>Soup</title><link>${marked}</link></item>`, "X")[0]?.url],
     [
