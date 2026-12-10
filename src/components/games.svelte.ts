@@ -92,7 +92,7 @@ export function isPlayed(id: string, day = store.day): boolean {
 }
 
 export async function mark(id: string) {
-  // a tab left open past midnight marks the game for the new day
+  // the clock's day, not the page's: the game sites start a new puzzle at local midnight
   store.day = localDay();
   if (isPlayed(id)) return;
   store.played[id] = [...(store.played[id] ?? []), store.day];
