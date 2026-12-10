@@ -29,6 +29,8 @@ export default defineConfig({
       __SITE_CONFIG__: JSON.stringify(site),
       __SITE_CONFIG_KEY__: JSON.stringify(preview ? `${configKey}-${preview}` : configKey),
       __PREVIEW__: JSON.stringify(preview !== ""),
+      // e2e builds only (playwright.config.ts): sources fetch from the fixture server at this origin
+      __FIXTURE_ORIGIN__: JSON.stringify(process.env.FIXTURE_ORIGIN ?? ""),
     },
   },
   // Astro hashes its own scripts; Base.astro adds the hash of the inline sky script. Style

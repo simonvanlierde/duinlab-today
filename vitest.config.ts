@@ -8,6 +8,7 @@ export default defineConfig({
     __SITE_CONFIG__: JSON.stringify(site),
     __SITE_CONFIG_KEY__: JSON.stringify(configKey),
     __PREVIEW__: "false",
+    __FIXTURE_ORIGIN__: '""',
   },
   test: { include: ["test/unit/**/*.test.ts"] },
 });

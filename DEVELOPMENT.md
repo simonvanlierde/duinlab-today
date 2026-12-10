@@ -38,8 +38,8 @@ Install Chromium once with `pnpm exec playwright install chromium`. Then:
 - `just city-profiles` runs the city checks once for each `examples/*.toml`, as CI does.
 
 The Worker reads every source from a local fixture server
-([`e2e/fixture-server.mjs`](e2e/fixture-server.mjs)) through the `FIXTURE_ORIGIN` variable, so the tests
-run offline with repeatable content.
+([`e2e/fixture-server.mjs`](e2e/fixture-server.mjs)), so the tests run offline with repeatable content.
+The e2e build sets `FIXTURE_ORIGIN` to that server; a build without it leaves the redirect out.
 
 ## Maintainer tasks
 

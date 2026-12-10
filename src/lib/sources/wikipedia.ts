@@ -151,7 +151,7 @@ export async function fetchWikipedia(
   // parsing inside `safe`: a malformed feed drops the sections, never the page
   const got = await safe("wikipedia", async () => {
     const f = await feed(date);
-    const early = now.getTime() < Date.parse(`${date}T00:30:00Z`) && !(await fromFixtures());
+    const early = now.getTime() < Date.parse(`${date}T00:30:00Z`) && !fromFixtures();
     return {
       didYouKnow: early ? [] : parseFacts(f),
       onThisDay: parseOnThisDay(f),
