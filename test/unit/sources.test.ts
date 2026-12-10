@@ -1040,7 +1040,7 @@ describe("hardening", () => {
     vi.stubGlobal("fetch", async (url: string) =>
       url.includes("wiktionary")
         ? new Response(wiktionary)
-        : url.includes("api.wikimedia.org")
+        : new URL(url).hostname === "api.wikimedia.org"
           ? new Response(JSON.stringify(wikipedia))
           : new Response("", { status: 503 }),
     );
