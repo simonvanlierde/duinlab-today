@@ -6,7 +6,7 @@ I'm Simon van Lierde. I build duinlab-today and I'm responsible for this page.
 ## Using duinlab-today
 
 - The page fits a 390 px phone screen without sideways scrolling.
-- The theme is dark or light, following the sky over The Hague.
+- The theme is dark or light, following the sky over the configured city.
 - Without JavaScript you can still read everything, including the almanac, games list, quiz and picture links.
 - A keyboard works on the games, quiz, almanac and picture viewer. Focus is visible and touch targets are at least 44 px.
 - If your system asks for reduced motion, the sky and transition animations stop.
