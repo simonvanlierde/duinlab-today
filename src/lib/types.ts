@@ -186,11 +186,11 @@ export interface Events {
 export interface Today {
   /** The day in the configured timezone, YYYY-MM-DD. */
   date: string;
-  /** ISO instant the day's data was built. */
+  /** ISO instant of the day's last build or rebuild; a day is rebuilt while a section is missing. */
   generatedAt: string;
   sun: Sun;
   moon: Moon;
-  /** Up to five, in the order of PICTURE_ORDER; [] when every source failed. */
+  /** One per configured source, in the order of PICTURE_ORDER; [] when every source failed. */
   pictures: Picture[];
   didYouKnow: Fact[];
   onThisDay: OnThisDay | null;

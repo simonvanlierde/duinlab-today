@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Day } from "../../src/lib/build";
 import { configKey } from "../../src/lib/config";
+import { PICTURE_ORDER } from "../../src/lib/sources/picture";
 
 const store = new Map<string, string>();
 const durable = new Map<string, Day>();
@@ -135,6 +136,25 @@ describe("canonical day publication", () => {
     expect(durable.get("day")?.quiz).toEqual(result.quiz);
   });
 
+  it("does not write a day read back from KV to KV again", async () => {
+    store.set(KEY, JSON.stringify(day("published")));
+    expect((await owner.read("2026-11-10"))?.quiz).toEqual(day("published").quiz);
+    expect(durable.get("day")?.quiz).toEqual(day("published").quiz);
+    expect(kv.put).not.toHaveBeenCalled();
+  });
+
+  it("fits a complete stored day to the configuration when a refresh finds it", async () => {
+    const pictures = [...PICTURE_ORDER].reverse().map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` }));
+    durable.set("day", {
+      ...day("published"),
+      ...{ onThisDay: {}, featured: {}, word: {}, quote: {}, tides: {}, events: {}, didYouKnow: [{}] },
+      pictures,
+    } as unknown as Day);
+    const result = await refreshDay(NOW);
+    expect(buildDay).not.toHaveBeenCalled();
+    expect(result.pictures.map((p) => p.kind)).toEqual(PICTURE_ORDER);
+  });
+
   it("builds once across separate callers and keeps the result after a restart", async () => {
     let release!: (day: Day) => void;
     buildDay.mockReturnValue(
@@ -179,6 +199,17 @@ describe("canonical day publication", () => {
     const result = await refreshDay(NOW);
     expect((await owner.read("2026-11-10"))?.quiz).toEqual(result.quiz);
     vi.restoreAllMocks();
+  });
+
+  it("keeps an all-failed day out of the KV mirror, so a read after its alarm rebuilds", async () => {
+    const failed = { ...day("none"), quiz: null } as Day;
+    buildDay.mockResolvedValue(failed);
+    await getToday(NOW);
+    expect(storage.setAlarm).toHaveBeenCalledWith(expect.any(Number));
+    expect(kv.put).not.toHaveBeenCalled();
+    await owner.alarm();
+    buildDay.mockResolvedValue(day("rebuilt"));
+    expect((await getToday(NOW)).quiz).toEqual(day("rebuilt").quiz);
   });
 
   it("serves an incomplete stored day while retrying in the background", async () => {

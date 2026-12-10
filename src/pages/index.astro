@@ -211,7 +211,7 @@ const what = site.site.description;
 			{
 				hasQuiz && (
 					<section class="sec quiz" aria-labelledby="h-quiz">
-						<Quiz client:load quiz={quiz} />
+						<Quiz client:load quiz={quiz} day={today.date} />
 						<noscript>
 							<h2 class="cue">Quiz</h2>
 							<ol class="quiz-static">

@@ -34,7 +34,8 @@ it("answers the museum images with the fixture PNG", async () => {
 // A source added without a fixture would leave its section empty in every preview.
 it("builds a complete day from fixtures alone", async () => {
   const missing = previewFetch();
-  const now = new Date();
+  // noon UTC: just after local midnight the did-you-know hooks are held back on purpose
+  const now = new Date(`${localDay(new Date())}T12:00:00Z`);
   const day = await buildDay(localDay(now), now, "fixture");
   expect(incomplete(day, true)).toBe(false);
   expect(await fetchWeather(now)).not.toBeNull();

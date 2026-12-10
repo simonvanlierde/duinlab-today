@@ -466,6 +466,22 @@ test("the quiz asks one question at a time and keeps the score", async ({ page }
   await expect(review.first()).toContainText(choices[0] ?? "");
 });
 
+test("a quiz finished after midnight counts for the page's day", async ({ page }) => {
+  // a tab left open past midnight: the browser is on the next day, the page still shows today's quiz
+  const today: { date: string; quiz: Quiz } = await (await page.request.get("/today.json")).json();
+  await page.clock.setFixedTime(new Date(`${shift(today.date, 1)}T12:00:00Z`));
+  await page.goto("/");
+  const quiz = page.locator(".quiz-live");
+  await page.locator("astro-island:not([ssr]) .quiz-live").waitFor();
+  for (const question of today.quiz.questions) {
+    await quiz.locator(".answer").nth(question.correct).click();
+    await quiz.locator(".next").click();
+  }
+  await expect(quiz.locator(".score")).toBeVisible();
+  const saved = JSON.parse((await page.evaluate(() => localStorage.getItem("today.quiz.v1"))) ?? "null");
+  expect(saved).toMatchObject({ day: today.date, done: [today.date] });
+});
+
 for (const kind of ["quiz", "games"] as const) {
   test(`${kind} saves serialize overlapping tab updates`, async ({ page, context }) => {
     await page.goto("/");

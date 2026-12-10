@@ -43,6 +43,18 @@ Before you upgrade:
 - The viewer's "Open original" link. Without JavaScript, a picture still links to its image.
 - A deployment older than 0.1.0 no longer keeps its published day on upgrade. Upgrade through 0.2.0 to keep it.
 
+### Fixed
+
+- Did you know no longer shows the previous day's hooks after midnight: Wikipedia's feed only changes them a few minutes after 00:00 UTC, so the hooks appear from 00:30 UTC.
+- The quote is the day's own: a quote ZenQuotes dates to another day is skipped, so the quote can be missing until ZenQuotes moves to the new date.
+- The Wikipedia picture's credit names the photographer instead of repeating a long note to reusers from its Commons page.
+- Recipe and Did you know links with a query string keep their `&` instead of a literal `&amp;`.
+- A day on which every source failed is no longer copied to the KV mirror, so after its one-minute retry the page rebuilds it instead of showing the empty day for up to ten minutes.
+- A quiz finished in a tab left open past midnight counts for the day it belongs to, not the next one.
+- A game opened in a tab left open past midnight counts for the new day, and unreadable saved game progress is replaced on the next save instead of switching progress off for good.
+- A day stored before a configuration change shows its pictures in the new `content.pictures` order and leaves out tides and events once they are turned off.
+- The `/today.json` docs describe `generatedAt` as the time of the last build or rebuild, which it always was, and `pictures` as one per configured source.
+
 ### Security
 
 - The build tools' transitive `ws` dependency is pinned to 8.23.0 for GHSA-37g9-w4hg-h9qr.

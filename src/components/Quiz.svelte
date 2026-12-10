@@ -3,7 +3,8 @@ import { onMount, tick } from "svelte";
 import type { Quiz } from "../lib/types";
 import { KEY, loadQuiz, quizStreak, saveQuiz } from "./quiz";
 
-let { quiz }: { quiz: Quiz } = $props();
+/** `day` is the page's date, which the answers are saved under. */
+let { quiz, day }: { quiz: Quiz; day: string } = $props();
 
 const LINES = [
   "Still dark, then.",
@@ -25,11 +26,11 @@ let nextBtn = $state<HTMLButtonElement>();
 let top = $state<HTMLElement>();
 
 onMount(() => {
-  ({ picks, done } = loadQuiz(quiz));
+  ({ picks, done } = loadQuiz(quiz, day));
   const open = picks.indexOf(null);
   at = open === -1 ? total : open;
   function sync() {
-    const saved = loadQuiz(quiz);
+    const saved = loadQuiz(quiz, day);
     const merged = saved.picks.map((pick, i) => pick ?? picks[i] ?? null);
     const finished = [...new Set([...done, ...saved.done])];
     if (merged.every((pick, i) => pick === picks[i]) && finished.length === done.length) return;
@@ -55,7 +56,7 @@ async function pick(i: number) {
   if (picks[at] !== null && picks[at] !== undefined) return;
   saving = true;
   picks[at] = i;
-  ({ picks, done } = await saveQuiz(quiz, picks, done));
+  ({ picks, done } = await saveQuiz(quiz, picks, done, day));
   saving = false;
   await tick();
   if (root?.contains(document.activeElement)) nextBtn?.focus();
@@ -69,7 +70,7 @@ async function next() {
   top?.focus();
 }
 
-const streak = $derived(quizStreak(done));
+const streak = $derived(quizStreak(done, day));
 const answered = $derived(picks.filter((p) => p !== null).length);
 
 // the page's end line needs to know the quiz is finished

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allFailed, buildDay, incomplete, mergeDay } from "../../src/lib/build";
+import { allFailed, buildDay, configured, type Day, incomplete, mergeDay } from "../../src/lib/build";
 import { cached, freshness } from "../../src/lib/cache";
 import { rainLine } from "../../src/lib/format";
 import {
@@ -41,6 +41,7 @@ import {
   shortExtract,
 } from "../../src/lib/sources/wikipedia";
 import { parseWord } from "../../src/lib/sources/wiktionary";
+import type { Picture } from "../../src/lib/types";
 import { getText, safe } from "../../src/lib/util";
 import aic from "./fixtures/aic-search.json";
 import apod from "./fixtures/apod.json";
@@ -333,6 +334,29 @@ describe("parsers", () => {
     ).toBeNull();
   });
 
+  // The three shapes the feed's image.artist took on 2026-12-09, 12-10 and 12-11.
+  const plea = {
+    html:
+      '<table><tbody><tr><td><a href="https://upload.wikimedia.org/wikipedia/commons/0/00/Example_dunes.jpg">This photo</a> ' +
+      'was taken by <i><b><span class="licensetpl_attr"><a href="//commons.wikimedia.org/wiki/User:Example_photographer">' +
+      "Anna B. Dune</a></span></b></i>. You may reuse it if you credit me as the author. Please tell me where it appears: " +
+      '<a href="mailto:someone@example.org">someone@example.org</a>. Ask me first about commercial use.</td></tr></tbody></table>',
+    text: "This photo was taken by Anna B. Dune. You may reuse it if you credit me as the author. Please tell me where it appears: someone@example.org. Ask me first about commercial use.",
+  };
+  it.each([
+    [
+      "plain text",
+      { html: '<a href="//commons.wikimedia.org/wiki/User:Jan_Duin">Jan Duin</a>', text: "Jan Duin" },
+      "Jan Duin",
+    ],
+    ["an attribution span inside a note to reusers", plea, "Anna B. Dune"],
+    ["a user name", { html: "<a>DuneWalker</a>", text: "DuneWalker", name: "DuneWalker" }, "DuneWalker"],
+    ["only a note to reusers", { text: plea.text }, null],
+    ["a two-line credit", { text: "Jane Doe\nphoto studio" }, null],
+  ])("credits the Commons artist from %s", (_, artist, by) => {
+    expect(parseImage({ image: { ...wikipedia.image, artist } })?.by).toBe(by);
+  });
+
   it("decodes and shuffles the quiz the same way every time", () => {
     const a = parseQuiz(opentdb, "2026-11-06");
     const b = parseQuiz(opentdb, "2026-11-06");
@@ -352,8 +376,18 @@ describe("parsers", () => {
   });
 
   it("reads the quote and ignores the rate-limit notice", () => {
-    expect(parseQuote(zen)?.author).toBe("Robert Kiyosaki");
-    expect(parseQuote([{ q: "Too many requests.", a: "Zen Quotes" }])).toBeNull();
+    expect(parseQuote(zen, "2026-11-06")?.author).toBe("Robert Kiyosaki");
+    expect(parseQuote([{ q: "Too many requests.", a: "Zen Quotes", date: "2026-11-06" }], "2026-11-06")).toBeNull();
+  });
+
+  // Just after local midnight ZenQuotes still serves the previous day's quote.
+  it.each([
+    ["2026-11-05", false],
+    ["2026-11-07", false],
+    ["2026-11-06", true],
+    [undefined, true],
+  ])("for 2026-11-06 a quote dated %s is kept: %s", (date, kept) => {
+    expect(parseQuote([{ ...zen[0], date }], "2026-11-06") !== null).toBe(kept);
   });
 
   it("reads the featured article, cut at a sentence or a word", () => {
@@ -670,6 +704,12 @@ describe("pictures", () => {
     expect(await fetchPictures("2026-11-06", "k", [], 50)).toEqual([]);
   });
 
+  it("shows a stored day's pictures in the configured order", () => {
+    const pic = (kind: string) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` }) as unknown as Picture;
+    const stored = { pictures: ["wikipedia", "rijks", "met", "apod"].map(pic), didYouKnow: [] } as unknown as Day;
+    expect(configured(stored).pictures.map((p) => p.kind)).toEqual(["apod", "met", "wikipedia"]);
+  });
+
   it("keeps a stored picture and orders the strip by source, dropping sources no longer configured", () => {
     const pic = (kind: string, title: string) =>
       ({ kind, title }) as unknown as Parameters<typeof mergePictures>[0][number];
@@ -917,12 +957,47 @@ describe("hardening", () => {
   });
   it("drops every Wikipedia section on a malformed feed instead of throwing", async () => {
     vi.stubGlobal("fetch", async () => new Response('{"dyk":5}'));
-    expect(await fetchWikipedia("2026-11-06")).toEqual({
+    expect(await fetchWikipedia("2026-11-06", new Date("2026-11-06T08:00:00Z"))).toEqual({
       didYouKnow: [],
       onThisDay: null,
       featured: null,
       image: null,
     });
+  });
+
+  // The feed answers 11-06 with whatever hooks run now; before 00:30 UTC those are still the 5th's.
+  it.each([
+    ["2026-11-05T23:05:00Z", 0],
+    ["2026-11-06T00:29:59Z", 0],
+    ["2026-11-06T00:30:00Z", 2],
+  ])("at %s keeps %i did-you-know hooks and the other sections", async (now, hooks) => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify(wikipedia)));
+    const got = await fetchWikipedia("2026-11-06", new Date(now));
+    expect(got.didYouKnow).toHaveLength(hooks);
+    expect(got.featured).not.toBeNull();
+    expect(got.image).not.toBeNull();
+  });
+
+  // Every parser that reads a link out of XML or HTML markup, where `&` is written `&amp;`.
+  const query = "https://example.org/recipes/soup?a=1&b=2";
+  const marked = query.replaceAll("&", "&amp;");
+  it.each([
+    ["a recipe link", () => parseRecipes(`<item><title>Soup</title><link>${marked}</link></item>`, "X")[0]?.url],
+    [
+      "a did-you-know link",
+      () => parseFacts({ dyk: [{ html: `<b><a href="${marked}">Soup</a></b>`, text: "... that soup?" }] })[0]?.url,
+    ],
+    [
+      "the APOD feed's page link",
+      () =>
+        parseApodFeed(
+          `<item><title>Soup</title><pubDate>Fri, 06 Nov 2026 05:00:00 GMT</pubDate><link>${marked}</link>` +
+            "<apod:hdurl>https://example.org/soup.jpg</apod:hdurl></item>",
+          "2026-11-06",
+        )?.pageUrl,
+    ],
+  ])("decodes entities in %s", (_, url) => {
+    expect(url()).toBe(query);
   });
 
   it("keeps only https links from upstream", () => {

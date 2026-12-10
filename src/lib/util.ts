@@ -19,6 +19,9 @@ async function upstream(url: string): Promise<string> {
 /** True in a pull request preview build: fixtures answer every upstream request. */
 declare const __PREVIEW__: boolean;
 
+/** Whether fixtures answer every source (e2e and previews): they are dated today at any hour. */
+export const fromFixtures = async () => __PREVIEW__ || !!(await fixtureOrigin);
+
 /** `fetch` for a source: the fixture server in e2e, the built-in fixtures in a preview. */
 export async function upstreamFetch(url: string, init: RequestInit): Promise<Response> {
   if (__PREVIEW__) return (await import("./preview-fixtures")).fixtureResponse(url);

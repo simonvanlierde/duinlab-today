@@ -1,5 +1,5 @@
 import type { Credit, Fact, Featured, OnThisDay, Picture } from "../types";
-import { getJson, httpsUrl, safe, stripTags } from "../util";
+import { decodeEntities, fromFixtures, getJson, httpsUrl, safe, stripTags } from "../util";
 
 const CREDIT: Credit = { name: "Wikipedia", url: "https://en.wikipedia.org/" };
 const GRIM =
@@ -17,7 +17,7 @@ interface Feed {
     title?: string;
     thumbnail?: { source?: string; width?: number; height?: number };
     file_page?: string;
-    artist?: { text?: string };
+    artist?: { name?: string; html?: string; text?: string };
     license?: { type?: string; url?: string };
     description?: { text?: string };
   };
@@ -36,8 +36,9 @@ export function parseFacts(feed: Feed, count = 2): Fact[] {
     const hook = /^\.{3,4}\s*that\b,?\s*/.exec(item.text);
     if (!hook) continue;
     // The bold link is the article the hook is about; fall back to any link.
-    const url =
+    const href =
       /<b[^>]*>\s*<a[^>]*href="(https:[^"]+)"/.exec(item.html)?.[1] ?? /href="(https:[^"]+)"/.exec(item.html)?.[1];
+    const url = href && decodeEntities(href);
     const text = item.text.slice(hook[0].length).trim();
     if (url && text) out.push({ text, url, credit: CREDIT });
     if (out.length === count) break;
@@ -81,6 +82,19 @@ export function parseFeatured(feed: Feed): Featured | null {
   return { title, extract: shortExtract(extract), url, credit: CREDIT };
 }
 
+/**
+ * Who made the picture of the day: the Commons user name, else the file's attribution span, else
+ * a short one-line credit. The artist field can hold a whole note to reusers (an email address, a
+ * plea to ask first): then null, as the caption already links the file page and the licence.
+ */
+function artistName(artist: NonNullable<Feed["image"]>["artist"]): string | null {
+  const attr = /<span[^>]*\blicensetpl_attr\b[^>]*>([\s\S]*?)<\/span>/.exec(artist?.html ?? "")?.[1];
+  const text = artist?.text?.trim() ?? "";
+  return (
+    artist?.name?.trim() || (attr && stripTags(attr)) || (text.length <= 80 && !/[@\n]/.test(text) ? text : "") || null
+  );
+}
+
 /** The picture of the day; its file page is the credit. */
 export function parseImage(feed: Feed): Picture | null {
   const i = feed.image;
@@ -99,7 +113,7 @@ export function parseImage(feed: Feed): Picture | null {
   return {
     kind: "wikipedia",
     title,
-    by: i?.artist?.text?.trim() || null,
+    by: artistName(i?.artist),
     date: null,
     imageUrl,
     width: i?.thumbnail?.width ?? null,
@@ -119,8 +133,16 @@ async function feed(date: string): Promise<Feed> {
   return getJson<Feed>(`https://api.wikimedia.org/feed/v1/wikipedia/en/featured/${date.replaceAll("-", "/")}`);
 }
 
-/** One request feeds all four sections; a failure drops all four. */
-export async function fetchWikipedia(date: string): Promise<{
+/**
+ * One request feeds all four sections; a failure drops all four. The feed answers a date it
+ * hasn't reached with the current hooks, which turn over a few minutes after 00:00 UTC: until
+ * 00:30 UTC on `date` the hooks are left out, so the day stays incomplete and a retry fills them.
+ * Fixtures are always today's, so e2e and previews show the hooks at any hour.
+ */
+export async function fetchWikipedia(
+  date: string,
+  now: Date,
+): Promise<{
   didYouKnow: Fact[];
   onThisDay: OnThisDay | null;
   featured: Featured | null;
@@ -129,8 +151,9 @@ export async function fetchWikipedia(date: string): Promise<{
   // parsing inside `safe`: a malformed feed drops the sections, never the page
   const got = await safe("wikipedia", async () => {
     const f = await feed(date);
+    const early = now.getTime() < Date.parse(`${date}T00:30:00Z`) && !(await fromFixtures());
     return {
-      didYouKnow: parseFacts(f),
+      didYouKnow: early ? [] : parseFacts(f),
       onThisDay: parseOnThisDay(f),
       featured: parseFeatured(f),
       image: parseImage(f),
