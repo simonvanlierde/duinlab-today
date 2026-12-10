@@ -25,7 +25,7 @@ vi.mock("../../src/lib/config", () => ({
 
 const { fetchWeather } = await import("../../src/lib/sources/weather");
 const { fetchPictures, mergePictures } = await import("../../src/lib/sources/picture");
-const { buildDay, incomplete, mergeDay } = await import("../../src/lib/build");
+const { buildDay, configured, incomplete, mergeDay } = await import("../../src/lib/build");
 const { cached } = await import("../../src/lib/cache");
 
 afterEach(() => vi.unstubAllGlobals());
@@ -100,6 +100,13 @@ describe("city source selection", () => {
     const day = await buildDay("2026-11-14", new Date("2026-11-14T12:00:00Z"), undefined, prev);
     expect(day).toMatchObject({ tides: null, events: null });
     expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("drops tides and events from a stored day once the configuration turns them off", () => {
+    const stored = { pictures: [], didYouKnow: [], tides: {}, events: {} } as unknown as Parameters<
+      typeof configured
+    >[0];
+    expect(configured(stored)).toMatchObject({ tides: null, events: null });
   });
 
   it("does not fetch or retain disabled picture providers", async () => {

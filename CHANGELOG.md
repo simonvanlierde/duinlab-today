@@ -52,6 +52,7 @@ Before you upgrade:
 - A day on which every source failed is no longer copied to the KV mirror, so after its one-minute retry the page rebuilds it instead of showing the empty day for up to ten minutes.
 - A quiz finished in a tab left open past midnight counts for the day it belongs to, not the next one.
 - A game opened in a tab left open past midnight counts for the new day, and unreadable saved game progress is replaced on the next save instead of switching progress off for good.
+- A day stored before a configuration change shows its pictures in the new `content.pictures` order and leaves out tides and events once they are turned off.
 
 ### Security
 

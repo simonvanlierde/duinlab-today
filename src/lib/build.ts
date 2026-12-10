@@ -69,14 +69,19 @@ export async function buildDay(
   });
 }
 
-/** Keep only the pictures and Wikipedia sections this configuration displays. */
+/**
+ * Keep only the pictures and sections this configuration displays, pictures in its order: a
+ * complete day stored under an earlier configuration is never rebuilt, so it is fitted here.
+ */
 export function configured(d: Day): Day {
   return {
     ...d,
-    pictures: d.pictures.filter((p) => PICTURE_ORDER.includes(p.kind)),
+    pictures: mergePictures(d.pictures),
     didYouKnow: site.content.didYouKnow ? d.didYouKnow : [],
     onThisDay: site.content.onThisDay ? d.onThisDay : null,
     featured: site.content.featured ? d.featured : null,
+    tides: site.content.tides ? d.tides : null,
+    events: site.content.events ? d.events : null,
   };
 }
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allFailed, buildDay, incomplete, mergeDay } from "../../src/lib/build";
+import { allFailed, buildDay, configured, type Day, incomplete, mergeDay } from "../../src/lib/build";
 import { cached, freshness } from "../../src/lib/cache";
 import { rainLine } from "../../src/lib/format";
 import {
@@ -41,6 +41,7 @@ import {
   shortExtract,
 } from "../../src/lib/sources/wikipedia";
 import { parseWord } from "../../src/lib/sources/wiktionary";
+import type { Picture } from "../../src/lib/types";
 import { getText, safe } from "../../src/lib/util";
 import aic from "./fixtures/aic-search.json";
 import apod from "./fixtures/apod.json";
@@ -692,6 +693,12 @@ describe("pictures", () => {
       return new Response("", { status: 500 });
     });
     expect(await fetchPictures("2026-11-06", "k", [], 50)).toEqual([]);
+  });
+
+  it("shows a stored day's pictures in the configured order", () => {
+    const pic = (kind: string) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` }) as unknown as Picture;
+    const stored = { pictures: ["wikipedia", "rijks", "met", "apod"].map(pic), didYouKnow: [] } as unknown as Day;
+    expect(configured(stored).pictures.map((p) => p.kind)).toEqual(["apod", "met", "wikipedia"]);
   });
 
   it("keeps a stored picture and orders the strip by source, dropping sources no longer configured", () => {
