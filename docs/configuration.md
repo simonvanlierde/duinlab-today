@@ -159,60 +159,86 @@ A game others would enjoy too belongs in the shared list: [adding a source](addi
 
 ## Deploy a fork
 
-Use your own Cloudflare account, Worker and storage. Before any deployment or secret command, edit `wrangler.jsonc`:
+Use your own Cloudflare account, Worker and storage. Do these steps in order: each one needs the one before it.
 
-1. Replace `name` with a unique Worker name, such as `utrecht-daily-page`.
-
-2. Remove the original `routes` entry. Keep `workers_dev: true` for the first deployment.
-
-3. Create a KV namespace in your account:
+1. Sign in to Cloudflare. `wrangler login` opens a browser; `wrangler whoami` shows the account it uses:
 
    ```sh
-   pnpm exec wrangler kv namespace create DAYS
+   pnpm exec wrangler login
+   pnpm exec wrangler whoami
    ```
 
-   Replace the `DAYS` namespace `id` in `wrangler.jsonc` with the returned ID.
+   If you have more than one account, set `CLOUDFLARE_ACCOUNT_ID` to the one you want.
 
-4. Keep the `DAY_COORDINATOR` binding and `v1` SQLite migration. The first deployment creates that Worker’s Durable Objects.
+2. Edit `wrangler.jsonc` before any deployment or secret command:
 
-Do not reuse the original Worker name, KV namespace or domain route.
+   - Replace `name` with a unique Worker name, such as `utrecht-daily-page`.
+   - Remove the `routes` entry. It points at the original site's domain.
+   - Keep `workers_dev: true`. It serves the Worker at `https://<name>.<your subdomain>.workers.dev`,
+     and the production workflow checks the deployment at that address. If your account has no
+     workers.dev subdomain yet, the first deployment asks you to register one.
+   - Remove the `id` from the `DAYS` KV namespace, so the line reads `"kv_namespaces": [{ "binding": "DAYS" }]`.
+     The first deployment then creates a namespace called `<name>-days` in your account.
+   - Keep the `DAY_COORDINATOR` binding and the `v1` SQLite migration. The first deployment creates the Durable Objects.
+
+   Never reuse the original Worker name, KV namespace or domain route.
+
+3. Choose the rain radar. `radar = "knmi"` needs a scheduled job outside this repository that
+   writes `rain/v1` to KV (see [KV feeds](#kv-feeds)), and that job needs its own KNMI API key.
+   Without one, use `radar = "buienradar"` in the Netherlands or `radar = "none"` elsewhere.
+   `events = true` also needs a job for part of its agenda, and works only at The Hague's coordinates.
+
+4. Make it yours. These files name the original site and its maintainer, so a fork would show them as its own:
+
+   - `src/components/Foot.astro`: the footer's author link and code links.
+   - `src/pages/about.astro`: the issue, code and privacy statement links.
+   - `docs/privacy.md` and `docs/accessibility.md`: they name the person responsible and the domain.
+     Write your own, or remove them and their links.
+   - `docs/og-card.html`: the social card's title and place. Render `public/og.png` with `just og-card`.
+   - `justfile`, recipe `repo-about`: the GitHub description and homepage.
+   - `.github/workflows/ts.yml` and `.github/workflows/preview-retire.yml`: the `duinlab-today` Worker name
+     in the preview steps (`SLUG` and the `duinlab-today-pr-` prefix).
+
+5. Set `site.url` in `site.toml` to your `workers.dev` origin.
+   If you add a custom domain later, add the route in your own account and update `site.url` before you rebuild.
+
+6. Build and deploy your edited `site.toml`:
+
+   ```sh
+   pnpm run deploy
+   ```
+
+   To deploy another profile, edit its settings and `site.url` first, then select it:
+
+   ```sh
+   SITE_CONFIG=examples/utrecht.toml pnpm run deploy
+   ```
+
+   Both commands build the selected configuration first.
+   A separate `wrangler deploy` uses the existing build and does not read the TOML file again.
+
+7. If `content.pictures` includes `apod`, store your NASA key as a secret of the deployed Worker:
+
+   ```sh
+   pnpm exec wrangler secret put NASA_API_KEY
+   ```
+
+   For local runs, put `NASA_API_KEY=<your key>` in the ignored `.dev.vars` file.
+   Never put a key in TOML or commit `.dev.vars`.
+   The other picture sources work without this key, and the next retry adds APOD to an incomplete day.
+
 Editing the TOML file does not create Cloudflare resources or change account settings.
 
-Set `site.url` to your intended HTTPS origin. For a first deployment, use your Worker’s `workers.dev` origin.
-If you later add a custom domain, set the matching route in your own account and update `site.url` before rebuilding.
+### Deploy from GitHub
 
-Build and deploy your edited `site.toml`:
-
-```sh
-pnpm deploy
-```
-
-To use a separate profile, edit that file's settings and `site.url` first, then select it explicitly:
-
-```sh
-SITE_CONFIG=examples/utrecht.toml pnpm deploy
-```
-
-Both commands build the selected configuration before deploying it.
-If you run `wrangler deploy` separately, it uses the existing build; it does not reread the TOML file.
-
-For local NASA images, put `NASA_API_KEY=<your key>` in the ignored `.dev.vars` file.
-After the first deployment creates your Worker, store its production key as a secret:
-
-```sh
-pnpm exec wrangler secret put NASA_API_KEY
-```
-
-The other picture sources work without this key. Never put a key in TOML or commit `.dev.vars`.
-The next retry can add APOD to an incomplete day after you add the key.
-
-For automatic deployment from a fork, configure its own Cloudflare credentials and production environment.
-The `production` job in `.github/workflows/ts.yml` reads `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`
-and `NASA_API_KEY` from the `production` environment, which `just repo-settings` creates for `main` only.
-Pull request previews read `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` from the `preview`
-environment; without them, previews skip with a notice (README, "Pull request previews").
-Commit your chosen profile as `site.toml`, or set `SITE_CONFIG` for the workflow’s build step.
-Review the original workflow’s environment URL before enabling it.
+The `production` job in `.github/workflows/ts.yml` deploys every push to `main`. It reads
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and `NASA_API_KEY` from the `production` environment.
+`just repo-settings` creates that environment for `main` only, with the branch rules and security settings.
+It needs admin rights on the repository, and rulesets on a private repository need a paid GitHub plan.
+Without the token, the job skips with a notice.
+Pull request previews read the same two Cloudflare values from the `preview` environment
+([pull request previews](../DEVELOPMENT.md#pull-request-previews)).
+Commit your chosen profile as `site.toml`, or set `SITE_CONFIG` for the workflow's build step.
 
 ## Verify the deployment
 
@@ -224,5 +250,3 @@ With JavaScript disabled, the page should still show the same local content.
 The JSON API keeps metric weather fields, including Celsius and km/h, even when the page displays Fahrenheit or mph.
 Its `date` and bare rain clocks use the configured time zone. Sun timestamps carry that zone’s UTC offset.
 See the [data contract](../README.md#data) for the remaining fields.
-
-The social image remains a static file. Edit `docs/og-card.html` for your title and location, then render `public/og.png` with `just og-card`.
