@@ -48,9 +48,9 @@ const edgeCache = () => (caches as unknown as { default: Cache }).default;
  * Today, or a 503 the page can return as is. The first read of a day can fail on KV or the
  * coordinator; the next request retries.
  */
-export async function todayOrUnavailable(now: Date): Promise<Today | Response> {
+export async function todayOrUnavailable(now: Date, timing?: Timing): Promise<Today | Response> {
   try {
-    return await getToday(now);
+    return await getToday(now, timing);
   } catch (err) {
     logWarn("front page failed", { error: err });
     return new Response("Today's page is unavailable for a moment. Try again in half a minute.", {
@@ -72,15 +72,37 @@ export function readWeather(now: Date) {
   );
 }
 
-export async function getToday(now: Date = new Date()): Promise<Today> {
+/** Milliseconds per Server-Timing metric. */
+export type Timing = Record<string, number>;
+
+/**
+ * A Server-Timing header value: metric names and durations only. The Workers clock advances only
+ * on I/O, so CPU-bound work reads as about 0 in production; its CPU time is in the Workers logs.
+ */
+export const serverTiming = (timing: Timing) =>
+  Object.entries(timing)
+    .map(([name, ms]) => `${name};dur=${ms.toFixed(1)}`)
+    .join(", ");
+
+/** `timing` gets `do` (the coordinator call) and `cache` (the slowest live-feed read), in ms. */
+export async function getToday(now: Date = new Date(), timing?: Timing): Promise<Today> {
   const cache = edgeCache();
+  const start = performance.now();
+  const done =
+    (name: string) =>
+    <T>(value: T): T => {
+      if (timing) timing[name] = Math.max(timing[name] ?? 0, performance.now() - start);
+      return value;
+    };
   const [day, agenda, knmiRain, weather, sea, recipes] = await Promise.all([
-    coordinator(localDay(now)).day(now.toISOString()),
+    coordinator(localDay(now)).day(now.toISOString()).then(done("do")),
     // the agenda job runs weekly, the KNMI nowcast job every few minutes
-    site.content.events ? readKv<Parameters<typeof withAgenda>[1]>("agenda/v1", 3600) : Promise.resolve(null),
-    site.content.radar === "knmi" ? readKv("rain/v1", 300) : Promise.resolve(null),
-    readWeather(now),
-    site.content.sea
+    (site.content.events ? readKv<Parameters<typeof withAgenda>[1]>("agenda/v1", 3600) : Promise.resolve(null)).then(
+      done("cache"),
+    ),
+    (site.content.radar === "knmi" ? readKv("rain/v1", 300) : Promise.resolve(null)).then(done("cache")),
+    readWeather(now).then(done("cache")),
+    (site.content.sea
       ? cached(
           cache,
           "sea",
@@ -88,14 +110,15 @@ export async function getToday(now: Date = new Date()): Promise<Today> {
           (x) => (x ? SEA_LIFE : FAILED),
           waitUntil,
         )
-      : Promise.resolve(null),
+      : Promise.resolve(null)
+    ).then(done("cache")),
     cached(
       cache,
       "recipes",
       () => fetchRecipes(),
       (r) => (r.length > 0 ? RECIPES_LIFE : FAILED),
       waitUntil,
-    ),
+    ).then(done("cache")),
   ]);
   // games are static: added here so a change to the list shows without waiting for midnight
   return {
