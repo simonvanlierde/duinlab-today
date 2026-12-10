@@ -87,7 +87,7 @@ are:
 | Key | Type | When its source fails |
 |---|---|---|
 | `date` | the configured local day, `YYYY-MM-DD` | always present |
-| `generatedAt` | ISO instant (UTC) the day was built | always present |
+| `generatedAt` | ISO instant (UTC) of the last build or rebuild, which runs while a section is missing | always present |
 | `sun`, `moon` | worked out locally | always present |
 | `games` | the daily games | always present |
 | `word`, `quote`, `quiz`, `weather` | objects | `null` |
