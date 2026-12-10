@@ -1,5 +1,5 @@
 import type { Picture } from "../../types";
-import { decodeEntities, getJson, getText, httpsUrl, safe, stripTags } from "../../util";
+import { deadline, decodeEntities, getJson, getText, httpsUrl, safe, stripTags } from "../../util";
 
 interface Apod {
   title?: string;
@@ -76,10 +76,6 @@ export async function fetchApod(date: string, apiKey: string | undefined): Promi
   });
   if (!picture) return feed;
   // The feed is optional once the API has a picture. Give it 250 ms to supply the dated link.
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const linkDeadline = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), 250);
-  });
-  const entry = await Promise.race([feed, linkDeadline]).finally(() => clearTimeout(timer));
+  const entry = await deadline(feed, 250);
   return entry ? { ...picture, pageUrl: entry.pageUrl } : picture;
 }

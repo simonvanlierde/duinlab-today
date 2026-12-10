@@ -62,6 +62,15 @@ export async function safe<T>(name: string, run: () => Promise<T | null>): Promi
   }
 }
 
+/** `work`'s answer, or null once `ms` have passed; the work itself is not cancelled. */
+export function deadline<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<null>((resolve) => {
+    timer = setTimeout(() => resolve(null), ms);
+  });
+  return Promise.race([work, late]).finally(() => clearTimeout(timer));
+}
+
 /** `s` when it is an https URL, else undefined: upstream links go into href and src. */
 export const httpsUrl = (s: string | undefined) =>
   s && URL.canParse(s) && new URL(s).protocol === "https:" ? s : undefined;

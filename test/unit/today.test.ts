@@ -324,7 +324,7 @@ describe("canonical day publication", () => {
       const value = store.get(key);
       return value ? JSON.parse(value) : null;
     });
-    // readAgenda() calls kv.get("agenda/v1") first, then readKnmiRain() calls kv.get("rain/v1")
+    // getToday reads kv.get("agenda/v1") first, then kv.get("rain/v1")
     kv.get.mockImplementation(async (key: string) => {
       if (key === "rain/v1") throw new Error("KV timeout");
       const value = store.get(key);

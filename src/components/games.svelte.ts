@@ -1,5 +1,6 @@
 // Played-today state, kept in this browser only: the games island reads and writes it.
 import { allPlayed as allPlayedOn, localDay, streak as run, shift } from "../lib/day";
+import { lockedWrite } from "./locked";
 
 export const KEY = "today.games.v1";
 
@@ -22,15 +23,7 @@ async function save() {
       // private window or full quota: keep progress for this visit
     }
   };
-  try {
-    if (globalThis.navigator?.locks) {
-      await navigator.locks.request(KEY, write);
-      return;
-    }
-  } catch {
-    // Denied locks still allow progress for this visit.
-  }
-  write();
+  await lockedWrite(KEY, write);
 }
 
 /** Saved plays from storage; unreadable JSON counts as none, and the next save replaces it. */

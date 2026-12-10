@@ -1,7 +1,7 @@
 import { site } from "../config";
 import type { PictureKind } from "../picture-sources";
 import type { Picture } from "../types";
-import { safe, upstreamFetch } from "../util";
+import { deadline, safe, upstreamFetch } from "../util";
 import { fetchAic } from "./pictures/aic";
 import { fetchApod } from "./pictures/apod";
 import { fetchCleveland } from "./pictures/cleveland";
@@ -109,15 +109,6 @@ async function imageHead(url: string): Promise<Uint8Array> {
 
 /** The Met asks for a search and then up to several objects: this caps a source, not one request. */
 const SOURCE_DEADLINE_MS = 5000;
-
-/** The source's answer, or null once `ms` have passed. */
-function deadline<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), ms);
-  });
-  return Promise.race([work, late]).finally(() => clearTimeout(timer));
-}
 
 /**
  * The sources `have` lacks, each failing or timing out on its own. Wikipedia's picture comes

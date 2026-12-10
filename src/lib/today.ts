@@ -32,29 +32,17 @@ export async function getYesterday(now: Date = new Date()): Promise<Day | null> 
   return day && configured(day);
 }
 
-/** The agenda job's events; it refreshes weekly, so KV's edge copy may be an hour old. */
-async function readAgenda() {
+/** A scheduled job's KV entry, from an edge copy up to `cacheTtl` seconds old; null when KV fails. */
+async function readKv<T>(key: string, cacheTtl: number): Promise<T | null> {
   try {
-    return await env.DAYS.get<Parameters<typeof withAgenda>[1]>("agenda/v1", {
-      type: "json",
-      cacheTtl: 3600,
-    });
+    return await env.DAYS.get<T>(key, { type: "json", cacheTtl });
   } catch {
     return null;
   }
 }
 
-/** The KNMI nowcast job's 2-hour rain steps; refreshes every few minutes. */
-async function readKnmiRain() {
-  try {
-    return await env.DAYS.get("rain/v1", {
-      type: "json",
-      cacheTtl: 300,
-    });
-  } catch {
-    return null;
-  }
-}
+/** The Workers cache every request shares. */
+const edgeCache = () => (caches as unknown as { default: Cache }).default;
 
 /**
  * Today, or a 503 the page can return as is. The first read of a day can fail on KV or the
@@ -74,9 +62,8 @@ export async function todayOrUnavailable(now: Date): Promise<Today | Response> {
 
 /** The day's weather, cached for every page: the other pages grey their sky by its cloud cover too. */
 export function readWeather(now: Date) {
-  const cache = (caches as unknown as { default: Cache }).default;
   return cached(
-    cache,
+    edgeCache(),
     `weather/${localDay(now)}`,
     () => fetchWeather(now),
     (w) => (w ? WEATHER_LIFE : FAILED),
@@ -85,11 +72,12 @@ export function readWeather(now: Date) {
 }
 
 export async function getToday(now: Date = new Date()): Promise<Today> {
-  const cache = (caches as unknown as { default: Cache }).default;
+  const cache = edgeCache();
   const [day, agenda, knmiRain, weather, sea, recipes] = await Promise.all([
     coordinator(localDay(now)).day(now.toISOString()),
-    site.content.events ? readAgenda() : Promise.resolve(null),
-    site.content.radar === "knmi" ? readKnmiRain() : Promise.resolve(null),
+    // the agenda job runs weekly, the KNMI nowcast job every few minutes
+    site.content.events ? readKv<Parameters<typeof withAgenda>[1]>("agenda/v1", 3600) : Promise.resolve(null),
+    site.content.radar === "knmi" ? readKv("rain/v1", 300) : Promise.resolve(null),
     readWeather(now),
     site.content.sea
       ? cached(
