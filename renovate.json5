@@ -23,7 +23,9 @@
 {
   $schema: 'https://docs.renovatebot.com/renovate-schema.json',
   // Conventional Commits titles, `chore(deps): update ...`, which the pr-title workflow checks.
-  extends: ['config:best-practices', ':semanticCommits'],
+  // customManagers:githubActionsVersions reads the `# renovate:` comments over workflow
+  // version variables, such as checks.yml's PREK_VERSION.
+  extends: ['config:best-practices', ':semanticCommits', 'customManagers:githubActionsVersions'],
   // Two of its presets work against this config. :pinDevDependencies opens pin PRs the
   // lockfile makes redundant, and the npm preset's 3-day wait would beat the 7 days below.
   ignorePresets: [':pinDevDependencies', 'security:minimumReleaseAgeNpm'],
@@ -52,7 +54,7 @@
   'docker-compose': { enabled: false },
   packageRules: [
     // Actions and hook revs are all CI and dev tooling: one PR for both.
-    { matchManagers: ['github-actions', 'pre-commit'], groupName: 'actions and hooks' },
+    { matchManagers: ['github-actions', 'pre-commit', 'custom.regex'], groupName: 'actions and hooks' },
     // Dev tooling lands as one PR and runtime minor and patch bumps as another, so a
     // risky bump is not buried in lint-tool churn. A runtime major gets its own PR. The
     // dev-tooling rule comes second, so it wins for dev dependencies. Both groups merge
@@ -73,8 +75,8 @@
     // so the week's wait above would hold them back for good.
     { matchManagers: ['copier'], minimumReleaseAge: null },
     { matchPackageNames: ['simonvanlierde/**'], minimumReleaseAge: null },
-    // astro check refuses TypeScript 7. Remove this once Astro's TS 7 checker
-    // (@astrojs/ts-content-mapper, 7.1+) is stable.
+    // @astrojs/check's peer range stops at TypeScript ^6. Remove this once a release of
+    // @astrojs/check lists ^7 in its typescript peer range.
     { matchManagers: ['npm'], matchPackageNames: ['typescript'], allowedVersions: '<7' },
   ],
 }
