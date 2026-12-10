@@ -70,10 +70,11 @@ export class DayCoordinator extends DurableObject<typeof env> {
       await storage.put("day", day);
       await storage.setAlarm(expiration);
     });
+    // KV's edge copy can outlive the alarm: a mirrored failure would come back as the day.
+    if (allFailed(day)) return;
     try {
       await this.env.DAYS.put(keyFor(day.date), JSON.stringify(day), {
-        // KV refuses an expiration less than 60 s ahead, which an all-failed day's retry is
-        expiration: Math.floor(Math.max(expiration, Date.now() + 65_000) / 1000),
+        expiration: Math.floor(expiration / 1000),
       });
     } catch (err) {
       console.warn(`kv mirror ${day.date} failed: ${err}`);

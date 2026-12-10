@@ -49,6 +49,7 @@ Before you upgrade:
 - The quote is the day's own: a quote ZenQuotes dates to another day is skipped and asked for again later.
 - The Wikipedia picture's credit names the photographer instead of repeating a long note to reusers from its Commons page.
 - Recipe and Did you know links with a query string keep their `&` instead of a literal `&amp;`.
+- A day on which every source failed is no longer copied to the KV mirror, so after its one-minute retry the page rebuilds it instead of showing the empty day for up to ten minutes.
 
 ### Security
 

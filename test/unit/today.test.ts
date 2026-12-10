@@ -181,6 +181,17 @@ describe("canonical day publication", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps an all-failed day out of the KV mirror, so a read after its alarm rebuilds", async () => {
+    const failed = { ...day("none"), quiz: null } as Day;
+    buildDay.mockResolvedValue(failed);
+    await getToday(NOW);
+    expect(storage.setAlarm).toHaveBeenCalledWith(expect.any(Number));
+    expect(kv.put).not.toHaveBeenCalled();
+    await owner.alarm();
+    buildDay.mockResolvedValue(day("rebuilt"));
+    expect((await getToday(NOW)).quiz).toEqual(day("rebuilt").quiz);
+  });
+
   it("serves an incomplete stored day while retrying in the background", async () => {
     durable.set("day", {
       ...day("published"),
