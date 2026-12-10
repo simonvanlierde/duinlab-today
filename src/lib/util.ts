@@ -43,12 +43,21 @@ export async function getJson<T>(url: string, accept = "application/json"): Prom
   return JSON.parse(await getText(url, accept)) as T;
 }
 
+/** Logs one JSON object, so Workers Logs can filter on each field. */
+export function logWarn(msg: string, { error, ...fields }: { source?: string; date?: string; error?: unknown } = {}) {
+  console.warn({
+    msg,
+    ...fields,
+    ...(error !== undefined && { error: error instanceof Error ? error.message : String(error) }),
+  });
+}
+
 /** Runs a source; any failure (network, timeout, unexpected shape) becomes null. */
 export async function safe<T>(name: string, run: () => Promise<T | null>): Promise<T | null> {
   try {
     return await run();
   } catch (err) {
-    console.warn(`source ${name} failed: ${err instanceof Error ? err.message : err}`);
+    logWarn("source failed", { source: name, error: err });
     return null;
   }
 }

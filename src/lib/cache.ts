@@ -1,4 +1,5 @@
 import { configKey, site } from "./config";
+import { logWarn } from "./util";
 
 const keyFor = (name: string) => new Request(`${site.site.url}/__cache/${configKey}/${name}`);
 
@@ -44,7 +45,7 @@ async function store<T>(cache: Cache, name: string, value: T, life: Life) {
       }),
     );
   } catch (err) {
-    console.warn(`cache put ${name} failed: ${err}`);
+    logWarn("cache put failed", { source: name, error: err });
   }
 }
 
@@ -82,7 +83,7 @@ export async function cached<T>(
             })
             .catch((err) => {
               failed();
-              console.warn(`refresh ${name} failed: ${err}`);
+              logWarn("cache refresh failed", { source: name, error: err });
             })
             .finally(() => refreshing.delete(name)),
         );

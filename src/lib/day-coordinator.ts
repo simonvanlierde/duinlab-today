@@ -2,7 +2,7 @@ import { DurableObject, type env } from "cloudflare:workers";
 import { allFailed, buildDay, configured, type Day, incomplete, mergeDay } from "./build";
 import { configKey } from "./config";
 import { isoLocal, localDay, shift } from "./day";
-import { httpsUrl } from "./util";
+import { httpsUrl, logWarn } from "./util";
 
 const keyFor = (date: string) => `day/v3/${configKey}/${date}`;
 
@@ -33,7 +33,7 @@ export class DayCoordinator extends DurableObject<typeof env> {
       // A failed mirror read must stop publication: it may conceal an existing quiz.
       const mirrored = await this.env.DAYS.get(keyFor(date), "json");
       const day = mirrorDay(mirrored, date);
-      if (mirrored && !day) console.warn(`kv mirror ${date} rejected`);
+      if (mirrored && !day) logWarn("kv mirror rejected", { date });
       if (day) await this.save(day, false);
       return day;
     });
@@ -79,7 +79,7 @@ export class DayCoordinator extends DurableObject<typeof env> {
         expiration: Math.floor(expiration / 1000),
       });
     } catch (err) {
-      console.warn(`kv mirror ${day.date} failed: ${err}`);
+      logWarn("kv mirror failed", { date: day.date, error: err });
     }
   }
 

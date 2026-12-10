@@ -9,6 +9,7 @@ import { fetchRecipes } from "./sources/recipes";
 import { fetchSea } from "./sources/sea";
 import { fetchWeather, withKnmiRain } from "./sources/weather";
 import type { Today } from "./types";
+import { logWarn } from "./util";
 
 // stale: how long past its ttl an entry is still served while a request refreshes it. Weather
 // gets 2 h, after which the temperature would be wrong; recipes only change daily.
@@ -42,7 +43,7 @@ async function getDay(now: Date): Promise<Day> {
     stored && (!incomplete(stored, hasApodKey()) || now.getTime() - Date.parse(stored.generatedAt) < RETRY_MS);
   if (stored) {
     if (!fresh) {
-      waitUntil(refreshDay(now).catch((err) => console.warn(`day refresh failed: ${err}`)));
+      waitUntil(refreshDay(now).catch((error) => logWarn("day refresh failed", { date: localDay(now), error })));
     }
     return stored;
   }
@@ -81,7 +82,7 @@ export async function todayOrUnavailable(now: Date): Promise<Today | Response> {
   try {
     return await getToday(now);
   } catch (err) {
-    console.warn(`front page failed: ${err}`);
+    logWarn("front page failed", { error: err });
     return new Response("Today's page is unavailable for a moment. Try again in half a minute.", {
       status: 503,
       headers: { "content-type": "text/plain; charset=utf-8", "retry-after": "30", "cache-control": "no-store" },
