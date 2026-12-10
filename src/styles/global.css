@@ -1,16 +1,94 @@
 @font-face {
   font-family: "Literata";
-  src: url("/fonts/literata.woff2") format("woff2");
+  src: url("/fonts/literata-v2.woff2") format("woff2");
   font-weight: 400 600;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Literata";
-  src: url("/fonts/literata-italic.woff2") format("woff2");
+  src: url("/fonts/literata-italic-v2.woff2") format("woff2");
   font-weight: 400 600;
   font-style: italic;
   font-display: swap;
+}
+/* Literata's fallbacks scaled to its width and line metrics, so the swap moves no text:
+   Georgia (Apple, Windows) and Noto Serif (Android). The bold faces stand in for Literata 600,
+   so the swap shows no synthetic bold. size-adjust = Literata's average width /
+   the fallback's: from the capsize metrics for Georgia, and from a rendered English sentence
+   for Noto Serif 2.x, whose capsize figure ran 2.5% wide. Ascent and descent are Literata's
+   (1.177 and 0.308 em) divided by size-adjust. */
+@font-face {
+  font-family: "Literata Georgia";
+  src: local("Georgia");
+  size-adjust: 107.67%;
+  ascent-override: 109.31%;
+  descent-override: 28.61%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Georgia";
+  src: local("Georgia Italic"), local("Georgia-Italic");
+  font-style: italic;
+  size-adjust: 99.65%;
+  ascent-override: 118.11%;
+  descent-override: 30.91%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Noto";
+  src: local("Noto Serif"), local("NotoSerif-Regular");
+  size-adjust: 97.41%;
+  ascent-override: 120.83%;
+  descent-override: 31.62%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Noto";
+  src: local("Noto Serif Italic"), local("NotoSerif-Italic");
+  font-style: italic;
+  size-adjust: 95.15%;
+  ascent-override: 123.7%;
+  descent-override: 32.37%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Georgia";
+  src: local("Georgia Bold"), local("Georgia-Bold");
+  font-weight: 700;
+  size-adjust: 96.42%;
+  ascent-override: 122.07%;
+  descent-override: 31.94%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Georgia";
+  src: local("Georgia Bold Italic"), local("Georgia-BoldItalic");
+  font-style: italic;
+  font-weight: 700;
+  size-adjust: 90.29%;
+  ascent-override: 130.36%;
+  descent-override: 34.11%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Noto";
+  src: local("Noto Serif Bold"), local("NotoSerif-Bold");
+  font-weight: 700;
+  size-adjust: 97.61%;
+  ascent-override: 120.58%;
+  descent-override: 31.55%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Literata Noto";
+  src: local("Noto Serif Bold Italic"), local("NotoSerif-BoldItalic");
+  font-style: italic;
+  font-weight: 700;
+  size-adjust: 91.89%;
+  ascent-override: 128.09%;
+  descent-override: 33.52%;
+  line-gap-override: 0%;
 }
 @font-face {
   font-family: "Barlow Semi Condensed";
@@ -105,7 +183,7 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 body {
-  font-family: "Literata", Georgia, serif;
+  font-family: "Literata", "Literata Georgia", "Literata Noto", Georgia, serif;
   font-size: 1rem;
   line-height: 1.55;
   font-optical-sizing: auto;

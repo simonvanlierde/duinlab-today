@@ -22,6 +22,12 @@ path = "public/fonts/barlow-*.woff2"
 SPDX-FileCopyrightText = "2017 The Barlow Project Authors"
 SPDX-License-Identifier = "OFL-1.1"
 
+# Literata is cut to the axes the CSS uses: weight 400-600, optical size 12-72. The subset
+# files before the cut are in commit 55b2329; per style (literata, literata-italic):
+#   git show 55b2329:public/fonts/literata.woff2 > literata.woff2
+#   uvx --from fonttools --with brotli fonttools varLib.instancer literata.woff2 wght=400:600 opsz=12:72 -o literata-v2.woff2
+# The output matches the committed file in every table but `head`, which holds the build time.
+# Font files are cached for a year, so a changed file gets a new name.
 [[annotations]]
 path = "public/fonts/literata*.woff2"
 SPDX-FileCopyrightText = "2017 The Literata Project Authors"

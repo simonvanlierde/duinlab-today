@@ -100,6 +100,24 @@ test("closer viewing loads the source original while the paper keeps its preview
   await expect(viewer.locator("figcaption a").first()).toHaveAttribute("href", /^https:\/\/commons\.wikimedia\.org/);
 });
 
+test("a picture without a separate original opens its stored size, not the strip's smaller copy", async ({ page }) => {
+  // a slow stored size: the viewer must not show the small copy meanwhile and swap it later
+  await page.route(/\/960px-/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fulfill({ path: "e2e/fixtures/picture.png", contentType: "image/png" });
+  });
+  await page.goto("/");
+  // the Wikimedia slide has no original of its own, and its srcset offers a 500 px copy
+  const strip = page.locator(".pic .slide").nth(1).locator("img");
+  await expect(strip).toHaveAttribute("srcset", /500px-/);
+  const stored = await strip.getAttribute("src");
+  await page.getByRole("link", { name: "Look closer: Wheat Field with Cypresses" }).click();
+  await page.keyboard.press("ArrowRight");
+  const viewer = page.getByRole("dialog");
+  await expect(viewer.locator("figcaption")).toContainText("Wikimedia");
+  await expect(viewer.locator(".viewer-stage img")).toHaveAttribute("src", stored ?? "", { timeout: 1000 });
+});
+
 test("a failed original falls back to the preview before showing an image error", async ({ page }) => {
   await page.route("**/original/DP-42549-001.jpg", (route) => route.abort());
   await page.goto("/");

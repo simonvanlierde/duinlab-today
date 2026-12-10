@@ -37,7 +37,12 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   await expect(img).toHaveAttribute("src", "https://images.metmuseum.org/CRDImages/ep/web-large/DP-42549-001.jpg");
   await expect(img).toHaveAttribute("alt", "Wheat Field with Cypresses, by Vincent van Gogh");
   await expect(img).toHaveAttribute("loading", "eager");
-  await expect(slides.nth(1).locator("img")).toHaveAttribute("loading", "lazy");
+  await expect(img).toHaveAttribute("fetchpriority", "high");
+  const second = slides.nth(1).locator("img");
+  await expect(second).toHaveAttribute("loading", "lazy");
+  await expect(second).toHaveAttribute("fetchpriority", "low");
+  // the Wikimedia thumbnail offers its smaller standard width too
+  await expect(second).toHaveAttribute("srcset", /\/500px-[^ ]+ 500w, [^ ]+\/960px-[^ ]+ 960w$/);
   await expect.poll(() => img.evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(64);
   await expect(slides.first().locator("figcaption")).toContainText("Wheat Field with Cypresses, Vincent van Gogh");
   await expect(slides.nth(1).locator("figcaption a").first()).toHaveAttribute(
@@ -955,8 +960,19 @@ test("security headers and a CSP that the page keeps to", async ({ page, request
   // static files skip the Worker: public/_headers
   const icon = await request.get("/favicon.svg");
   expect(icon.headers()["x-content-type-options"]).toBe("nosniff");
-  const font = await request.get("/fonts/literata.woff2");
-  expect(font.headers()["cache-control"]).toBe("public, max-age=31536000, immutable");
+  const cached = {
+    "/fonts/literata-v2.woff2": "public, max-age=31536000, immutable",
+    "/og.png": "public, max-age=31536000, immutable",
+    "/favicon.svg": "public, max-age=86400",
+    "/favicon.ico": "public, max-age=86400",
+    "/apple-touch-icon.png": "public, max-age=86400",
+    "/icon-192.png": "public, max-age=86400",
+    "/icon-512.png": "public, max-age=86400",
+    "/manifest.webmanifest": "public, max-age=86400",
+  };
+  for (const [path, cacheControl] of Object.entries(cached)) {
+    expect((await request.get(path)).headers()["cache-control"], path).toBe(cacheControl);
+  }
 });
 
 // Each page carries its own script and style hashes, so each is checked against its CSP.
