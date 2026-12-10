@@ -700,7 +700,7 @@ h1 {
 }
 /* without hover the hint would sit on the artwork for good; the link's name still says it */
 @media (hover: none) {
-  .picture-hint {
+  .picture-open:not(:focus-visible) .picture-hint {
     display: none;
   }
 }
