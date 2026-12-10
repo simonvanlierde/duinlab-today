@@ -1,10 +1,12 @@
 import { DurableObject, type env } from "cloudflare:workers";
-import { allFailed, buildDay, configured, type Day, incomplete, mergeDay } from "./build";
+import { allFailed, buildDay, configured, type Day, incomplete } from "./build";
 import { configKey } from "./config";
-import { isoLocal, localDay, shift } from "./day";
+import { localDay, localMidnight, shift } from "./day";
 import { httpsUrl, logWarn } from "./util";
 
 const keyFor = (date: string) => `day/v3/${configKey}/${date}`;
+/** A request rebuilds an incomplete day at most this often; the hourly refresh does the rest. */
+const RETRY_MS = 10 * 60 * 1000;
 
 /** Whether every string under a `url` or `*Url` key is an https URL, so a planted mirror day can't add a `javascript:` link. */
 const linksSafe = (value: unknown): boolean =>
@@ -39,6 +41,26 @@ export class DayCoordinator extends DurableObject<typeof env> {
     });
   }
 
+  /**
+   * The day at `instant`, fitted to the configuration: the stored one, or built now when there is
+   * none. A stored day that still lacks a section is served as it is and refilled in the
+   * background, at most once per RETRY_MS.
+   */
+  async day(instant: string): Promise<Day> {
+    const now = new Date(instant);
+    const stored = await this.read(localDay(now));
+    if (!stored) return this.refresh(instant);
+    // written as !(age < RETRY_MS) so an unreadable generatedAt (NaN) refills too
+    if (incomplete(stored, !!this.env.NASA_API_KEY) && !(now.getTime() - Date.parse(stored.generatedAt) < RETRY_MS)) {
+      // The answer doesn't wait for the refill; waitUntil keeps the object from being evicted
+      // until it settles (up to 15 minutes).
+      this.ctx.waitUntil(
+        this.refresh(instant).catch((error) => logWarn("day refresh failed", { date: localDay(now), error })),
+      );
+    }
+    return configured(stored);
+  }
+
   refresh(instant: string): Promise<Day> {
     if (!this.building) {
       this.building = this.rebuild(new Date(instant)).finally(() => {
@@ -53,7 +75,7 @@ export class DayCoordinator extends DurableObject<typeof env> {
     const prev = await this.read(date);
     // a request that lost the race to an earlier rebuild gets the same fitted day as a read
     if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return configured(prev);
-    const day = mergeDay(prev, await buildDay(date, now, this.env.NASA_API_KEY, prev));
+    const day = await buildDay(date, now, this.env.NASA_API_KEY, prev);
     // Persist before returning a quiz, so a restart cannot publish a different one.
     await this.save(day);
     return day;
@@ -61,13 +83,7 @@ export class DayCoordinator extends DurableObject<typeof env> {
 
   /** `mirror` false: the day was read back from KV, so it is there already. */
   private async save(day: Day, mirror = true): Promise<void> {
-    const end = shift(day.date, 2);
-    const midnight = `${end}T00:00:00`;
-    const initial = Date.parse(`${midnight}${isoLocal(new Date(`${midnight}Z`)).slice(-6)}`);
-    const corrected = Date.parse(`${midnight}${isoLocal(new Date(initial)).slice(-6)}`);
-    // Use the offset at local midnight; a forward jump can make midnight itself nonexistent.
-    const boundary = localDay(new Date(corrected)) < end ? initial : corrected;
-    const expiration = allFailed(day) ? Date.now() + 60_000 : boundary;
+    const expiration = allFailed(day) ? Date.now() + 60_000 : localMidnight(shift(day.date, 2));
     await this.ctx.storage.transaction(async (storage) => {
       await storage.put("day", day);
       await storage.setAlarm(expiration);

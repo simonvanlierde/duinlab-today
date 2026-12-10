@@ -8,7 +8,7 @@ const keyFor = (name: string) => new Request(`${site.site.url}/__cache/${configK
  * background (`stale`), both in seconds. A `stale` of 0 is for a failed fetch: retry soon, never
  * serve it past its ttl.
  */
-export interface Life {
+interface Life {
   ttl: number;
   stale: number;
 }
@@ -19,7 +19,7 @@ interface Stored<T> extends Life {
   at: number;
 }
 
-export type Freshness = "fresh" | "stale" | "expired";
+type Freshness = "fresh" | "stale" | "expired";
 
 export function freshness(ageMs: number, { ttl, stale }: Life): Freshness {
   if (ageMs < ttl * 1000) return "fresh";

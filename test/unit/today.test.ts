@@ -32,6 +32,8 @@ const storage = {
 };
 const namespace = { getByName: vi.fn() };
 const waitUntil = vi.fn();
+/** The coordinator's own waitUntil, for its background refill. */
+const refill = vi.fn();
 vi.mock("cloudflare:workers", () => ({
   env: { DAYS: kv, DAY_COORDINATOR: namespace, NASA_API_KEY: "" },
   waitUntil: (promise: Promise<unknown>) => waitUntil(promise),
@@ -47,10 +49,17 @@ vi.mock("../../src/lib/cache", () => ({
   cached: (c: unknown, key: string) => cached(c, key),
 }));
 const buildDay = vi.fn();
-vi.mock("../../src/lib/build", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("../../src/lib/build")>()),
-  buildDay: (...args: unknown[]) => buildDay(...args),
-}));
+const build = vi.hoisted(() => ({ real: undefined as unknown as typeof import("../../src/lib/build").buildDay }));
+vi.mock("../../src/lib/build", async (importOriginal) => {
+  const original = await importOriginal<typeof import("../../src/lib/build")>();
+  build.real = original.buildDay;
+  return { ...original, buildDay: (...args: unknown[]) => buildDay(...args) };
+});
+/** The real build with every source down: what it keeps can only come from the stored day. */
+const buildOffline = () => {
+  vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
+  buildDay.mockImplementation(build.real);
+};
 
 const { DayCoordinator } = await import("../../src/lib/day-coordinator");
 const { env } = await import("cloudflare:workers");
@@ -71,6 +80,7 @@ const coordinator = () => {
   return new DayCoordinator(
     {
       storage,
+      waitUntil: (promise: Promise<unknown>) => refill(promise),
       blockConcurrencyWhile<T>(fn: () => Promise<T>) {
         const result = pending.then(fn);
         pending = result.then(
@@ -87,6 +97,7 @@ let owner = coordinator();
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.unstubAllGlobals();
   vi.stubGlobal("caches", { default: {} });
   store.clear();
   durable.clear();
@@ -103,12 +114,12 @@ describe("canonical day publication", () => {
     durable.set("day", day("published"));
     await getToday(new Date(before));
     await getToday(new Date(after));
-    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/${first}`);
-    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/${second}`);
+    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/v2/${first}`);
+    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/v2/${second}`);
   });
   it("keeps the stored day when its KV mirror is absent", async () => {
     durable.set("day", day("canonical"));
-    buildDay.mockResolvedValue(day("replacement"));
+    buildOffline();
     expect((await refreshDay(NOW)).quiz).toEqual(day("canonical").quiz);
     expect(namespace.getByName).toHaveBeenCalledWith(`${configKey}/2026-11-10`);
   });
@@ -130,7 +141,7 @@ describe("canonical day publication", () => {
 
   it("imports the published KV quiz before filling missing sections", async () => {
     store.set(KEY, JSON.stringify(day("published")));
-    buildDay.mockResolvedValue(day("replacement"));
+    buildOffline();
     const result = await refreshDay(NOW);
     expect(result.quiz).toEqual(day("published").quiz);
     expect(durable.get("day")?.quiz).toEqual(result.quiz);
@@ -217,19 +228,41 @@ describe("canonical day publication", () => {
       ...day("published"),
       generatedAt: "2026-11-10T06:00:00Z",
     });
-    let release!: (day: Day) => void;
-    buildDay.mockReturnValue(
-      new Promise<Day>((resolve) => {
-        release = resolve;
-      }),
-    );
+    buildOffline();
     const result = await getToday(NOW);
     expect(result.quiz).toEqual(day("published").quiz);
-    expect(waitUntil).toHaveBeenCalledTimes(1);
-    await vi.waitFor(() => expect(buildDay).toHaveBeenCalledTimes(1));
-    release(day("replacement"));
-    await waitUntil.mock.calls[0]?.[0];
-    expect(durable.get("day")?.quiz).toEqual(result.quiz);
+    // one call to the coordinator, which refills on its own
+    expect(namespace.getByName).toHaveBeenCalledTimes(1);
+    expect(refill).toHaveBeenCalledTimes(1);
+    await refill.mock.calls[0]?.[0];
+    expect(buildDay).toHaveBeenCalledTimes(1);
+    expect(durable.get("day")).toMatchObject({ generatedAt: NOW.toISOString(), quiz: result.quiz });
+  });
+
+  it.each([
+    ["an incomplete day built 9 minutes ago", {}, "2026-11-10T07:51:00Z"],
+    [
+      "a complete day built 2 hours ago",
+      {
+        ...{ onThisDay: {}, featured: {}, word: {}, quote: {}, tides: {}, events: {}, didYouKnow: [{}] },
+        pictures: PICTURE_ORDER.map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` })),
+      },
+      "2026-11-10T06:00:00Z",
+    ],
+  ])("serves %s without a refill", async (_, sections, generatedAt) => {
+    durable.set("day", { ...day("published"), ...sections, generatedAt } as unknown as Day);
+    expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
+    expect(refill).not.toHaveBeenCalled();
+    expect(buildDay).not.toHaveBeenCalled();
+  });
+
+  it("refills an incomplete day whose build time can't be read", async () => {
+    durable.set("day", { ...day("published"), generatedAt: "not a date" });
+    buildOffline();
+    expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
+    expect(refill).toHaveBeenCalledTimes(1);
+    await refill.mock.calls[0]?.[0];
+    expect(durable.get("day")).toMatchObject({ generatedAt: NOW.toISOString(), quiz: day("published").quiz });
   });
 
   it("reads yesterday through its own canonical owner and expires after two Amsterdam days", async () => {
@@ -241,18 +274,23 @@ describe("canonical day publication", () => {
     expect(durable.size).toBe(0);
   });
 
-  it.each(["2026-11-09", "2026-11-10"])("keeps the published paper for %s after removing SMK", async (date) => {
-    const pictures = [
-      { kind: "met", imageUrl: "https://example.org/met.jpg" },
-      { kind: "smk", imageUrl: "https://example.org/smk.jpg" },
-    ];
-    store.set(`day/v3/4cfcae5039df/${date}`, JSON.stringify({ ...day("published"), date, pictures }));
-    buildDay.mockResolvedValue(day("replacement"));
-    const paper = date === "2026-11-09" ? await getYesterday(NOW) : await getToday(NOW);
-    expect(paper?.quiz).toEqual(day("published").quiz);
-    expect(paper?.pictures).toEqual([pictures[0]]);
-    expect(buildDay).not.toHaveBeenCalled();
-  });
+  it.each(["2026-11-09", "2026-11-10"])(
+    "keeps the published paper for %s after a source is turned off",
+    async (date) => {
+      const pictures = [
+        { kind: "met", imageUrl: "https://example.org/met.jpg" },
+        { kind: "smk", imageUrl: "https://example.org/smk.jpg" },
+      ];
+      store.set(`day/v3/${configKey}/${date}`, JSON.stringify({ ...day("published"), date, pictures }));
+      buildDay.mockResolvedValue(day("replacement"));
+      const paper = date === "2026-11-09" ? await getYesterday(NOW) : await getToday(NOW);
+      expect(paper?.quiz).toEqual(day("published").quiz);
+      expect(paper?.pictures).toEqual([pictures[0]]);
+      // checked before any background refill could run: none was started
+      expect(refill).not.toHaveBeenCalled();
+      expect(buildDay).not.toHaveBeenCalled();
+    },
+  );
 
   it("applies fresh rain/v1 from KV in getToday and falls back when KV throws", async () => {
     durable.set("day", day("published"));
@@ -268,6 +306,7 @@ describe("canonical day publication", () => {
       today: { maxC: 12, minC: 8, rainChancePct: 20 },
       rainNext2h: [{ time: "09:00", mm: 0 }],
       rainCredit: { name: "Buienradar", url: "https://www.buienradar.nl/" },
+      rainStepMin: 5,
       air: null,
       fetchedAt: NOW.toISOString(),
       credit: { name: "Open-Meteo", url: "https://open-meteo.com/" },
@@ -297,7 +336,7 @@ describe("canonical day publication", () => {
       const value = store.get(key);
       return value ? JSON.parse(value) : null;
     });
-    // readAgenda() calls kv.get("agenda/v1") first, then readKnmiRain() calls kv.get("rain/v1")
+    // getToday reads kv.get("agenda/v1") first, then kv.get("rain/v1")
     kv.get.mockImplementation(async (key: string) => {
       if (key === "rain/v1") throw new Error("KV timeout");
       const value = store.get(key);
@@ -312,7 +351,7 @@ describe("canonical day publication", () => {
 describe("front page fallback", () => {
   it("answers 503 with a retry hint when the day can't be read", async () => {
     namespace.getByName.mockImplementation(() => ({
-      read: async () => {
+      day: async () => {
         throw new Error("KV timeout");
       },
     }));

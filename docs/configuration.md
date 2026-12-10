@@ -47,8 +47,8 @@ The examples contain every required section. Keep those sections when editing a 
 Latitude must fall between −55° and 55°. The sky calculations require daily dawn and dusk throughout the year.
 Longitude must fall between −180° and 180°. The page and its sourced facts remain in English.
 The location controls the calendar day, clock, weather, sun, moon, planets and sky events.
-Changing the location or content settings starts a separate cache of daily content.
-Changing the title, description, URL, units or games does not regenerate the day's quiz.
+Changing the latitude, longitude or time zone starts a separate cache of daily content.
+Other changes keep the day's quiz and pictures. A section or picture source you turn on fills in within the hour, and one you turn off disappears at once.
 Browser progress stays on its original origin; changing domains does not transfer it.
 
 ### Pictures and local sources

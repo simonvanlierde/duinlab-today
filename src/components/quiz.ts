@@ -1,6 +1,7 @@
 // Quiz answers and finished days, kept in this browser only: the quiz island reads and writes them.
 import { streak } from "../lib/day";
 import type { Quiz } from "../lib/types";
+import { lockedWrite } from "./locked";
 
 export const KEY = "today.quiz.v1";
 
@@ -31,6 +32,16 @@ export function loadQuiz(quiz: Quiz, day: string): { picks: (number | null)[]; d
   return { picks, done };
 }
 
+/** The saved picks over this tab's, where both answered, and the finished days of both. */
+export const mergeSaved = (
+  saved: { picks: (number | null)[]; done: string[] },
+  picks: (number | null)[],
+  done: string[],
+) => ({
+  picks: saved.picks.map((pick, i) => pick ?? picks[i] ?? null),
+  done: [...new Set([...done, ...saved.done])],
+});
+
 /** Keeps the first saved answers across tabs; completing the quiz adds today to finished days. */
 export async function saveQuiz(
   quiz: Quiz,
@@ -39,9 +50,9 @@ export async function saveQuiz(
   day: string,
 ): Promise<{ picks: (number | null)[]; done: string[] }> {
   const save = () => {
-    const saved = loadQuiz(quiz, day);
-    picks = saved.picks.map((pick, i) => pick ?? picks[i] ?? null);
-    const finished = [...new Set([...done, ...saved.done])];
+    const merged = mergeSaved(loadQuiz(quiz, day), picks, done);
+    picks = merged.picks;
+    const finished = merged.done;
     if (picks.every((p) => p !== null) && !finished.includes(day)) finished.push(day);
     try {
       localStorage.setItem(
@@ -58,12 +69,7 @@ export async function saveQuiz(
     }
     return { picks, done: finished };
   };
-  try {
-    if (globalThis.navigator?.locks) return await navigator.locks.request(KEY, save);
-  } catch {
-    // Denied locks still allow progress for this visit.
-  }
-  return save();
+  return lockedWrite(KEY, save);
 }
 
 /** Consecutive days with the whole quiz answered, ending on `day` or the day before. */

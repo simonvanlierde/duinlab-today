@@ -30,7 +30,7 @@ returns one picture, the same for every visitor.
    Answer its API host from it in [`src/lib/fixtures.ts`](../src/lib/fixtures.ts), so e2e tests
    and pull request previews run without the network. Add its image host to
    [`e2e/fixture-pictures.ts`](../e2e/fixture-pictures.ts).
-5. **Test the parser** in `test/unit/sources.test.ts`: a good result, and one it must refuse.
+5. **Test the parser** in `test/unit/sources.test.ts`, imported from its adapter: a good result, and one it must refuse.
 6. **Document it** in the sources table in [configuration.md](configuration.md#pictures-and-local-sources).
    If `site.toml` enables it, also add it to the README's source list and the privacy statement's
    list of sites the browser contacts.

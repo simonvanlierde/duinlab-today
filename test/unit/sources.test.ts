@@ -1,23 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { allFailed, buildDay, configured, type Day, incomplete, mergeDay } from "../../src/lib/build";
+import { allFailed, buildDay, configured, type Day, incomplete } from "../../src/lib/build";
 import { cached, freshness } from "../../src/lib/cache";
 import { rainLine } from "../../src/lib/format";
-import {
-  fetchPictures,
-  imageSize,
-  mergePictures,
-  parseAic,
-  parseApod,
-  parseApodFeed,
-  parseCleveland,
-  parseMet,
-  parseRijks,
-  parseSmk,
-  parseWellcome,
-} from "../../src/lib/sources/picture";
-import { fetchApod } from "../../src/lib/sources/pictures/apod";
+import { fetchPictures, imageSize, mergePictures } from "../../src/lib/sources/picture";
+import { parseAic } from "../../src/lib/sources/pictures/aic";
+import { fetchApod, parseApod, parseApodFeed } from "../../src/lib/sources/pictures/apod";
+import { parseCleveland } from "../../src/lib/sources/pictures/cleveland";
 import { firstPicture } from "../../src/lib/sources/pictures/kit";
-import { wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
+import { parseMet } from "../../src/lib/sources/pictures/met";
+import { parseRijks } from "../../src/lib/sources/pictures/rijks";
+import { parseSmk } from "../../src/lib/sources/pictures/smk";
+import { parseWellcome, wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
 import { parseQuote } from "../../src/lib/sources/quote";
 import { parseRecipes } from "../../src/lib/sources/recipes";
 import { parseSea } from "../../src/lib/sources/sea";
@@ -437,7 +430,7 @@ describe("parsers", () => {
       url.includes("buienradar") ? new Response(raintext) : new Response(JSON.stringify(meteo)),
     );
     const radar = await fetchWeather(now);
-    expect(radar?.rainCredit.name).toBe("Buienradar");
+    expect(radar).toMatchObject({ rainCredit: { name: "Buienradar" }, rainStepMin: 5 });
     expect(radar?.rainNext2h).toHaveLength(5);
     expect(radar?.credit.name).toBe("Open-Meteo");
 
@@ -446,7 +439,7 @@ describe("parsers", () => {
       url.includes("buienradar") ? new Response("", { status: 503 }) : new Response(JSON.stringify(meteo)),
     );
     const fallback = await fetchWeather(now);
-    expect(fallback?.rainCredit.name).toBe("Open-Meteo");
+    expect(fallback).toMatchObject({ rainCredit: { name: "Open-Meteo" }, rainStepMin: 15 });
     expect(fallback?.rainNext2h).toHaveLength(8);
     warn.mockRestore();
   });
@@ -492,7 +485,7 @@ describe("parsers", () => {
     };
     const base = parseWeather(meteo, now);
     const applied = withKnmiRain(base, fresh, now);
-    expect(applied?.rainCredit.name).toBe("KNMI");
+    expect(applied).toMatchObject({ rainCredit: { name: "KNMI" }, rainStepMin: 5 });
     expect(applied?.rainNext2h).toEqual(fresh.steps);
 
     // Stale (> 45 min) falls back to existing weather
@@ -922,6 +915,7 @@ describe("hardening", () => {
     const radar = {
       ...base,
       rainCredit: { name: "Buienradar", url: "https://www.buienradar.nl/" },
+      rainStepMin: 5 as const,
       rainNext2h: [
         { time: "21:20", mm: 1 },
         { time: "21:25", mm: 0 },
@@ -1042,7 +1036,14 @@ describe("hardening", () => {
     expect(rainLine([])).toBe("");
   });
 
-  it("rebuilds an incomplete day without losing what it had", () => {
+  it("rebuilds an incomplete day without losing what it had", async () => {
+    vi.stubGlobal("fetch", async (url: string) =>
+      url.includes("wiktionary")
+        ? new Response(wiktionary)
+        : new URL(url).hostname === "api.wikimedia.org"
+          ? new Response(JSON.stringify(wikipedia))
+          : new Response("", { status: 503 }),
+    );
     const base = {
       date: "2026-11-06",
       generatedAt: "2026-11-05T23:05:00Z",
@@ -1055,33 +1056,28 @@ describe("hardening", () => {
       tides: { events: [] },
       events: { items: [] },
       didYouKnow: [{ text: "a" }],
-    } as unknown as NonNullable<Parameters<typeof mergeDay>[0]>;
+    } as unknown as Day;
     expect(incomplete(base, true)).toBe(true); // word missing, and APOD is not in
     expect(incomplete({ ...base, word: {} as never }, false)).toBe(true);
-    const fresh = {
-      ...base,
-      generatedAt: "2026-11-06T06:05:00Z",
-      pictures: [
-        { kind: "apod", title: "Moon" },
-        { kind: "met", title: "Reshuffled" },
-      ],
-      word: { word: "dune" },
-      quote: null,
-      quiz: { questions: [{ question: "second draw" }] },
-    } as unknown as typeof base;
-    const merged = mergeDay(base, fresh);
-    expect(merged.quiz?.questions[0].question).toBe("first draw");
-    expect(merged.pictures.map((p) => `${p.kind}:${p.title}`)).toEqual(["apod:Moon", "met:Chest"]);
-    expect(merged.word?.word).toBe("dune");
-    expect(merged.quote?.text).toBe("old");
-    expect(merged.generatedAt).toBe("2026-11-06T06:05:00Z");
-    expect(incomplete(merged, true)).toBe(true);
+    const now = new Date("2026-11-06T06:05:00Z");
+    const rebuilt = await buildDay("2026-11-06", now, undefined, base);
+    expect(rebuilt.quiz).toBe(base.quiz);
+    expect(rebuilt.quote).toBe(base.quote);
+    // the Wikipedia feed was asked for its picture: the stored hooks still win
+    expect(rebuilt.didYouKnow).toBe(base.didYouKnow);
+    expect(rebuilt.pictures.map((p) => `${p.kind}:${p.title ?? ""}`)).toEqual([
+      "met:Chest",
+      expect.stringMatching(/^wikipedia:/),
+    ]);
+    expect(rebuilt.word?.word).toBe("sax");
+    expect(rebuilt.generatedAt).toBe(now.toISOString());
+    expect(incomplete(rebuilt, true)).toBe(true);
     const complete = {
-      ...merged,
+      ...rebuilt,
       pictures: ["apod", "met", "wikipedia", "cleveland", "wellcome"].map((kind) => ({
         kind,
       })),
-    } as typeof merged;
+    } as typeof rebuilt;
     expect(incomplete(complete, true)).toBe(false);
     for (const missing of complete.pictures) {
       expect(
@@ -1103,13 +1099,8 @@ describe("hardening", () => {
         false,
       ),
     ).toBe(false);
-    expect(mergeDay({ ...base, date: "2026-11-05" }, fresh)).toBe(fresh);
-
-    // a day stored before tides existed has no such key: the next run fills it in
-    const { tides: _, ...older } = { ...base, word: {} as never };
-    const stored = older as unknown as typeof base;
-    expect(incomplete(stored, false)).toBe(true);
-    expect(mergeDay(stored, fresh).tides).toEqual(fresh.tides);
+    // a stored day for another date keeps nothing
+    expect((await buildDay("2026-11-06", now, undefined, { ...base, date: "2026-11-05" })).quiz).toBeNull();
   });
 
   it("reads RSS recipe titles, CDATA or not", () => {

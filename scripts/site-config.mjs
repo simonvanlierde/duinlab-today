@@ -3,11 +3,18 @@ import { readFileSync } from "node:fs";
 import { parse } from "smol-toml";
 import { PICTURE_SOURCES } from "../src/lib/picture-sources.ts";
 
-const fields = {
+/** The settings each section takes, and the values each choice allows; site.schema.json must match both. */
+export const fields = {
   site: ["title", "url", "description"],
   location: ["name", "latitude", "longitude", "timezone", "country"],
   units: ["temperature", "wind"],
   content: ["pictures", "tides", "sea", "events", "radar", "holidays", "featured", "didYouKnow", "onThisDay"],
+};
+export const choices = {
+  "units.temperature": ["celsius", "fahrenheit"],
+  "units.wind": ["kmh", "mph"],
+  "content.radar": ["knmi", "buienradar", "none"],
+  "content.holidays": ["nl", "none"],
 };
 
 function fail(path, message) {
@@ -54,7 +61,7 @@ function checkGame(game, path) {
 }
 
 /** Games any configuration can list by id; read from the working directory, like site.toml. */
-export const GAMES_FILE = "src/data/games.toml";
+const GAMES_FILE = "src/data/games.toml";
 let games;
 function knownGames() {
   if (!games) {
@@ -111,8 +118,8 @@ export function validateSiteConfig(config) {
   }
   if (typeof config.location.country !== "string" || !/^[A-Z]{2}$/.test(config.location.country))
     fail("location.country", "must be a two-letter uppercase country code");
-  choice(config.units.temperature, ["celsius", "fahrenheit"], "units.temperature");
-  choice(config.units.wind, ["kmh", "mph"], "units.wind");
+  choice(config.units.temperature, choices["units.temperature"], "units.temperature");
+  choice(config.units.wind, choices["units.wind"], "units.wind");
   if (!Array.isArray(config.content.pictures)) fail("content.pictures", "must be a list");
   for (const source of config.content.pictures) choice(source, Object.keys(PICTURE_SOURCES), "content.pictures");
   for (const kind of sourceTables) {
@@ -137,12 +144,12 @@ export function validateSiteConfig(config) {
   }
   for (const section of ["featured", "didYouKnow", "onThisDay"])
     if (typeof config.content[section] !== "boolean") fail(`content.${section}`, "must be true or false");
-  choice(config.content.radar, ["knmi", "buienradar", "none"], "content.radar");
+  choice(config.content.radar, choices["content.radar"], "content.radar");
   // Inside the KNMI radar grid (49.4-56 N, 0-10.9 E) with room to spare.
   const dutch = country === "NL" && latitude >= 50.7 && latitude <= 53.6 && longitude >= 3.3 && longitude <= 7.3;
   if (config.content.radar !== "none" && !dutch)
     fail("content.radar", `${config.content.radar} requires coordinates in the Netherlands`);
-  choice(config.content.holidays, ["nl", "none"], "content.holidays");
+  choice(config.content.holidays, choices["content.holidays"], "content.holidays");
   if (config.content.holidays === "nl" && country !== "NL") fail("content.holidays", "nl requires country NL");
   if (!Array.isArray(config.games)) fail("games", "must be a list of game tables");
   const ids = new Set();
@@ -168,13 +175,9 @@ export function loadSiteConfig(path = process.env.SITE_CONFIG || "site.toml") {
     throw new Error(`Cannot load site configuration ${path}: ${error.message}`);
   }
   const site = validateSiteConfig(config);
-  // Display settings must not regenerate a household’s daily quiz.
-  const stable = JSON.stringify({ location: site.location, content: site.content }, (_key, value) =>
-    value && typeof value === "object" && !Array.isArray(value)
-      ? Object.fromEntries(Object.entries(value).sort(([a], [b]) => a.localeCompare(b)))
-      : value,
-  );
-  const configKey = createHash("sha256").update(stable).digest("hex").slice(0, 12);
-  // Removing SMK from The Hague changes what is displayed, not the identity of its saved papers.
-  return { site, configKey: configKey === "01ef4a142b54" ? "4cfcae5039df" : configKey };
+  // Only the place decides the day: a content or display change keeps the saved quiz and papers.
+  const { latitude, longitude, timezone } = site.location;
+  const key = createHash("sha256").update(JSON.stringify({ latitude, longitude, timezone })).digest("hex").slice(0, 12);
+  // The Hague keeps the key its saved days were published under when content settings were hashed too.
+  return { site, configKey: key === "e198e9df03ff" ? "4cfcae5039df" : key };
 }

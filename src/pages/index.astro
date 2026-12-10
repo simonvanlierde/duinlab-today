@@ -24,11 +24,7 @@ if (today instanceof Response) return today;
 const asked = Astro.url.searchParams.get("phase");
 const forced = PHASES.includes(asked as SkyPhase);
 const phase = forced ? (asked as SkyPhase) : phaseAt(today.sun, now.getTime());
-const { pictures, word, quote, quiz, weather, onThisDay } = today;
-const sea = today.sea;
-// days stored before the featured article existed have no such key
-const featured = today.featured ?? null;
-const tides = today.tides ?? null;
+const { pictures, word, quote, quiz, weather, onThisDay, featured, tides, sea } = today;
 const events = today.events?.items.length ? today.events : null;
 const eventPreview = previewEvents(events?.items ?? []);
 const eventMore = events?.items.filter((e) => !eventPreview.includes(e)) ?? [];
@@ -39,7 +35,7 @@ const tideTimes = (kind: "high" | "low") =>
     .filter((e) => e.kind === kind)
     .map((e) => e.at)
     .join(" and ");
-const rain = weather ? rainLine(weather.rainNext2h, now, weather.rainCredit.name === "Open-Meteo" ? 15 : 5) : "";
+const rain = weather ? rainLine(weather.rainNext2h, now, weather.rainStepMin) : "";
 const fact = today.didYouKnow[0];
 const heading = longDate(today.date);
 const hasQuiz = !!quiz && quiz.questions.length > 0;
@@ -92,9 +88,9 @@ const what = site.site.description;
 						{rain && (
 							<>
 								{" · "}
-								<a href={(weather.rainCredit ?? weather.credit).url} title={`Rain radar: ${(weather.rainCredit ?? weather.credit).name}`}>
+								<a href={weather.rainCredit.url} title={`Rain radar: ${weather.rainCredit.name}`}>
 									{rain.toLowerCase()}
-									<span class="sr"> (rain radar: {(weather.rainCredit ?? weather.credit).name})</span>
+									<span class="sr"> (rain radar: {weather.rainCredit.name})</span>
 								</a>
 							</>
 						)}

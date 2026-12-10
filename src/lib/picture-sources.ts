@@ -2,7 +2,7 @@
 // the build's config validation (scripts/site-config.mjs) reads it before the site config exists.
 // Adding a source: docs/adding-a-source.md.
 
-export interface PictureSourceInfo {
+interface PictureSourceInfo {
   /** As the About page lists it. */
   name: string;
   /** Who serves the images, as the About page's privacy line names them. */

@@ -3,7 +3,7 @@ import type { Picture } from "../../types";
 import { seededRandom } from "../../util";
 
 /** A picture's fields; `alt` defaults to the title and artist, the size to unknown. */
-export type Fields = Omit<Picture, "alt" | "width" | "height"> & Partial<Pick<Picture, "alt" | "width" | "height">>;
+type Fields = Omit<Picture, "alt" | "width" | "height"> & Partial<Pick<Picture, "alt" | "width" | "height">>;
 
 export function artwork(f: Fields): Picture {
   return {
@@ -18,7 +18,7 @@ export function artwork(f: Fields): Picture {
 const MAX_RATIO = 3;
 
 /** Unknown sizes pass: the pipeline reads them later. */
-export function showable(p: Picture): boolean {
+function showable(p: Picture): boolean {
   if (!p.width || !p.height) return true;
   const ratio = p.width / p.height;
   return ratio <= MAX_RATIO && ratio >= 1 / MAX_RATIO;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allPlayed, isoLocal, localDay, shift, streak } from "../../src/lib/day";
+import { allPlayed, isoLocal, localDay, localMidnight, shift, streak } from "../../src/lib/day";
 
 describe("localDay", () => {
   it("turns over at Amsterdam midnight, not UTC midnight", () => {
@@ -7,6 +7,21 @@ describe("localDay", () => {
     expect(localDay(new Date("2026-11-06T23:00:00Z"))).toBe("2026-11-07");
     // summer time: midnight is 22:00 UTC
     expect(localDay(new Date("2026-07-01T22:00:00Z"))).toBe("2026-07-02");
+  });
+});
+
+describe("localMidnight", () => {
+  it.each([
+    ["Europe/Amsterdam", "2026-03-29", "2026-03-29T00:00:00+01:00"],
+    // the spring-forward day is over: the next midnight is on summer time
+    ["Europe/Amsterdam", "2026-03-30", "2026-03-30T00:00:00+02:00"],
+    ["Europe/Amsterdam", "2026-10-25", "2026-10-25T00:00:00+02:00"],
+    // the clocks jump from 00:00 to 01:00, so the day starts at 01:00
+    ["Atlantic/Azores", "2026-03-29", "2026-03-29T01:00:00+00:00"],
+    ["America/Santiago", "2026-09-06", "2026-09-06T01:00:00-03:00"],
+  ])("finds the start of the day in %s on %s", (timezone, day, start) => {
+    expect(localMidnight(day, timezone)).toBe(Date.parse(start));
+    expect(localDay(new Date(Date.parse(start) - 1), timezone)).toBe(shift(day, -1));
   });
 });
 

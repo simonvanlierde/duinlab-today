@@ -2,8 +2,8 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "smol-toml";
-import { describe, expect, it } from "vitest";
-import { loadSiteConfig, validateSiteConfig } from "../../scripts/site-config.mjs";
+import { describe, expect, it, vi } from "vitest";
+import { choices, fields, loadSiteConfig, validateSiteConfig } from "../../scripts/site-config.mjs";
 import { PICTURE_SOURCES } from "../../src/lib/picture-sources";
 
 type InvalidConfig = {
@@ -17,11 +17,36 @@ type InvalidConfig = {
 const raw = () => parse(readFileSync("site.toml", "utf8")) as unknown as InvalidConfig;
 
 describe("site configuration", () => {
+  const schema = JSON.parse(readFileSync("site.schema.json", "utf8"));
+  const sourceTables = Object.entries(PICTURE_SOURCES).flatMap(([kind, source]) => ("options" in source ? [kind] : []));
+
+  it("offers the validator's sections in the editor schema", () => {
+    expect(Object.keys(schema.properties).sort()).toEqual(
+      [...Object.keys(fields), "games", "pictureDescriptions"].sort(),
+    );
+    expect([...schema.required].sort()).toEqual([...Object.keys(fields), "games"].sort());
+  });
+
+  it.each(Object.entries(fields))(
+    "offers exactly the validator's [%s] settings in the editor schema",
+    (section, keys) => {
+      const tables = section === "content" ? sourceTables : [];
+      const offered = Object.keys(schema.properties[section].properties).filter((key) => !tables.includes(key));
+      expect(offered.sort()).toEqual([...keys].sort());
+      expect([...schema.properties[section].required].sort()).toEqual([...keys].sort());
+    },
+  );
+
+  it.each(Object.entries(choices))("offers exactly the validator's %s choices in the editor schema", (path, list) => {
+    const [section, key] = path.split(".");
+    expect(schema.properties[section].properties[key].enum).toEqual(list);
+  });
+
   it("offers every registered picture source and its settings in the editor schema", () => {
-    const schema = JSON.parse(readFileSync("site.schema.json", "utf8")).properties.content.properties;
-    expect(schema.pictures.items.enum).toEqual(Object.keys(PICTURE_SOURCES));
+    const content = schema.properties.content.properties;
+    expect(content.pictures.items.enum).toEqual(Object.keys(PICTURE_SOURCES));
     for (const [kind, source] of Object.entries(PICTURE_SOURCES)) {
-      if ("options" in source) expect(Object.keys(schema[kind].properties)).toEqual(Object.keys(source.options));
+      if ("options" in source) expect(Object.keys(content[kind].properties)).toEqual(Object.keys(source.options));
     }
   });
 
@@ -222,7 +247,11 @@ describe("site configuration", () => {
     expect(validateSiteConfig(config).content.radar).toBe("knmi");
   });
 
-  it("keeps daily data through display edits and isolates source or location changes", () => {
+  it("keeps The Hague's published days under the key they were stored with", () => {
+    expect(loadSiteConfig("site.toml").configKey).toBe("4cfcae5039df");
+  });
+
+  it("keeps daily data through display and content edits and isolates location changes", () => {
     const dir = mkdtempSync(join(tmpdir(), "site-config-"));
     const path = join(dir, "site.toml");
     const original = readFileSync("examples/evanston.toml", "utf8");
@@ -236,11 +265,45 @@ describe("site configuration", () => {
           .replace('name = "Factmap"', 'name = "A game"'),
       );
       expect(loadSiteConfig(path).configKey).toBe(baseline);
+      writeFileSync(
+        path,
+        original.replace('"apod", "met",', '"apod",').replace("onThisDay = true", "onThisDay = false"),
+      );
+      expect(loadSiteConfig(path).configKey).toBe(baseline);
       writeFileSync(path, original.replace("latitude = 42.0451", "latitude = 42.1"));
       expect(loadSiteConfig(path).configKey).not.toBe(baseline);
-      writeFileSync(path, original.replace('"apod", "met",', '"apod",'));
+      writeFileSync(path, original.replace('timezone = "America/Chicago"', 'timezone = "America/Detroit"'));
       expect(loadSiteConfig(path).configKey).not.toBe(baseline);
     } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("keeps the key when a picture source is added, and refetches to fill it in", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "site-config-"));
+    const path = join(dir, "site.toml");
+    try {
+      const original = readFileSync("examples/evanston.toml", "utf8");
+      writeFileSync(path, original.replace('"apod", "met",', '"apod", "met", "cleveland",'));
+      const before = loadSiteConfig("examples/evanston.toml");
+      const after = loadSiteConfig(path);
+      expect(after.site.content.pictures).toContain("cleveland");
+      expect(after.configKey).toBe(before.configKey);
+      // a day complete under the old settings, as the coordinator stored it
+      const stored = {
+        date: "2026-11-14",
+        pictures: before.site.content.pictures.map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` })),
+        ...{ didYouKnow: [{}], onThisDay: {}, featured: {}, word: {}, quote: {}, quiz: {}, tides: {}, events: {} },
+      } as unknown as import("../../src/lib/build").Day;
+      const incompleteUnder = async (config: typeof before) => {
+        vi.resetModules();
+        vi.doMock("../../src/lib/config", () => config);
+        return (await import("../../src/lib/build")).incomplete(stored, true);
+      };
+      expect(await incompleteUnder(before)).toBe(false);
+      expect(await incompleteUnder(after)).toBe(true);
+    } finally {
+      vi.doUnmock("../../src/lib/config");
       rmSync(dir, { recursive: true, force: true });
     }
   });

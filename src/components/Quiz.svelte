@@ -1,7 +1,7 @@
 <script lang="ts">
 import { onMount, tick } from "svelte";
 import type { Quiz } from "../lib/types";
-import { KEY, loadQuiz, quizStreak, saveQuiz } from "./quiz";
+import { KEY, loadQuiz, mergeSaved, quizStreak, saveQuiz } from "./quiz";
 
 /** `day` is the page's date, which the answers are saved under. */
 let { quiz, day }: { quiz: Quiz; day: string } = $props();
@@ -30,9 +30,7 @@ onMount(() => {
   const open = picks.indexOf(null);
   at = open === -1 ? total : open;
   function sync() {
-    const saved = loadQuiz(quiz, day);
-    const merged = saved.picks.map((pick, i) => pick ?? picks[i] ?? null);
-    const finished = [...new Set([...done, ...saved.done])];
+    const { picks: merged, done: finished } = mergeSaved(loadQuiz(quiz, day), picks, done);
     if (merged.every((pick, i) => pick === picks[i]) && finished.length === done.length) return;
     const waiting = picks[at] === null;
     picks = merged;

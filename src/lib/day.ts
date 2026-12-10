@@ -35,6 +35,19 @@ export function isoLocal(at: Date, timezone = site.location.timezone): string {
 }
 
 /**
+ * The first instant of `day` on the city's clock, in epoch ms. Where the clocks jump forward
+ * at midnight, so that 00:00 never happens, it is the instant they land on.
+ */
+export function localMidnight(day: string, timezone = site.location.timezone): number {
+  const midnight = `${day}T00:00:00`;
+  // guess with the offset at 00:00 UTC, then correct with the offset at that guess
+  const initial = Date.parse(`${midnight}${isoLocal(new Date(`${midnight}Z`), timezone).slice(-6)}`);
+  const corrected = Date.parse(`${midnight}${isoLocal(new Date(initial), timezone).slice(-6)}`);
+  // after a jump at midnight the corrected guess falls on the day before
+  return localDay(new Date(corrected), timezone) < day ? initial : corrected;
+}
+
+/**
  * Consecutive days on which `on` holds, ending `today`. Today not yet done does not break a
  * run that reaches yesterday.
  */
