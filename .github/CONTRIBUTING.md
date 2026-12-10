@@ -22,7 +22,7 @@ request outside the project's scope with a link to this section.
 
 ## Set up and check
 
-The [README](../README.md) says how to install the tools, the dependencies
+[DEVELOPMENT.md](../DEVELOPMENT.md) says how to install the tools, the dependencies
 and the git hooks. `just check` runs the checks CI runs. `just fmt` fixes and
 formats.
 
@@ -54,7 +54,7 @@ and remove it a week later ([how](https://github.com/simonvanlierde/project-temp
 
 ## Make a release
 
-The maintainer runs `just release X.Y.Z`. [Publishing](https://github.com/simonvanlierde/project-templates/blob/main/docs/setup.md#publishing) has the steps and the one-time setup.
+The maintainer runs `just release X.Y.Z`. [Releasing](../docs/releasing.md) has the steps.
 
 ## Tests and code style
 
@@ -64,7 +64,7 @@ fix.
 
 The code follows the style the linters enforce, and `just fmt` applies most of it:
 
-- TypeScript, Astro and Svelte: [Biome](https://biomejs.dev) for lint and format, `astro check` for types.
+- TypeScript, Astro and Svelte: [Biome](https://biomejs.dev) for lint and format, `astro check` and `svelte-check` for types.
 
 Fix every warning a linter or type checker gives. Where a warning is wrong, silence that one line
 and say why in a comment.

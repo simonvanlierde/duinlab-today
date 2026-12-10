@@ -67,53 +67,8 @@ One Worker serves everything ([`src/worker.ts`](src/worker.ts)).
 
 ## Development
 
-Install Node 22.23.4 or later (CI uses 26), [pnpm](https://pnpm.io/installation) and
-[just](https://just.systems/man/en/packages.html). Use the pnpm version pinned by
-`packageManager` in `package.json`.
-
-```sh
-pnpm install
-pnpm exec prek install
-just check
-```
-
-`just check` runs CI's lint, types, unit tests, build, licence check and production dependency audit.
-Checks and builds generate Cloudflare runtime and binding types from `wrangler.jsonc`.
-`pnpm exec prek install` sets up the git hooks, including the commit-message and sign-off checks;
-`just hooks` runs them over the whole repo.
-
-`just dev` starts the dev server in the background. Use `pnpm exec astro dev status` to check it,
-`pnpm exec astro dev logs` to read its output and `pnpm exec astro dev stop` to end it.
-
-`just e2e` runs the browser tests against a production build, after a one-time
-`pnpm exec playwright install chromium`. They include axe scans of today, yesterday, about and 404 pages and
-a print-layout check. It runs the default suite and a separate APOD suite with a fixture key, so no real NASA key is needed. The Worker reads every source from a local fixture server
-([`e2e/fixture-server.mjs`](e2e/fixture-server.mjs)) through the `FIXTURE_ORIGIN` variable, so the tests run
-offline with repeatable content.
-Read [release preparation](docs/releasing.md) before a deployment or release tag.
-
-### Pull request previews
-
-Each ready pull request deploys `duinlab-today-pr-<number>` to workers.dev and posts its address on the
-pull request. Each commit gets a fresh preview cache. The same fixtures as the e2e tests
-([`src/lib/fixtures.ts`](src/lib/fixtures.ts)) answer every source, so the preview Worker never calls a live
-API and shows a full paper on any day. Visitors' browsers still load the pictures from the museums. `env.preview` in `wrangler.jsonc` has no cron and no custom domain.
-Its first deploy creates its own KV namespace, `duinlab-today-pr-<number>-days`. When the pull request
-closes or turns draft, `.github/workflows/preview-retire.yml` deletes the Worker and the namespace, and
-a daily sweep removes any it missed. Previews need `CLOUDFLARE_API_TOKEN` (Workers Scripts and Workers
-KV Storage, edit) and `CLOUDFLARE_ACCOUNT_ID` in the `preview` environment. Pull requests from forks
-and bots get none. To build one locally, run `PREVIEW=local CLOUDFLARE_ENV=preview pnpm run build`, then
-`pnpm exec wrangler dev`.
-
-The social card `public/og.png` is rendered from `docs/og-card.html`. Keep its text inside the centred 630 px
-column, because some link previews crop to it. After editing, run `just og-card`.
-
-For the NASA slide, put a line `NASA_API_KEY=<your key>` in `.dev.vars` for local runs. In
-production it is a Worker secret (`pnpm wrangler secret put NASA_API_KEY`). Without a key the
-strip has no NASA slide. The tests don't need it.
-
-NASA leads the picture strip when available. If its API returns a placeholder or fails, the
-Worker reads the same day's image, credit and description from NASA's official APOD feed.
+[DEVELOPMENT.md](DEVELOPMENT.md) says how to set up, check and test the code.
+[CONTRIBUTING](.github/CONTRIBUTING.md) says how to propose a change.
 
 ## Data
 
