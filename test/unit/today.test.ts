@@ -256,6 +256,15 @@ describe("canonical day publication", () => {
     expect(buildDay).not.toHaveBeenCalled();
   });
 
+  it("refills an incomplete day whose build time can't be read", async () => {
+    durable.set("day", { ...day("published"), generatedAt: "not a date" });
+    buildOffline();
+    expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
+    expect(refill).toHaveBeenCalledTimes(1);
+    await refill.mock.calls[0]?.[0];
+    expect(durable.get("day")).toMatchObject({ generatedAt: NOW.toISOString(), quiz: day("published").quiz });
+  });
+
   it("reads yesterday through its own canonical owner and expires after two Amsterdam days", async () => {
     store.set(`day/v3/${configKey}/2026-11-09`, JSON.stringify({ ...day("yesterday"), date: "2026-11-09" }));
     expect((await getYesterday(NOW))?.quiz).toEqual(day("yesterday").quiz);
@@ -277,6 +286,8 @@ describe("canonical day publication", () => {
       const paper = date === "2026-11-09" ? await getYesterday(NOW) : await getToday(NOW);
       expect(paper?.quiz).toEqual(day("published").quiz);
       expect(paper?.pictures).toEqual([pictures[0]]);
+      // checked before any background refill could run: none was started
+      expect(refill).not.toHaveBeenCalled();
       expect(buildDay).not.toHaveBeenCalled();
     },
   );

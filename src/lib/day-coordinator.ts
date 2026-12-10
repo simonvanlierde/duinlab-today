@@ -50,7 +50,10 @@ export class DayCoordinator extends DurableObject<typeof env> {
     const now = new Date(instant);
     const stored = await this.read(localDay(now));
     if (!stored) return this.refresh(instant);
-    if (incomplete(stored, !!this.env.NASA_API_KEY) && now.getTime() - Date.parse(stored.generatedAt) >= RETRY_MS) {
+    // written as !(age < RETRY_MS) so an unreadable generatedAt (NaN) refills too
+    if (incomplete(stored, !!this.env.NASA_API_KEY) && !(now.getTime() - Date.parse(stored.generatedAt) < RETRY_MS)) {
+      // The answer doesn't wait for the refill; waitUntil keeps the object from being evicted
+      // until it settles (up to 15 minutes).
       this.ctx.waitUntil(
         this.refresh(instant).catch((error) => logWarn("day refresh failed", { date: localDay(now), error })),
       );
