@@ -1,5 +1,5 @@
 // Quiz answers and finished days, kept in this browser only: the quiz island reads and writes them.
-import { localDay, streak } from "../lib/day";
+import { streak } from "../lib/day";
 import type { Quiz } from "../lib/types";
 
 export const KEY = "today.quiz.v1";
@@ -8,10 +8,12 @@ export const KEY = "today.quiz.v1";
 export const signature = (quiz: Quiz) => quiz.questions.map((q) => q.question).join("\n");
 
 /**
- * Today's picks for `quiz` (null where unanswered) and the days on which every question was
- * answered. Picks saved on another day or for other questions are dropped.
+ * The picks for `quiz` on `day`, the page's date (null where unanswered), and the days on which
+ * every question was answered. Picks saved on another day or for other questions are dropped.
+ * The day comes from the page, not the clock: a tab left open past midnight still shows that
+ * day's quiz.
  */
-export function loadQuiz(quiz: Quiz, day = localDay()): { picks: (number | null)[]; done: string[] } {
+export function loadQuiz(quiz: Quiz, day: string): { picks: (number | null)[]; done: string[] } {
   let picks: (number | null)[] = quiz.questions.map(() => null);
   let done: string[] = [];
   try {
@@ -34,7 +36,7 @@ export async function saveQuiz(
   quiz: Quiz,
   picks: (number | null)[],
   done: string[],
-  day = localDay(),
+  day: string,
 ): Promise<{ picks: (number | null)[]; done: string[] }> {
   const save = () => {
     const saved = loadQuiz(quiz, day);
@@ -64,5 +66,5 @@ export async function saveQuiz(
   return save();
 }
 
-/** Consecutive days with the whole quiz answered, ending today or yesterday. */
-export const quizStreak = (done: string[], day = localDay()) => streak((d) => done.includes(d), day);
+/** Consecutive days with the whole quiz answered, ending on `day` or the day before. */
+export const quizStreak = (done: string[], day: string) => streak((d) => done.includes(d), day);
