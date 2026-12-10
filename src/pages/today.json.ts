@@ -1,6 +1,7 @@
 import type { APIRoute } from "astro";
 import { allFailed } from "../lib/build";
 import { getToday } from "../lib/today";
+import { logWarn } from "../lib/util";
 
 const CORS = { "access-control-allow-origin": "*" };
 
@@ -16,7 +17,7 @@ export const GET: APIRoute = async () => {
       },
     });
   } catch (err) {
-    console.warn(`today.json failed: ${err}`);
+    logWarn("today.json failed", { error: err });
     return Response.json({ error: "unavailable" }, { status: 503, headers: { "cache-control": "no-store", ...CORS } });
   }
 };

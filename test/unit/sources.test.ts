@@ -1023,8 +1023,10 @@ describe("hardening", () => {
     vi.stubGlobal("fetch", async () => new Response("", { status: 429 }));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     await safe("apod", () => getText("https://api.nasa.gov/planetary/apod?api_key=SECRET"));
-    expect(warn.mock.calls[0]?.[0]).toContain("api.nasa.gov/planetary/apod: HTTP 429");
-    expect(warn.mock.calls[0]?.[0]).not.toContain("SECRET");
+    // one structured object per failure, with no query string in it
+    expect(warn.mock.calls[0]).toEqual([
+      { msg: "source failed", source: "apod", error: "api.nasa.gov/planetary/apod: HTTP 429" },
+    ]);
     warn.mockRestore();
   });
 

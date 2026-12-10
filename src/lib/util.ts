@@ -4,28 +4,20 @@ import { site } from "./config";
 const UA = `duinlab-today/1.0 (${site.site.url})`;
 const TIMEOUT_MS = 4000;
 
-// e2e only: wrangler dev sets FIXTURE_ORIGIN; outside the Worker (unit tests) the module is absent
-const fixtureOrigin = import("cloudflare:workers").then(
-  (m) => m.env.FIXTURE_ORIGIN,
-  () => undefined,
-);
-
-/** `https://host/path?q` as `${FIXTURE_ORIGIN}/host/path?q` when that var is set, else `url`. */
-async function upstream(url: string): Promise<string> {
-  const origin = await fixtureOrigin;
-  return origin ? `${origin}/${url.replace(/^https:\/\//, "")}` : url;
-}
-
 /** True in a pull request preview build: fixtures answer every upstream request. */
 declare const __PREVIEW__: boolean;
+/** The e2e fixture server's origin in an e2e build, else "": production bundles leave the rewrite out. */
+declare const __FIXTURE_ORIGIN__: string;
 
 /** Whether fixtures answer every source (e2e and previews): they are dated today at any hour. */
-export const fromFixtures = async () => __PREVIEW__ || !!(await fixtureOrigin);
+export const fromFixtures = () => __PREVIEW__ || __FIXTURE_ORIGIN__ !== "";
 
 /** `fetch` for a source: the fixture server in e2e, the built-in fixtures in a preview. */
 export async function upstreamFetch(url: string, init: RequestInit): Promise<Response> {
   if (__PREVIEW__) return (await import("./preview-fixtures")).fixtureResponse(url);
-  return fetch(await upstream(url), init);
+  // `https://host/path?q` becomes `${origin}/host/path?q`
+  if (__FIXTURE_ORIGIN__) return fetch(`${__FIXTURE_ORIGIN__}/${url.replace(/^https:\/\//, "")}`, init);
+  return fetch(url, init);
 }
 
 /** `post` sends that body as JSON with a POST. */
@@ -51,12 +43,21 @@ export async function getJson<T>(url: string, accept = "application/json"): Prom
   return JSON.parse(await getText(url, accept)) as T;
 }
 
+/** Logs one JSON object, so Workers Logs can filter on each field. */
+export function logWarn(msg: string, { error, ...fields }: { source?: string; date?: string; error?: unknown } = {}) {
+  console.warn({
+    msg,
+    ...fields,
+    ...(error !== undefined && { error: error instanceof Error ? error.message : String(error) }),
+  });
+}
+
 /** Runs a source; any failure (network, timeout, unexpected shape) becomes null. */
 export async function safe<T>(name: string, run: () => Promise<T | null>): Promise<T | null> {
   try {
     return await run();
   } catch (err) {
-    console.warn(`source ${name} failed: ${err instanceof Error ? err.message : err}`);
+    logWarn("source failed", { source: name, error: err });
     return null;
   }
 }

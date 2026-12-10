@@ -66,6 +66,7 @@ Before you upgrade:
 
 - The build tools' transitive `ws` dependency is pinned to 8.23.0 for GHSA-37g9-w4hg-h9qr.
 - A day read back from the KV mirror is rebuilt instead of shown when it is for another date or carries a link that isn't https ([assurance case](docs/assurance-case.md#trust-boundaries)).
+- The `Permissions-Policy` header also turns off payments, USB and the Topics API.
 
 ## [0.2.0] - 2026-11-26
 

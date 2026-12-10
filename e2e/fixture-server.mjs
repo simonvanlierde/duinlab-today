@@ -1,5 +1,5 @@
-// Canned upstream answers for e2e. The Worker runs with FIXTURE_ORIGIN pointing here, and
-// getText (src/lib/util.ts) asks `${FIXTURE_ORIGIN}/<host>/<path>?<query>` in place of
+// Canned upstream answers for e2e. The e2e build sets FIXTURE_ORIGIN to this server, and
+// upstreamFetch (src/lib/util.ts) asks `${FIXTURE_ORIGIN}/<host>/<path>?<query>` in place of
 // `https://<host>/<path>?<query>`. The answers live in src/lib/fixtures.ts, shared with
 // pull request previews.
 import { readFileSync } from "node:fs";
