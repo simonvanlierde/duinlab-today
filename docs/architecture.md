@@ -78,7 +78,7 @@ fails the day.
 - `src/components/boot.ts`: the inline sky script. It moves the sky, the sun, the moon and the planets with the browser clock.
 - `src/components/sky.ts`: the sky colour table and body positions. The server and the boot script both use them.
 - `src/lib/moon.ts`: the moon, the bright star and the planets' altitude, cheap enough for the browser.
-- `src/components/Pictures.astro`: the picture strip. Its script adds the arrows, dots and the full-size viewer.
+- `src/components/Pictures.astro` and `src/components/pictures.ts`: the picture strip. The script adds the arrows, dots and the full-size viewer. `src/components/viewer.ts` holds its arithmetic: slide index, zoom, framing and swipes.
 - `src/lib/backdrop.ts`: finds a picture's plain backdrop, so the viewer can crop it.
 - `src/components/Quiz.svelte` and `src/components/quiz.ts`: the quiz island and its saved answers.
 - `src/components/Games.svelte` and `src/components/games.svelte.ts`: the games island, its played marks and streaks.
