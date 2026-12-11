@@ -14,7 +14,15 @@ describe("UV line", () => {
     [6, "UV 6 at midday: sunscreen weather"],
     [9.2, "UV 9 at midday: sunscreen weather"],
   ])("UV max %s gives %s", (uv, line) => {
-    expect(uvLine(uv)).toBe(line);
+    expect(uvLine(uv, "2026-06-21T20:00:00Z", new Date("2026-06-21T12:00:00Z"))).toBe(line);
+  });
+
+  it.each([
+    ["2026-06-21T19:59:59Z", "UV 7 at midday: sunscreen weather"],
+    ["2026-06-21T20:00:00Z", null],
+    ["2026-06-21T23:00:00Z", null],
+  ])("at %s, with sunset at 20:00Z, gives %s", (now, line) => {
+    expect(uvLine(7, "2026-06-21T20:00:00Z", new Date(now))).toBe(line);
   });
 
   it("reads the day's UV max, and keeps the weather when it is missing", () => {
@@ -68,6 +76,17 @@ describe("aurora line", () => {
     expect(auroraTonight(bins(kp), [last, night], noon, 7)?.kp ?? null).toBe(shown);
   });
 
+  it("leaves out tonight's bins that are already over", () => {
+    const storm: KpBin[] = [
+      [Date.parse("2026-12-11T21:00:00Z"), 7],
+      [Date.parse("2026-12-12T00:00:00Z"), 3],
+      [Date.parse("2026-12-12T03:00:00Z"), 3],
+    ];
+    expect(auroraTonight(storm, [last, night], new Date("2026-12-11T23:59:00Z"), 7)?.kp).toBe(7);
+    expect(auroraTonight(storm, [last, night], new Date("2026-12-12T00:00:00Z"), 7)).toBeNull();
+    expect(auroraTonight(storm, [last, night], new Date("2026-12-12T04:00:00Z"), 7)).toBeNull();
+  });
+
   it("counts a bin that starts before dusk and runs into the night", () => {
     expect(auroraTonight(bins(7, "2026-12-11T15:00:00Z"), [last, night], noon, 7)?.kp).toBe(7);
   });
@@ -114,19 +133,30 @@ describe("weather warning line", () => {
     expect(parseNwsAlerts({ features: [feature({ ...base, severity })] })).toHaveLength(kept ? 1 : 0);
   });
 
-  it("drops cancellations, sorts by severity and falls back to the message expiry", () => {
+  it("drops cancellations, sorts by severity then start, and keeps one per event", () => {
     const warnings = parseNwsAlerts({
       features: [
-        feature({ ...base, event: "Wind Advisory", severity: "Moderate", ends: null }),
+        feature({ ...base, event: "Wind Advisory", severity: "Moderate" }),
         feature({ ...base, messageType: "Cancel" }),
+        feature({ ...base, event: "Flood Warning", onset: "2026-12-11T09:00:00-06:00" }),
+        feature({ ...base, onset: "2026-12-11T12:00:00-06:00" }),
         feature(base),
       ],
     });
-    expect(warnings.map((w) => [w.event, w.until])).toEqual([
-      ["Winter Storm Warning", base.ends],
-      ["Wind Advisory", base.expires],
+    expect(warnings.map((w) => [w.event, w.from])).toEqual([
+      ["Winter Storm Warning", base.onset],
+      ["Flood Warning", "2026-12-11T09:00:00-06:00"],
+      ["Wind Advisory", base.onset],
     ]);
     expect(() => parseNwsAlerts({ title: "error" })).toThrow();
+  });
+
+  it("takes the end from ends only, never the message expiry, and keeps an open-ended warning", () => {
+    const [w] = parseNwsAlerts({ features: [feature({ ...base, ends: null })] }) as [Warning];
+    expect(w.until).toBeNull();
+    // past the message's expires (21:00Z): the hazard goes on until a fetch no longer lists it
+    expect(activeWarnings([w], new Date("2026-12-11T22:00:00Z"))).toHaveLength(1);
+    expect(warningLine(w, new Date("2026-12-11T14:00:00Z"))).toBe("Severe: Winter Storm Warning");
   });
 
   it("drops a cached warning once it has ended", () => {

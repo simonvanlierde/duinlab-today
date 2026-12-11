@@ -21,7 +21,8 @@ const SEA_LIFE = { ttl: 60 * 60, stale: 6 * 60 * 60 };
 const RECIPES_LIFE = { ttl: 3 * 60 * 60, stale: 6 * 60 * 60 };
 // SWPC issues the Kp forecast a few times a day
 const KP_LIFE = { ttl: 3 * 60 * 60, stale: 6 * 60 * 60 };
-// a new warning should show within minutes; an ended one is dropped on read by activeWarnings
+// a new warning should show within minutes; one the NWS cancels early stays up to 10 minutes, or
+// while the NWS is down, until the cached list ages out (70 minutes after its last fetch)
 const WARNINGS_LIFE = { ttl: 10 * 60, stale: 60 * 60 };
 /** A failed fetch is retried after a minute, not on every request, and never served stale. */
 const FAILED = { ttl: 60, stale: 0 };

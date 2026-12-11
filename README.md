@@ -100,7 +100,7 @@ are:
 | `pictures` | one per enabled source, in configured order | `[]` |
 | `recipes` | up to nine recipes (`title`, `url`, `source`), three per site | `[]` |
 | `aurora` | tonight's forecast `kp`, only when it reaches the level the configured latitude needs | `null`, also on a quiet night |
-| `warnings` | active weather warnings (`severity`, `event`, `from`, `until`), most severe first | `[]`, also when none is active or `content.warnings` is `none` |
+| `warnings` | active weather warnings (`severity`, `event`, `from`, `until`), most severe first; `until` is `null` when the alert names no end | `[]`, also when none is active or `content.warnings` is `none` |
 
 Pictures may include an optional `explanation`, `descriptionUrl` or `licenseUrl` from the source.
 

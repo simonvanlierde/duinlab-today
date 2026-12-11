@@ -23,12 +23,15 @@ interface Props {
   messageType?: unknown;
   onset?: unknown;
   ends?: unknown;
-  expires?: unknown;
 }
 
 const instant = (value: unknown) => (typeof value === "string" && Number.isFinite(Date.parse(value)) ? value : null);
 
-/** The point's active alerts worth a line, most severe first; [] when there are none. */
+/**
+ * The point's active alerts worth a line: most severe first, then the earliest to start, one per
+ * event. `until` comes from `ends` only: `expires` is when the message lapses, and the NWS
+ * reissues it before then while the hazard goes on.
+ */
 export function parseNwsAlerts(raw: unknown): Warning[] {
   const features = (raw as { features?: unknown })?.features;
   if (!Array.isArray(features)) throw new Error("NWS alerts are not a feature list");
@@ -42,17 +45,26 @@ export function parseNwsAlerts(raw: unknown): Warning[] {
           severity,
           event: p.event.trim(),
           from: instant(p.onset),
-          until: instant(p.ends) ?? instant(p.expires),
+          until: instant(p.ends),
           credit: NWS,
         },
       ];
     })
-    .sort((a, b) => SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity));
+    .sort(
+      (a, b) =>
+        SEVERITY.indexOf(a.severity) - SEVERITY.indexOf(b.severity) ||
+        Date.parse(a.from ?? "") - Date.parse(b.from ?? "") ||
+        0,
+    )
+    .filter((w, i, all) => all.findIndex((x) => x.event === w.event) === i);
 }
 
 export const fetchWarnings = () =>
   safe("nws alerts", async () => parseNwsAlerts(await getJson(NWS_URL, "application/geo+json")));
 
-/** The cached warnings that have not ended by `now`; a cached list can outlive an alert. */
+/**
+ * The cached warnings whose hazard has not ended by `now`. One without an end stays until a
+ * fetch no longer lists it.
+ */
 export const activeWarnings = (warnings: Warning[] | null, now: Date): Warning[] =>
   (warnings ?? []).filter((w) => !w.until || Date.parse(w.until) > now.getTime());

@@ -62,6 +62,8 @@ export function auroraTonight(
   const night = nights.find((n) => Date.parse(n.dawn) > now.getTime());
   if (!bins || !night || needed === null) return null;
   const [dusk, dawn] = [Date.parse(night.dusk), Date.parse(night.dawn)];
-  const kp = Math.max(...bins.filter(([start]) => start < dawn && start + BIN_MS > dusk).map(([, k]) => Math.round(k)));
+  // bins already over don't count: at 04:00 an evening storm is past
+  const from = Math.max(dusk, now.getTime());
+  const kp = Math.max(...bins.filter(([start]) => start < dawn && start + BIN_MS > from).map(([, k]) => Math.round(k)));
   return kp >= needed ? { kp, credit: SWPC } : null;
 }

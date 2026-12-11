@@ -114,9 +114,9 @@ export const temperatureUnit = site.units.temperature === "fahrenheit" ? "°F" :
 /** WHO's UV index scale calls 6 and above "high": the first level that asks for sun protection. */
 export const UV_HIGH = 6;
 
-/** "UV 7 at midday: sunscreen weather", or null below UV_HIGH or without a reading. */
-export function uvLine(uvMax: number | null): string | null {
-  if (uvMax === null) return null;
+/** "UV 7 at midday: sunscreen weather", or null below UV_HIGH, without a reading, or after `sunset`. */
+export function uvLine(uvMax: number | null, sunset: string, now: Date): string | null {
+  if (uvMax === null || now.getTime() >= Date.parse(sunset)) return null;
   const uv = Math.round(uvMax);
   return uv >= UV_HIGH ? `UV ${uv} at midday: sunscreen weather` : null;
 }
