@@ -28,6 +28,8 @@ Before you upgrade:
 - `content.warnings` chooses the warnings source: `nws` (the default in the US) or `none`. Europe has no warnings source yet: MeteoAlarm's terms ask for updates within 10 minutes, which a cached page can't promise.
 - The quote is Wikiquote's quote of the day, credited with its licence (CC BY-SA 4.0). ZenQuotes fills in when Wikiquote has no quote for the date or its quote runs past 400 characters. In `/today.json` its `credit` links the quote's page and the new `quote.license` names the licence.
 - `/feed.xml`, an Atom feed with an entry for today and for yesterday: the date, the featured article, the word and the first picture. Both entries link to the front page.
+- A release attaches a CycloneDX SBOM of the runtime dependencies, with a signed provenance bundle.
+- [Interface](docs/interface.md) lists the URL parameter and the data endpoints.
 - Once you've played every game and answered the quiz, the end of the page says "That's the paper." and gives tomorrow's sunrise. The line used to sit under the games.
 - The picture viewer frames a small object on a plain museum backdrop so it fills the screen; "Whole picture" shows all of it. A click or tap zooms in where you point, a mouse drag pans, and a swipe down closes the viewer.
 

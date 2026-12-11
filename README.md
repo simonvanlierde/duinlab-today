@@ -108,6 +108,8 @@ A Wikiquote `quote` has a `license`, and its `text` keeps a poem's line breaks a
 
 `/feed.xml` is an Atom feed with one entry for today and one for yesterday, while it is still kept.
 
+[Interface](docs/interface.md) lists the URL parameter and the data endpoints.
+
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the
 local clock, and `mm` is mm per hour: 5-minute steps from KNMI's radar nowcast (`rain/v1` in KV)
 or Buienradar's radar, or 15-minute steps from Open-Meteo when both are unavailable (`weather.rainCredit` says which, `weather.rainStepMin` the step in minutes).
