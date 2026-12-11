@@ -331,11 +331,19 @@ jobs:
 
       # Built here, not downloaded: wrangler finds the adapter's generated config through
       # .wrangler/deploy/config.json, which the build writes outside dist/.
-      # An empty FIXTURE_ORIGIN keeps the e2e fixture redirect out of the deployed bundle.
+      # An empty FIXTURE_ORIGIN and FIXTURE_NOW keep the e2e fixture redirect and fixed clock
+      # out of the deployed bundle. A fixed clock shows as `new Date(<epoch ms>)`, which the
+      # minifier may write as 17975376e5.
       - if: steps.gate.outputs.run == 'true'
         env:
           FIXTURE_ORIGIN: ""
-        run: pnpm run build
+          FIXTURE_NOW: ""
+        run: |
+          pnpm run build
+          if grep -rEq 'new Date\(([0-9]{11,}|[0-9.]+e[0-9]+)\)' dist/server; then
+            echo "::error::the server bundle has a fixed clock: FIXTURE_NOW was set at build time"
+            exit 1
+          fi
 
       # The route (today.duinlab.nl) is in wrangler.jsonc, so no --domain.
       - if: steps.gate.outputs.run == 'true'
