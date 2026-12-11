@@ -154,6 +154,19 @@ describe("canonical day publication", () => {
     expect(kv.put).not.toHaveBeenCalled();
   });
 
+  it("stores a retry that found nothing new without writing KV again", async () => {
+    durable.set("day", day("same"));
+    const later = new Date(NOW.getTime() + 15 * 60_000);
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: later.toISOString() });
+    await owner.refresh(later.toISOString());
+    expect(durable.get("day")?.generatedAt).toBe(later.toISOString());
+    expect(kv.put).not.toHaveBeenCalled();
+    // a retry that filled something is mirrored
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: later.toISOString(), word: {} });
+    await owner.refresh(later.toISOString());
+    expect(kv.put).toHaveBeenCalledTimes(1);
+  });
+
   it("fits a complete stored day to the configuration when a refresh finds it", async () => {
     const pictures = [...PICTURE_ORDER].reverse().map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` }));
     durable.set("day", {
