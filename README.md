@@ -103,7 +103,7 @@ are:
 | `warnings` | active weather warnings (`severity`, `event`, `from`, `until`), most severe first; `until` is `null` when the alert names no end | `[]`, also when none is active or `content.warnings` is `none` |
 
 Pictures may include an optional `explanation`, `descriptionUrl` or `licenseUrl` from the source.
-A Wikiquote `quote` has a `url` for its page, and its `text` keeps a poem's line breaks as `\n`.
+A Wikiquote `quote` has a `license`, and its `text` keeps a poem's line breaks as `\n`.
 
 `/feed.xml` is an Atom feed with one entry for today and one for yesterday, while it is still kept.
 

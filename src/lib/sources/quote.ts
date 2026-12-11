@@ -27,10 +27,17 @@ export const wikiquotePage = (date: string) =>
     year: "numeric",
   }).format(new Date(`${date}T12:00:00Z`))}`;
 
-/** One template field's wikitext as plain text, with line breaks kept; null if a template is left. */
+/**
+ * One template field's wikitext as plain text; null if a template is left. A `<br>` or a new
+ * paragraph is a line break (a poem's lines), and a lone newline is a space, as MediaWiki renders it.
+ */
 function plain(wikitext: string): string | null {
   const text = wikitext
     .replace(/<!--[\s\S]*?(-->|$)/g, "")
+    // footnotes: <ref name="x" /> and <ref>…</ref>
+    .replace(/<ref\b[^>]*\/>|<ref\b[^>]*>[\s\S]*?<\/ref>/gi, "")
+    .replace(/\n\s*\n/g, "<br>")
+    .replace(/\n/g, " ")
     .replace(/<br\s*\/?>|<\/p>\s*<p>/gi, "\n")
     .replace(/'{2,}/g, "")
     // [[target|label]] and [[target]] read as their label; [url label] as its label
@@ -58,8 +65,11 @@ export function parseWikiquote(body: unknown, date: string): Quote | null {
   return {
     text,
     author,
-    url: `https://en.wikiquote.org/wiki/${encodeURI(wikiquotePage(date).replaceAll(" ", "_"))}`,
-    credit: { name: "Wikiquote (CC BY-SA 4.0)", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
+    credit: {
+      name: "Wikiquote",
+      url: `https://en.wikiquote.org/wiki/${encodeURI(wikiquotePage(date).replaceAll(" ", "_"))}`,
+    },
+    license: { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
   };
 }
 

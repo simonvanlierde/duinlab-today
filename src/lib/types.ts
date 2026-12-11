@@ -71,9 +71,9 @@ export interface Quote {
   /** Lines of a poem or song are separated by "\n". */
   text: string;
   author: string;
-  /** The quote's own page, when the source has one (Wikiquote); `credit` then links the licence. */
-  url?: string;
   credit: Credit;
+  /** The quote's licence, when the source names one (Wikiquote: CC BY-SA 4.0). */
+  license?: Credit;
 }
 
 export interface QuizQuestion {

@@ -58,11 +58,12 @@ test("renders the sky, every section from the fixtures, and the eight games", as
     'I NEVER hear the word "escape"\nWithout a quicker blood,',
   );
   const quoteBy = page.locator(".quote:visible figcaption");
-  await expect(quoteBy.getByRole("link", { name: "Emily Dickinson" })).toHaveAttribute(
+  await expect(quoteBy).toContainText("Emily Dickinson Wikiquote (CC BY-SA 4.0)");
+  await expect(quoteBy.getByRole("link", { name: "Wikiquote" })).toHaveAttribute(
     "href",
     /^https:\/\/en\.wikiquote\.org\/wiki\/Wikiquote:Quote_of_the_day\//,
   );
-  await expect(quoteBy.getByRole("link", { name: "Wikiquote (CC BY-SA 4.0)" })).toHaveAttribute(
+  await expect(quoteBy.getByRole("link", { name: "CC BY-SA 4.0" })).toHaveAttribute(
     "href",
     "https://creativecommons.org/licenses/by-sa/4.0/",
   );

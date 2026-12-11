@@ -388,8 +388,8 @@ describe("parsers", () => {
     expect(parseWikiquote(wikiquote, "2026-12-10")).toEqual({
       text: 'I NEVER hear the word "escape"\nWithout a quicker blood,\nA sudden expectation,\nA flying attitude.\nI never hear of prisons broad\nBy soldiers battered down,\nBut I tug childish at my bars,—\nOnly to fail again!',
       author: "Emily Dickinson",
-      url: "https://en.wikiquote.org/wiki/Wikiquote:Quote_of_the_day/December_10,_2026",
-      credit: { name: "Wikiquote (CC BY-SA 4.0)", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
+      credit: { name: "Wikiquote", url: "https://en.wikiquote.org/wiki/Wikiquote:Quote_of_the_day/December_10,_2026" },
+      license: { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
     });
   });
 
@@ -401,6 +401,11 @@ describe("parsers", () => {
   it.each([
     ["a labelled link and bold", wikitext("If a [[Human|man]] has '''talent'''"), "If a man has talent"],
     ["an editor's note in the author", wikitext("Be brief.", "Thomas Wolfe<!-- a note --> "), "Be brief."],
+    [
+      "footnotes and a wrapped line",
+      wikitext('Be brief,<ref name="src">Letters, p. 4</ref>\nand be gone.<ref name="src" />\n\nThen <br/> stop.'),
+      "Be brief, and be gone.\nThen\nstop.",
+    ],
     ["a missing page", { query: { pages: [{ title: "x", missing: true }] } }, null],
     ["a template left in the quote", wikitext("Hello {{sic}} there"), null],
     ["a quote too long for the page", wikitext("word ".repeat(100)), null],
