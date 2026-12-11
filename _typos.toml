@@ -8,6 +8,8 @@ ontext = "ontext"
 [default.extend-words]
 # The Art Institute of Chicago's domain (artic.edu).
 artic = "artic"
+# CelesTrak, the orbit data service.
+Trak = "Trak"
 # Astronomy: positions corrected for precession.
 precessed = "precessed"
 # Dutch field names in the Rijkswaterstaat tide API.

@@ -118,7 +118,7 @@ describe("CelesTrak requests", () => {
     });
     let asked = 0;
     vi.stubGlobal("fetch", async (url: string) => {
-      if (!url.includes("celestrak.org")) return new Response("", { status: 503 });
+      if (new URL(url).hostname !== "celestrak.org") return new Response("", { status: 503 });
       asked++;
       return answer();
     });
