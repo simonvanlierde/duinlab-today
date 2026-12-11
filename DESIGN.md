@@ -22,74 +22,50 @@ typography:
 
 # Design System: duinlab-today
 
+These are the principles behind the design, not a spec. The code holds the current sizes,
+breakpoints and wording. Change those freely when the result reads better; change a principle here
+when it no longer holds.
+
 ## Overview
 
-A finite morning paper for a household in The Hague, open to anyone. Keep its living
-sky, dune horizon, sourced images and quiet editorial rules. The paper is Read; the image
-itself is Experience, with the controls supporting it. [PRODUCT.md](PRODUCT.md) holds product constraints.
-The tokens above are the `--ink`, `--mute`, `--lit` and `--lit-text` variables in `src/styles/global.css`, which stay the source.
+A finite morning paper for a household in The Hague, open to anyone. The paper is for reading; the
+pictures are the experience, and the controls serve them. [PRODUCT.md](PRODUCT.md) holds the
+product constraints.
 
-## Colors
+## Colour
 
-The sky's four stops and ground come from sun altitude in sky.ts; do not freeze them into a
-single palette. Ground determines light/dark ink. Orange (`lit`) means played games; quiz answers use
-ink. White occasion text keeps the same readable foreground role as the date. Rules are ink
-mixed at 16%; secondary ground is ink mixed at 5%. Keep source credits legible in both grounds.
+The sky follows the real sun, so its colours come from the sun's altitude, never from a fixed
+palette. The ground decides between light and dark ink. Orange (`lit`) marks what you've played.
+Text on the sky and source credits stay legible in every phase; the contrast test checks this.
 
 ## Typography
 
-Self-host Literata regular/italic for reading, Barlow Semi Condensed 500/600 for labels,
-controls, credits and numerals. Use tabular numerals for weather, times and counts. Body text
-stays 1rem when compacting the desktop. Source credits wrap with long names. Keep explicit spaces
-at Astro inline boundaries: they are content, and margins don't replace them.
+Literata for reading, Barlow Semi Condensed for labels, controls, credits and numerals, both
+self-hosted. Numbers that line up (weather, times, counts) use tabular numerals. Body text stays
+at a comfortable reading size on every screen.
 
 ## Layout
 
-The paper leads on phones: pictures, facts/word/quiz, games, article, history and quote. At 1100px
-it becomes pictures/article/history, reading/quote, and a game rail. Recipes and local events follow, paired from
-900px. The container tops out at 1344px, with 16px gutters and 24px from 700px.
+Phones come first, with the pictures leading. Wider screens add columns rather than stretch them.
+Typical content fits a laptop screen without scrolling, but never clip reading to force a fit.
 
-At 640px and below, use tighter
-section spacing and a 40px horizon band; game hit areas stay 44px. Typical content fits at
-1280×600, while unusually long daily content can scroll. Do not clip reading to force a fit.
+## Depth and shape
 
-## Elevation & Depth
+The paper is flat, with editorial rules between sections: no cards, frosted glass or decorative
+depth. Only the almanac and the picture viewer float above it. Shapes follow their subjects:
+round sky bodies, rectangular artwork.
 
-The paper stays flat with editorial rules. The almanac floats above a dimmed sky. The viewer
-uses the page's own ground and a sky-toned backdrop. No cards, frosted glass or decorative depth.
+## Pictures
 
-## Shapes
+Show artwork whole: rectangular, uncropped, with its credit and licence linked. The viewer is
+for looking closely, and any crop it makes can be undone in one step. Browsing should work by
+touch, mouse and keyboard.
 
-Round sky bodies and game marks reflect their subjects. Picture selectors are 8px circles
-inside 44px buttons. Keep the artwork rectangular, uncropped and contained; the viewer may crop
-only plain studio backdrop, and one control brings back the whole picture.
+## Do's and don'ts
 
-## Components
-
-The 6:5 picture frame stays put between slides and gets shorter on low screens.
-The caption links the title to the source page. Keep separate links for licences, not museum home
-pages. Browsing controls sit directly below the current caption. Source notes appear only in the viewer.
-Touch browsing uses swipe or dots, and the dots wrap
-when they run out of room. Fine-pointer arrows appear from 480px. The image
-link hints on hover/focus and opens originals in a viewer, with preview fallback and source links.
-The viewer grows out of the opened picture, shows the preview at once and swaps in the original
-when it arrives. A small subject on a plain backdrop opens framed. A click or tap zooms at that
-point, a mouse drag pans, and a swipe down closes.
-The picture count sits between the browsing buttons. On wide screens all controls sit beside the image.
-Every page uses the same fixed dune shape and horizon insets.
-NASA leads when available. If its API returns a logo placeholder, the official APOD feed supplies the image.
-
-The almanac places the selected object's real, live node first, followed by Sun and moon,
-Planets tonight and At Scheveningen groups. Restore original group order on the next selection.
-Planet names and observing windows align without turning facts into cards.
-
-Games mark on opening, with browser-local streaks and no undo. About explains this directly.
-The quiz's existing dawn glow, score, review and end-of-paper line are the quiet completion
-moment; keep them as they are. Reduced-motion preferences stop animation.
-
-## Do's and Don'ts
-
-Preserve source credits, all the games, keyboard focus restoration, no-JavaScript reading and
-missing-source resilience. Validate day-specific feeds; never replace a missing daily item with
-yesterday's. Do not invent alt descriptions, hide facts, add accounts, or create a component
-library for a few similar selectors.
+- Credit every source, and link licences, not home pages.
+- Keep every page readable without JavaScript, and keep a section working when its source fails.
+- Never show yesterday's item in place of a missing one, and never invent alt text.
+- Touch targets are at least 44px. Keyboard focus returns where it was. Reduced motion stops animation.
+- Games stay local to the browser: no accounts, no undo.
+- Keep the paper finite and quiet: it ends, and it says so.
