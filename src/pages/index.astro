@@ -271,9 +271,6 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 			today.games.length > 0 && (
 				<section class="rail" aria-labelledby="h-games">
 					<Games client:load games={today.games} />
-					<p class="the-end" aria-live="polite">
-						Tomorrow's sunrise: {almanac.nextSunrise}.
-					</p>
 				</section>
 			)
 		}
@@ -355,6 +352,9 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 	}
 
 	</div>
+
+	{/* Shown by CSS once every game is played and the quiz answered; without script, never. */}
+	<p class="wrap the-end" aria-live="polite">That's the paper. Tomorrow's sunrise is at {almanac.nextSunrise}.</p>
 
 	<Foot><a href="/yesterday">Yesterday's paper</a> &middot;</Foot>
 	<script>

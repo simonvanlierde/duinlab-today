@@ -1181,12 +1181,22 @@ summary {
 /* the end of the paper: every game played and the quiz done (or no quiz today) */
 .the-end {
   display: none;
-  margin-top: 8px;
+  margin-top: 24px;
   font-style: italic;
   color: var(--mute);
 }
 :root[data-whiteout]:is([data-quiz-done], :not(:has(.quiz-live))) .the-end {
   display: block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .the-end {
+    animation: fade-in 1.2s var(--ease-out) both;
+  }
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* the picture develops like a print */

@@ -153,8 +153,8 @@ up APOD once NASA publishes it.
 | Cache API | `<site url>/__cache/<configKey>/recipes` | Fresh 3 hours, then stale for 6 hours | `cached` in `getToday` | `getToday` |
 | Cache API | `<site url>/__cache/<configKey>/kp` | Fresh 3 hours, then stale for 6 hours | `cached` in `getToday` | `getToday`, unless the latitude never sees aurora |
 | Cache API | `<site url>/__cache/<configKey>/warnings` | Fresh 10 minutes, then stale for 1 hour. A warning past its end is dropped on read | `cached` in `getToday` | `getToday`, when `warnings = "nws"` |
-| Browser `localStorage` | `today.games.v1` | Until the visitor clears it | The games island | The games island, the boot script |
-| Browser `localStorage` | `today.quiz.v1` | Until the visitor clears it | The quiz island | The quiz island |
+| Browser `localStorage` | `today.games.v1` | Until the visitor clears it | The games island | The games island, the boot script, the end-of-paper line (CSS, through `data-whiteout`) |
+| Browser `localStorage` | `today.quiz.v1` | Until the visitor clears it | The quiz island | The quiz island, the end-of-paper line (CSS, through `data-quiz-done`) |
 | Browser `localStorage` | `today.sunrise.v1` | Until the visitor clears it | The boot script | The boot script |
 
 Notes on the table:
