@@ -34,17 +34,25 @@ On `copier update`, keep this repo's side of these files:
   and `public/_headers` (Astro's `security.csp` and the middleware set the page headers).
 * `package.json`: this repo's dependencies and scripts, under the template's script names
   (`check`, `typecheck`, `test`, `build`, `test:e2e`, `fix`, `coverage`, `licenses`). No
-  `budget`, `knip` or Vite. `typecheck` runs `astro check` and `svelte-check`.
+  `budget`, `page-weight`, `knip` or Vite: the Worker renders every page, so the build has no
+  HTML for the page-weight check to read. `typecheck` runs `astro check` and `svelte-check`.
 * `biome.json`: the unused-variable override also covers `.astro` files.
-* `just/ts.just`: no `budget` step and no `ts-shots` recipe. `justfile`: `og-card` renders only
-  the PNG, since `astro.config.mjs` versions its URL.
-* `.github/workflows/ts.yml`: no `budget` step; the APOD e2e run and the `city-profiles` job; the
-  production job builds in the job, deploys without `--domain`, puts `NASA_API_KEY` and checks
-  `/today.json`; the preview job only prints a notice.
+* `just/ts.just`: no `budget` or `page-weight` step and no `ts-shots` recipe. `justfile`: `og-card`
+  renders only the PNG, since `astro.config.mjs` versions its URL.
+* `.github/workflows/ts.yml`: no `budget` or `page-weight` step and no bundle-size artifact; the
+  APOD e2e run and the `city-profiles` job; the production job builds in the job with
+  `FIXTURE_ORIGIN` and `FIXTURE_NOW` cleared, deploys without `--domain`, puts `NASA_API_KEY` and
+  checks `/today.json`; the preview job builds against the fixtures with its own KV namespace;
+  the `notify` job calls `report-failure.yml` through a `$/` ref.
+* `.github/rulesets/main-checks.json`: requires `e2e (chromium)` and the two city profile checks, and
+  branches must be up to date before they merge.
 * `scripts/checkLicenses.mjs` allows `LGPL-3.0-or-later` for the Astro build's sharp binary.
+* `justfile`: `repo-settings` creates no `bundle-growth` label.
+* `AGENTS.md` and `DEVELOPMENT.md` are this repo's own text.
 * `.gitignore` adds `.astro/` and the generated `src/lib/worker-configuration.d.ts`.
-* Not taken: `index.html`, `vite.config.ts`, `worker/`, the `src/` starter files,
-  `scripts/checkBundleBudget.mjs` and `tests/`. The template's privacy spec lives on as
+* Not taken: `index.html`, `public/robots.txt` (`src/pages/robots.txt.ts` serves it),
+  `vite.config.ts`, `worker/`, the `src/` starter files, `scripts/checkBundleBudget.mjs`,
+  `scripts/page-weight.mjs` and `tests/`. The template's privacy spec lives on as
   `e2e/privacy.spec.ts`.
 
 ### Consequences

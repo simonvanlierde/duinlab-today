@@ -18,6 +18,8 @@ Periode = "Periode"
 Methode = "Methode"
 # HTML entities: Caf&eacute;
 Caf = "Caf"
+# The in-toto provenance bundle suffix, `<asset>.intoto.jsonl`, in the release workflow.
+intoto = "intoto"
 
 [files]
 # Upstream answers captured as they came, typos and all.

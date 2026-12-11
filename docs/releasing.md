@@ -28,8 +28,9 @@ Before a release, check a changed profile's local date, clock, weather and omitt
 3. Prepare the long-form release notes in `docs/releases/`, following `docs/releases/0.1.0.md`. The GitHub
    release itself carries that version's `CHANGELOG.md` section, not this file.
 4. Run `just release X.Y.Z`: it cuts `[Unreleased]` in `CHANGELOG.md` into `[X.Y.Z]` and sets
-   `package.json`'s version in one commit. Merge that, then run `just release X.Y.Z` again on up-to-date
-   `main` to sign and push the tag `vX.Y.Z`. The release workflow publishes the GitHub release with that
+   `package.json`'s version in one commit. After the last review pass, run `just review-stamp`: it records a
+   hash of every file in `.github/release-review`. Merge both commits, then run `just release X.Y.Z` again on
+   up-to-date `main` to sign and push the tag `vX.Y.Z`. The tag step refuses a `main` that changed after the stamp. The release workflow publishes the GitHub release with that
    version's changelog section. Signing needs a key listed in `.github/allowed_signers`.
 
 The release ships a website, so there are no build assets to attach.
