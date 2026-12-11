@@ -141,7 +141,7 @@ and never builds one.
 4. The coordinator saves the day and sets its expiry alarm, then writes the KV mirror.
 
 The first run after local midnight builds the new day, with the space station's passes from local
-midnight to the next dawn. Later runs fill sources that failed, and pick up APOD once NASA publishes it.
+midnight to the next dawn. The passes are fixed then: later runs don't work them out again. Later runs fill sources that failed, and pick up APOD once NASA publishes it.
 
 ## Where data is kept
 

@@ -21,7 +21,7 @@ test("the moon leads on keyboard opening and the rest of the almanac stays avail
   await expect(almanac).toContainText("Scheveningen");
   // the fixture orbit's morning pass after the fixed 21:00 clock; the evening ones are already over
   await expect(almanac.getByRole("heading", { name: "Space station tonight" })).toBeVisible();
-  await expect(almanac).toContainText("ISS 06:39–06:46, from the south-west, very bright");
+  await expect(almanac).toContainText("ISS 06:39–06:46 tomorrow, from the south-west, very bright");
   await expect(almanac).not.toContainText("ISS 07:25");
   await expect(almanac.getByRole("link", { name: "Open-Meteo" })).toBeVisible();
   await page.clock.fastForward(60000);

@@ -13,7 +13,7 @@ import {
   twoline2satrec,
 } from "satellite.js";
 import { site } from "./config";
-import { isoLocal } from "./day";
+import { isoLocal, localDay } from "./day";
 import { clock } from "./format";
 import { compass } from "./planets";
 import { sunAltitude } from "./sun";
@@ -186,12 +186,17 @@ export function passesFromTle(text: string, from: number, to: number): { epoch: 
   return { epoch: new Date(epoch).toISOString(), passes: fresh ? issPasses(sat, from, to) : [] };
 }
 
-/** The passes not yet over at `now`, each as a line ("ISS 18:42–18:47, from the west, bright"). */
+/**
+ * The passes not yet over at `now`, each as a line ("ISS 18:42–18:47, from the west, bright").
+ * A pass after midnight says "tomorrow" in the evening, so 06:39 can't be read as this morning.
+ */
 export function issLines(passes: IssPass[], now: Date): string[] {
+  const today = localDay(now);
   return passes
     .filter((p) => Date.parse(p.until) > now.getTime())
     .map((p) => {
-      const glow = p.magnitude <= -2.5 ? "very bright" : p.magnitude <= -1 ? "bright" : "faint";
-      return `ISS ${clock(p.from)}–${clock(p.until)}, from the ${p.fromDirection}, ${glow}`;
+      const glow = p.magnitude <= -2.5 ? "very bright" : p.magnitude <= -1 ? "bright" : "visible";
+      const when = localDay(new Date(p.from)) > today ? " tomorrow" : "";
+      return `ISS ${clock(p.from)}–${clock(p.until)}${when}, from the ${p.fromDirection}, ${glow}`;
     });
 }

@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildDay } from "../../src/lib/build";
 import { localMidnight, shift } from "../../src/lib/day";
 import { issLines, issPasses, MAX_TLE_AGE_MS, MIN_PEAK, parseTle, passesFromTle, visible } from "../../src/lib/iss";
 import { sunAltitude, sunTimes } from "../../src/lib/sun";
@@ -39,6 +40,10 @@ describe("ISS visibility", () => {
       ["06:39", "06:46", "south-west"],
     ]);
     expect(issLines(found?.passes ?? [], new Date("2026-12-17T20:00:00Z"))).toEqual([
+      "ISS 06:39–06:46 tomorrow, from the south-west, very bright",
+    ]);
+    // after midnight the same pass is today's
+    expect(issLines(found?.passes ?? [], new Date("2026-12-18T02:00:00Z"))).toEqual([
       "ISS 06:39–06:46, from the south-west, very bright",
     ]);
   });
@@ -81,7 +86,7 @@ describe("ISS visibility", () => {
     [-2.5, "very bright"],
     [-2.4, "bright"],
     [-1, "bright"],
-    [-0.9, "faint"],
+    [-0.9, "visible"],
   ])("magnitude %d reads %s", (magnitude, word) => {
     const pass: IssPass = {
       from: "2026-12-17T18:42:10+01:00",
@@ -93,5 +98,33 @@ describe("ISS visibility", () => {
     expect(issLines([pass], new Date("2026-12-17T17:00:00Z"))).toEqual([`ISS 18:42–18:47, from the west, ${word}`]);
     // over at 18:47:40 local
     expect(issLines([pass], new Date("2026-12-17T17:47:41Z"))).toEqual([]);
+  });
+});
+
+describe("CelesTrak requests", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  // CelesTrak refuses a repeat inside its 2-hour update and blocks an IP after repeated errors
+  it.each([
+    ["fails", () => new Response("", { status: 403 })],
+    ["answers", () => new Response(TLE)],
+  ])("asks once in 2 hours when it %s, however often the day is rebuilt", async (_, answer) => {
+    const store = new Map<string, Response>();
+    vi.stubGlobal("caches", {
+      default: {
+        match: async (r: Request) => store.get(r.url)?.clone(),
+        put: async (r: Request, res: Response) => void store.set(r.url, res),
+      },
+    });
+    let asked = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.includes("celestrak.org")) return new Response("", { status: 503 });
+      asked++;
+      return answer();
+    });
+    const now = new Date("2026-12-17T08:00:00Z");
+    const first = await buildDay("2026-12-17", now, undefined);
+    await buildDay("2026-12-17", new Date(now.getTime() + 10 * 60_000), undefined, { ...first, iss: null });
+    expect(asked).toBe(1);
   });
 });

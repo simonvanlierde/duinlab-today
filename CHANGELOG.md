@@ -18,7 +18,7 @@ Before you upgrade:
 - A `[[games]]` table with only an `id` takes the game from the shared list in `src/data/games.toml`.
 - `weather.rainStepMin` in `/today.json` gives the minutes per `rainNext2h` step: 5 for radar, 15 for Open-Meteo.
 - `/today.json` has the day's astronomy: `moon.rise` and `moon.set`, `occasion` (the line under the date) and `planets` (the bright planets over last night and tonight).
-- The almanac lists tonight's visible space station passes, such as "ISS 06:39–06:46, from the south-west, very bright": only passes with the sky dark, the station in sunlight and at least 10 degrees up. `/today.json` has them as `iss`. The orbit comes from CelesTrak once a day.
+- The almanac lists tonight's visible space station passes, such as "ISS 06:39–06:46 tomorrow, from the south-west, very bright": only passes with the sky dark, the station in sunlight and at least 10 degrees up. `/today.json` has them as `iss`. The orbit comes from CelesTrak once a day.
 - The front page and `/today.json` send a `Server-Timing` header with how long the day store (`do`) and the cached live feeds (`cache`) took.
 - The footer and the About page link to how to make your own page and add a source.
 - "About this picture" in the viewer shows a source note or catalogue details for any source that has them, not only NASA.
