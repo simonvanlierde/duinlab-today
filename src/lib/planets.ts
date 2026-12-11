@@ -68,8 +68,8 @@ export function planetNight(from: Date, to: Date): PlanetNight {
 /**
  * Each planet's observing sentence (e.g. "Jupiter in the east from 19:40") for what is left of
  * `night` at `now`. The direction is where the planet rises, or else where it stands highest from
- * now on. Only a planet past its highest point needs a fresh position: `positions` (from
- * `planetPositions`), so this never searches.
+ * now on. Only a planet rising within 10 minutes of now, or past its highest point, needs its
+ * altitude now, from `positions` (`planetPositions`), so this never searches.
  */
 export function planetLines(night: PlanetNight, now: Date, positions?: [string, number, number][]): PlanetLine[] {
   const start = Math.max(now.getTime(), Date.parse(night.dusk));
@@ -78,8 +78,13 @@ export function planetLines(night: PlanetNight, now: Date, positions?: [string, 
     const first = Date.parse(p.from);
     const last = Date.parse(p.until);
     if (last < start) return [];
-    // the step before `from` was below 5 degrees, so a `from` after start means it was not up yet
-    const rises = first > start;
+    const here = () => {
+      const [, ra, dec] = (positions ?? planetPositions(now)).find(([name]) => name === p.name) ?? [p.name, 0, 0];
+      return Horizon(new Date(start), HERE, ra / 15, dec, "normal");
+    };
+    // The step before `from` was below 5 degrees. Within that step of `from` the planet may have
+    // risen already, so its altitude now decides.
+    const rises = first > start && (first - start >= STEP_MS || here().altitude < MIN_ALT);
     const sets = end - last >= STEP_MS;
     const when =
       rises && sets
@@ -90,10 +95,7 @@ export function planetLines(night: PlanetNight, now: Date, positions?: [string, 
             ? ` until ${clock(new Date(last))}`
             : " all night";
     let dir = rises ? p.fromDirection : p.highestDirection;
-    if (!rises && Date.parse(p.highest) < start) {
-      const [, ra, dec] = (positions ?? planetPositions(now)).find(([name]) => name === p.name) ?? [p.name, 0, 0];
-      dir = compass(Horizon(new Date(start), HERE, ra / 15, dec, "normal").azimuth);
-    }
+    if (!rises && Date.parse(p.highest) < start) dir = compass(here().azimuth);
     return [{ name: p.name, line: `${p.name} in the ${dir}${when}` }];
   });
 }

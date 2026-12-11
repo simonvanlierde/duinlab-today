@@ -75,6 +75,22 @@ describe("planets", () => {
     expect(words(planetsTonight(nights, now))).toEqual(words(fresh));
   });
 
+  it("says from only for a planet that is not up yet, within a step of its stored rise", () => {
+    const night = planetNights("2026-11-10")[1];
+    const from = Date.parse(night?.planets.find((p) => p.name === "Jupiter")?.from ?? "");
+    const seen = new Set<boolean>();
+    for (let minutes = 1; minutes < 10; minutes++) {
+      const now = new Date(from - minutes * 60_000);
+      const positions = planetPositions(now);
+      const [, ra, dec] = positions.find(([name]) => name === "Jupiter") ?? ["", 0, 0];
+      const up = Horizon(now, new Observer(52.08, 4.31, 0), ra / 15, dec, "normal").altitude >= 5;
+      seen.add(up);
+      const line = planetsTonight(planetNights("2026-11-10"), now, positions).find((p) => p.name === "Jupiter")?.line;
+      expect(line?.includes(" from "), `${minutes} min before`).toBe(!up);
+    }
+    expect([...seen].sort()).toEqual([false, true]);
+  });
+
   it("returns no observing windows for an empty interval", () => {
     const at = new Date("2026-11-10T20:00:00Z");
     expect(planetsBetween(at, new Date(at.getTime() - 1))).toEqual([]);
