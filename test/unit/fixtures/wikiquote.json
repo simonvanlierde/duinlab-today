@@ -1,0 +1,23 @@
+{
+  "batchcomplete": true,
+  "query": {
+    "pages": [
+      {
+        "pageid": 324335,
+        "ns": 4,
+        "title": "Wikiquote:Quote of the day/December 10, 2026",
+        "revisions": [
+          {
+            "slots": {
+              "main": {
+                "contentmodel": "wikitext",
+                "contentformat": "text/x-wiki",
+                "content": "{{Wikiquote:Quote of the day/Template\n| image1 = Emily Dickinson daguerreotype (cropped).jpg\n| image1px = 292px\n| image2 = Amherst Massachusetts house of Emily Dickinson.JPG\n| image2px = 417px\n| quote = <!-- ⨀ <br/> --><p>I NEVER hear the word \"[[escape]]\" <br> Without a quicker blood, <br> A sudden [[expectation]], <br> A flying [[attitude]]. </p><p> I never hear of [[prisons]] broad <br> By [[soldiers]] battered down, <br> But I tug childish at my bars,— <br> Only to [[fail]] again!</p>\n| author = Emily Dickinson\n}}"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { shift } from "../src/lib/day";
+import { localDay, shift } from "../src/lib/day";
 import { planetPositions, planetsTonight } from "../src/lib/planets";
 import type { Quiz } from "../src/lib/types";
 import { expect, FIXTURE_NOW, test } from "./base";
@@ -53,10 +53,20 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   // 2016 is a war and skipped: the first event that is not grim
   await expect(section("h-otd").locator(".year")).toHaveText("2012");
   await expect(section("h-otd")).toContainText("Tammy Baldwin");
-  await expect(page.locator(".quote:visible")).toContainText(
-    "Your mind is infinite, it's your doubts that are limiting.",
+  // Wikiquote's quote, its lines kept, with its page and licence in the caption
+  await expect(page.locator(".quote:visible blockquote")).toContainText(
+    'I NEVER hear the word "escape"\nWithout a quicker blood,',
   );
-  await expect(page.locator(".quote:visible figcaption")).toContainText("Robert Kiyosaki");
+  const quoteBy = page.locator(".quote:visible figcaption");
+  await expect(quoteBy).toContainText("Emily Dickinson Wikiquote (CC BY-SA 4.0)");
+  await expect(quoteBy.getByRole("link", { name: "Wikiquote" })).toHaveAttribute(
+    "href",
+    /^https:\/\/en\.wikiquote\.org\/wiki\/Wikiquote:Quote_of_the_day\//,
+  );
+  await expect(quoteBy.getByRole("link", { name: "CC BY-SA 4.0" })).toHaveAttribute(
+    "href",
+    "https://creativecommons.org/licenses/by-sa/4.0/",
+  );
   await expect(page.locator(".wx")).toContainText(/5°C\s*overcast, 9° \/ 2°/);
   await expect(page.locator(".strip")).toContainText(/rain expected around \d{2}:\d{2}/);
   await expect(page.locator(".strip")).toContainText("Grass pollen high today · Air quality poor (AQI 64)");
@@ -712,6 +722,46 @@ test("all eight played lights the white-out, and it persists", async ({ page }) 
   await expect(page.getByRole("button", { name: /un-mark|share today/i })).toHaveCount(0);
 });
 
+test("the paper ends with a line once every game is played and the quiz answered", async ({ page }, testInfo) => {
+  test.slow();
+  // axe checks the line's contrast as painted, not mid-fade
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const end = page.locator(".the-end");
+  await expect(end).toBeHidden();
+  // the server-rendered buttons are inert until the island hydrates
+  await page.locator("astro-island:not([ssr]) .quiz-live").waitFor();
+  const quiz = page.locator(".quiz-live");
+  for (let i = 0; i < 3; i++) {
+    await quiz.locator(".answer").first().click();
+    await quiz.locator(".next").click();
+  }
+  await expect(quiz.locator(".score")).toBeVisible();
+  // the quiz alone isn't the whole paper
+  await expect(end).toBeHidden();
+  const names = await page
+    .locator(".games .name .label")
+    .evaluateAll((els) => els.map((e) => e.textContent?.trim() ?? ""));
+  for (const n of names) await play(page, n);
+  await expect(end).toBeVisible();
+  await expect(end).toHaveText(/^That's the paper\. Tomorrow's sunrise is at \d{2}:\d{2}\.$/);
+  await end.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `test-results/the-end-${testInfo.project.name}.png` });
+  const { violations } = await new AxeBuilder({ page })
+    .include(".foot")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
+  await page.reload();
+  await expect(end).toBeVisible();
+
+  // a visit with nothing saved doesn't see it
+  await page.evaluate(() => localStorage.clear());
+  await page.reload();
+  await expect(page.locator(".games:not(.off)")).toBeVisible();
+  await expect(end).toBeHidden();
+});
+
 test("a streak counts consecutive days", async ({ page }) => {
   // the browser's day is the Monday after the clocks went forward: the 23-hour Sunday still counts
   await page.clock.setFixedTime(new Date("2026-03-30T10:00:00+02:00"));
@@ -996,3 +1046,15 @@ for (const path of [...PHASES.map((p) => `/?phase=${p}`), "/about", "/yesterday"
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   });
 }
+
+test("the Atom feed has today and yesterday, and the page links it", async ({ page }) => {
+  const res = await page.request.get("/feed.xml");
+  expect(res.headers()["content-type"]).toContain("application/atom+xml");
+  const xml = await res.text();
+  const today = localDay(new Date(FIXTURE_NOW));
+  expect(xml.match(/<entry>/g)).toHaveLength(2);
+  expect(xml).toContain(`/${today}</id>`);
+  expect(xml).toContain(`/${shift(today, -1)}</id>`);
+  await page.goto("/");
+  await expect(page.locator('link[rel="alternate"][type="application/atom+xml"]')).toHaveAttribute("href", "/feed.xml");
+});

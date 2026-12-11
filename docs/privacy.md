@@ -52,7 +52,7 @@ host NASA links that day, which on a video day is a video host such as YouTube. 
 your IP address and browser details, as in any image request. They also see that the request came
 from today.duinlab.nl. Some museums refuse a picture request that doesn't say where it came from.
 
-The server fetches the day's content (weather, tides, pictures, facts) for one fixed place.
+The server fetches the day's content (weather, tides, pictures, facts, the quote from Wikiquote or ZenQuotes) for one fixed place.
 Nothing about you goes with those requests. For the aurora line it asks NOAA's Space Weather
 Prediction Center (services.swpc.noaa.gov), and for a US place's weather warnings the National
 Weather Service (api.weather.gov), about that place only.

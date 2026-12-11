@@ -160,6 +160,7 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
     "api.wellcomecollection.org": () => ["application/json", text("wellcome-images.json")],
     "id.rijksmuseum.nl": () => ["application/ld+json", text("rijks-object.json")],
     "opentdb.com": () => ["application/json", text("opentdb.json")],
+    "en.wikiquote.org": () => ["application/json", text("wikiquote.json")],
     "zenquotes.io": () => ["application/json", text("zenquotes.json").replace("2026-11-06", today())],
     "api.open-meteo.com": () => ["application/json", weather()],
     "air-quality-api.open-meteo.com": () => ["application/json", text("open-meteo-air.json")],

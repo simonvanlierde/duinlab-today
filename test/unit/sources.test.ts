@@ -11,7 +11,7 @@ import { fetchMet, parseMet } from "../../src/lib/sources/pictures/met";
 import { fetchRijks, parseRijks } from "../../src/lib/sources/pictures/rijks";
 import { fetchSmk, parseSmk } from "../../src/lib/sources/pictures/smk";
 import { fetchWellcome, parseWellcome, wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
-import { parseQuote } from "../../src/lib/sources/quote";
+import { fetchQuote, parseQuote, parseWikiquote } from "../../src/lib/sources/quote";
 import { parseRecipes } from "../../src/lib/sources/recipes";
 import { parseSea } from "../../src/lib/sources/sea";
 import { parseQuiz } from "../../src/lib/sources/trivia";
@@ -49,6 +49,7 @@ import rijksObject from "./fixtures/rijks-object.json";
 import smk from "./fixtures/smk-search.json";
 import wellcome from "./fixtures/wellcome-images.json";
 import wikipedia from "./fixtures/wikipedia.json";
+import wikiquote from "./fixtures/wikiquote.json";
 import wiktionary from "./fixtures/wiktionary.atom?raw";
 import zen from "./fixtures/zenquotes.json";
 
@@ -381,6 +382,70 @@ describe("parsers", () => {
     [undefined, true],
   ])("for 2026-11-06 a quote dated %s is kept: %s", (date, kept) => {
     expect(parseQuote([{ ...zen[0], date }], "2026-11-06") !== null).toBe(kept);
+  });
+
+  it("reads Wikiquote's quote of the day, line breaks and links as plain text", () => {
+    expect(parseWikiquote(wikiquote, "2026-12-10")).toEqual({
+      text: 'I NEVER hear the word "escape"\nWithout a quicker blood,\nA sudden expectation,\nA flying attitude.\nI never hear of prisons broad\nBy soldiers battered down,\nBut I tug childish at my bars,—\nOnly to fail again!',
+      author: "Emily Dickinson",
+      credit: { name: "Wikiquote", url: "https://en.wikiquote.org/wiki/Wikiquote:Quote_of_the_day/December_10,_2026" },
+      license: { name: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
+    });
+  });
+
+  const wikitext = (quote: string, author = "A. Writer") => ({
+    query: {
+      pages: [{ revisions: [{ slots: { main: { content: `{{T\n| quote = ${quote}\n| author = ${author}\n}}` } } }] }],
+    },
+  });
+  it.each([
+    ["a labelled link and bold", wikitext("If a [[Human|man]] has '''talent'''"), "If a man has talent"],
+    ["an editor's note in the author", wikitext("Be brief.", "Thomas Wolfe<!-- a note --> "), "Be brief."],
+    [
+      "footnotes and a wrapped line",
+      wikitext('Be brief,<ref name="src">Letters, p. 4</ref>\nand be gone.<ref name="src" />\n\nThen <br/> stop.'),
+      "Be brief, and be gone.\nThen\nstop.",
+    ],
+    ["a missing page", { query: { pages: [{ title: "x", missing: true }] } }, null],
+    ["a template left in the quote", wikitext("Hello {{sic}} there"), null],
+    ["a quote too long for the page", wikitext("word ".repeat(100)), null],
+    ["no author", wikitext("Be brief.", ""), null],
+  ])("Wikiquote with %s", (_, body, text) => {
+    expect(parseWikiquote(body, "2026-12-10")?.text ?? null).toBe(text);
+  });
+
+  describe("the quote's sources", () => {
+    const answer = (wiki: Response | null) => {
+      const asked: string[] = [];
+      vi.stubGlobal("fetch", async (url: string) => {
+        asked.push(new URL(url).host);
+        if (url.includes("wikiquote")) return wiki ?? new Response("", { status: 503 });
+        return new Response(JSON.stringify([{ ...zen[0], date: "2026-12-10" }]));
+      });
+      return asked;
+    };
+    const after = new Date("2026-12-10T00:30:00Z");
+
+    it("takes Wikiquote's quote and leaves ZenQuotes alone", async () => {
+      const asked = answer(new Response(JSON.stringify(wikiquote)));
+      expect((await fetchQuote("2026-12-10", after))?.author).toBe("Emily Dickinson");
+      expect(asked).toEqual(["en.wikiquote.org"]);
+    });
+
+    it.each([
+      ["is down", null],
+      ["has no page for the date yet", new Response(JSON.stringify({ query: { pages: [{ missing: true }] } }))],
+    ])("falls back to ZenQuotes when Wikiquote %s", async (_, wiki) => {
+      answer(wiki);
+      expect((await fetchQuote("2026-12-10", after))?.author).toBe("Robert Kiyosaki");
+    });
+
+    // Neither source has the new date's quote yet: the retry after 00:30 UTC fills it.
+    it("asks neither before 00:30 UTC on the date", async () => {
+      const asked = answer(new Response(JSON.stringify(wikiquote)));
+      expect(await fetchQuote("2026-12-10", new Date("2026-12-10T00:29:00Z"))).toBeNull();
+      expect(asked).toEqual([]);
+    });
   });
 
   it("reads the featured article, cut at a sentence or a word", () => {

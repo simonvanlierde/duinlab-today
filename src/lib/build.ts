@@ -70,7 +70,7 @@ export async function buildDay(
       have.map((p) => p.kind),
     ),
     fetchIf("word", () => fetchWord(date)),
-    fetchIf("quote", () => fetchQuote(date)),
+    fetchIf("quote", () => fetchQuote(date, now)),
     fetchIf("quiz", () => fetchQuiz(date)),
     fetchIf("tides", () => fetchTides(date)),
     fetchIf("events", () => fetchEvents(date)),

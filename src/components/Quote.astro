@@ -12,6 +12,6 @@ const { quote } = Astro.props;
 	<blockquote>&ldquo;{quote.text}&rdquo;</blockquote>
 	<figcaption>
 		{quote.author}{" "}
-		<span class="src"><a href={quote.credit.url}>{quote.credit.name}</a></span>
+		<span class="src"><a href={quote.credit.url}>{quote.credit.name}</a>{quote.license && <> (<a href={quote.license.url}>{quote.license.name}</a>)</>}</span>
 	</figcaption>
 </figure>
