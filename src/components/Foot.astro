@@ -1,9 +1,11 @@
 ---
-// The small print under every page; the slot holds the page's own first link.
+// The small print under every page; the slot holds the page's own first link, and the "end" slot
+// a line above it.
 const onAbout = Astro.url.pathname.replace(/\/$/, "") === "/about";
 ---
 
 <footer class="wrap foot">
+	<slot name="end" />
 	<p class="mute small">
 		<slot />{" "}
 		{!onAbout && <><a href="/about">About</a> &middot;{" "}</>}

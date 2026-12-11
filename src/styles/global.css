@@ -1181,7 +1181,6 @@ summary {
 /* the end of the paper: every game played and the quiz done (or no quiz today) */
 .the-end {
   display: none;
-  margin-top: 24px;
   font-style: italic;
   color: var(--mute);
 }

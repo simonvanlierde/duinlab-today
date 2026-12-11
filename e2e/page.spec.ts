@@ -724,6 +724,8 @@ test("all eight played lights the white-out, and it persists", async ({ page }) 
 
 test("the paper ends with a line once every game is played and the quiz answered", async ({ page }, testInfo) => {
   test.slow();
+  // axe checks the line's contrast as painted, not mid-fade
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const end = page.locator(".the-end");
   await expect(end).toBeHidden();
@@ -745,6 +747,11 @@ test("the paper ends with a line once every game is played and the quiz answered
   await expect(end).toHaveText(/^That's the paper\. Tomorrow's sunrise is at \d{2}:\d{2}\.$/);
   await end.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/the-end-${testInfo.project.name}.png` });
+  const { violations } = await new AxeBuilder({ page })
+    .include(".foot")
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   await page.reload();
   await expect(end).toBeVisible();
 
