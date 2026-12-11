@@ -114,8 +114,8 @@ describe("canonical day publication", () => {
     durable.set("day", day("published"));
     await getToday(new Date(before));
     await getToday(new Date(after));
-    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/v2/${first}`);
-    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/v2/${second}`);
+    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/v3/${first}`);
+    expect(cached.mock.calls.map((call) => call[1])).toContain(`weather/v3/${second}`);
   });
   it("keeps the stored day when its KV mirror is absent", async () => {
     durable.set("day", day("canonical"));

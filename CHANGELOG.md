@@ -23,6 +23,8 @@ Before you upgrade:
 - "About this picture" in the viewer shows a source note or catalogue details for any source that has them, not only NASA.
 - `[pictureDescriptions]` in `site.toml` adds a context link to one picture, keyed by its source-page URL.
 - An editor schema, `site.schema.json`, offers the settings and source IDs as completions in `site.toml` and the examples.
+- Three lines under the weather that show only when they apply: the UV index until sunset when it reaches 6 or more, "Aurora possible tonight" when NOAA's Kp forecast for the night reaches the level your latitude needs, and an active weather warning from the US National Weather Service. `/today.json` adds `weather.today.uvMax`, `aurora` and `warnings`.
+- `content.warnings` chooses the warnings source: `nws` (the default in the US) or `none`. Europe has no warnings source yet: MeteoAlarm's terms ask for updates within 10 minutes, which a cached page can't promise.
 - The picture viewer frames a small object on a plain museum backdrop so it fills the screen; "Whole picture" shows all of it. A click or tap zooms in where you point, a mouse drag pans, and a swipe down closes the viewer.
 
 ### Changed

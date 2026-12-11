@@ -4,9 +4,11 @@ import { cached } from "./cache";
 import { configKey, site } from "./config";
 import { now as clockNow, localDay, shift } from "./day";
 import { games } from "./games";
+import { auroraTonight, fetchKp, KP_NEEDED } from "./sources/aurora";
 import { withAgenda } from "./sources/events";
 import { fetchRecipes } from "./sources/recipes";
 import { fetchSea } from "./sources/sea";
+import { activeWarnings, fetchWarnings } from "./sources/warnings";
 import { fetchWeather, withKnmiRain } from "./sources/weather";
 import type { Today } from "./types";
 import { logWarn } from "./util";
@@ -17,6 +19,11 @@ const WEATHER_LIFE = { ttl: 15 * 60, stale: 2 * 60 * 60 };
 // sea temperature moves slowly: an hour, and served stale for six more
 const SEA_LIFE = { ttl: 60 * 60, stale: 6 * 60 * 60 };
 const RECIPES_LIFE = { ttl: 3 * 60 * 60, stale: 6 * 60 * 60 };
+// SWPC issues the Kp forecast a few times a day
+const KP_LIFE = { ttl: 3 * 60 * 60, stale: 6 * 60 * 60 };
+// a new warning should show within minutes; one the NWS cancels early stays up to 10 minutes, or
+// while the NWS is down, until the cached list ages out (70 minutes after its last fetch)
+const WARNINGS_LIFE = { ttl: 10 * 60, stale: 60 * 60 };
 /** A failed fetch is retried after a minute, not on every request, and never served stale. */
 const FAILED = { ttl: 60, stale: 0 };
 /** Each configuration has one durable coordinator per local day. */
@@ -64,8 +71,8 @@ export async function todayOrUnavailable(now: Date, timing?: Timing): Promise<To
 export function readWeather(now: Date) {
   return cached(
     edgeCache(),
-    // v2: forecasts carry rainStepMin
-    `weather/v2/${localDay(now)}`,
+    // v3: forecasts carry uvMax
+    `weather/v3/${localDay(now)}`,
     () => fetchWeather(now),
     (w) => (w ? WEATHER_LIFE : FAILED),
     waitUntil,
@@ -94,7 +101,7 @@ export async function getToday(now: Date = clockNow(), timing?: Timing): Promise
       if (timing) timing[name] = Math.max(timing[name] ?? 0, performance.now() - start);
       return value;
     };
-  const [day, agenda, knmiRain, weather, sea, recipes] = await Promise.all([
+  const [day, agenda, knmiRain, weather, sea, recipes, kp, warnings] = await Promise.all([
     coordinator(localDay(now)).day(now.toISOString()).then(done("do")),
     // the agenda job runs weekly, the KNMI nowcast job every few minutes
     (site.content.events ? readKv<Parameters<typeof withAgenda>[1]>("agenda/v1", 3600) : Promise.resolve(null)).then(
@@ -119,17 +126,27 @@ export async function getToday(now: Date = clockNow(), timing?: Timing): Promise
       (r) => (r.length > 0 ? RECIPES_LIFE : FAILED),
       waitUntil,
     ).then(done("cache")),
+    (KP_NEEDED !== null
+      ? cached(cache, "kp", fetchKp, (k) => (k ? KP_LIFE : FAILED), waitUntil)
+      : Promise.resolve(null)
+    ).then(done("cache")),
+    (site.content.warnings === "nws"
+      ? cached(cache, "warnings", fetchWarnings, (w) => (w ? WARNINGS_LIFE : FAILED), waitUntil)
+      : Promise.resolve(null)
+    ).then(done("cache")),
   ]);
   // games are static: added here so a change to the list shows without waiting for midnight
+  // NOTE: a day stored before the astronomy moved into the build lacks it, so it is worked out
+  // per request for that day; removable once such days are past their 2-day retention.
+  const sky = day.planets ? day : { ...day, ...astronomy(day.date) };
   return {
-    ...day,
-    // NOTE: a day stored before the astronomy moved into the build lacks it, so it is worked out
-    // per request for that day; removable once such days are past their 2-day retention.
-    ...(day.planets ? {} : astronomy(day.date)),
+    ...sky,
     events: site.content.events ? withAgenda(day.events, agenda, day.date) : null,
     games,
     weather: withKnmiRain(weather, knmiRain, now),
     sea,
     recipes,
+    aurora: auroraTonight(kp, sky.planets, now),
+    warnings: activeWarnings(warnings, now),
   };
 }

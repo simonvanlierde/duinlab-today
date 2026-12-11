@@ -1,8 +1,8 @@
 import { site } from "./config";
 // Plain text for the page: times, dates and the weather and sun lines.
-import { shift } from "./day";
+import { localDay, shift } from "./day";
 import { sunPasses, sunTimes } from "./sun";
-import type { Sun, Today, Weather } from "./types";
+import type { Aurora, Sun, Today, Warning, Weather } from "./types";
 
 const TZ = site.location.timezone;
 
@@ -110,3 +110,28 @@ export function weekday(day: string, today: string): string {
 export const temperature = (celsius: number, digits = 0) =>
   Number((site.units.temperature === "fahrenheit" ? (celsius * 9) / 5 + 32 : celsius).toFixed(digits));
 export const temperatureUnit = site.units.temperature === "fahrenheit" ? "°F" : "°C";
+
+/** WHO's UV index scale calls 6 and above "high": the first level that asks for sun protection. */
+export const UV_HIGH = 6;
+
+/** "UV 7 at midday: sunscreen weather", or null below UV_HIGH, without a reading, or after `sunset`. */
+export function uvLine(uvMax: number | null, sunset: string, now: Date): string | null {
+  if (uvMax === null || now.getTime() >= Date.parse(sunset)) return null;
+  const uv = Math.round(uvMax);
+  return uv >= UV_HIGH ? `UV ${uv} at midday: sunscreen weather` : null;
+}
+
+/** "Aurora possible tonight: Kp 7 forecast, look north after dark". */
+export const auroraLine = (aurora: Aurora) =>
+  `Aurora possible tonight: Kp ${aurora.kp} forecast, look ${site.location.latitude < 0 ? "south" : "north"} after dark`;
+
+/** "Severe: Winter Storm Warning until Fri 18:00", with "from" when it has not started yet. */
+export function warningLine(w: Warning, now: Date): string {
+  const today = localDay(now);
+  const when = (at: string) => {
+    const day = localDay(new Date(at));
+    return day === today ? clock(at) : `${weekday(day, today).replace("Tomorrow", "tomorrow")} ${clock(at)}`;
+  };
+  const from = w.from && Date.parse(w.from) > now.getTime() ? ` from ${when(w.from)}` : "";
+  return `${w.severity}: ${w.event}${from}${w.until ? ` until ${when(w.until)}` : ""}`;
+}

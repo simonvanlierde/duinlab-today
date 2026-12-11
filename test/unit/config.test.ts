@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parse } from "smol-toml";
 import { describe, expect, it, vi } from "vitest";
-import { choices, fields, loadSiteConfig, validateSiteConfig } from "../../scripts/site-config.mjs";
+import { choices, fields, loadSiteConfig, optionalFields, validateSiteConfig } from "../../scripts/site-config.mjs";
 import { PICTURE_SOURCES } from "../../src/lib/picture-sources";
 
 type InvalidConfig = {
@@ -31,8 +31,9 @@ describe("site configuration", () => {
     "offers exactly the validator's [%s] settings in the editor schema",
     (section, keys) => {
       const tables = section === "content" ? sourceTables : [];
+      const optional: string[] = optionalFields[section as keyof typeof optionalFields] ?? [];
       const offered = Object.keys(schema.properties[section].properties).filter((key) => !tables.includes(key));
-      expect(offered.sort()).toEqual([...keys].sort());
+      expect(offered.sort()).toEqual([...keys, ...optional].sort());
       expect([...schema.properties[section].required].sort()).toEqual([...keys].sort());
     },
   );
@@ -86,6 +87,11 @@ describe("site configuration", () => {
     expect(new Set(profiles.map((p) => p.configKey)).size).toBe(3);
     expect(profiles[2].site.location.timezone).toBe("America/Chicago");
     expect(profiles[2].site.units.temperature).toBe("fahrenheit");
+  });
+
+  it("defaults the warnings source from the country", () => {
+    const [hague, , evanston] = ["site.toml", "examples/utrecht.toml", "examples/evanston.toml"].map(loadSiteConfig);
+    expect([hague.site.content.warnings, evanston.site.content.warnings]).toEqual(["none", "nws"]);
   });
 
   it.each([
@@ -226,6 +232,20 @@ describe("site configuration", () => {
         c.content.holidays = "none";
       },
       "knmi requires coordinates in the Netherlands",
+    ],
+    [
+      "NWS warnings outside the US",
+      (c: ReturnType<typeof raw>) => {
+        c.content.warnings = "nws";
+      },
+      "nws requires country US",
+    ],
+    [
+      "unknown warnings source",
+      (c: ReturnType<typeof raw>) => {
+        c.content.warnings = "meteoalarm";
+      },
+      "content.warnings",
     ],
     [
       "Dutch holidays abroad",

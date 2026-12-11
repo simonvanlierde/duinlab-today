@@ -84,6 +84,45 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
     return JSON.stringify(raw);
   };
 
+  // a geomagnetic storm from now on (Kp 7+, enough for 52° N) and quiet days before it
+  const kpForecast = () => {
+    const bin = 3 * 3_600_000;
+    const start = Math.floor(now() / bin) * bin - 24 * bin;
+    return JSON.stringify(
+      Array.from({ length: 48 }, (_, i) => {
+        const at = start + i * bin;
+        const ahead = at + bin > now();
+        return {
+          time_tag: new Date(at).toISOString().slice(0, 19),
+          kp: ahead ? 7.33 : 2.33,
+          observed: ahead ? "predicted" : "observed",
+          noaa_scale: ahead ? "G3" : null,
+        };
+      }),
+    );
+  };
+
+  // one warning in force until tomorrow, and a statement the page leaves out
+  const alerts = () => {
+    const at = (hours: number) => new Date(now() + hours * 3_600_000).toISOString();
+    const alert = (event: string, severity: string) => ({
+      type: "Feature",
+      properties: {
+        event,
+        severity,
+        status: "Actual",
+        messageType: "Alert",
+        onset: at(-1),
+        ends: at(26),
+        expires: at(2),
+      },
+    });
+    return JSON.stringify({
+      type: "FeatureCollection",
+      features: [alert("Special Weather Statement", "Minor"), alert("Winter Storm Warning", "Severe")],
+    });
+  };
+
   const hosts: Record<string, (path: string) => Answer> = {
     "api.nasa.gov": () => [
       "application/json",
@@ -126,6 +165,8 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
     "air-quality-api.open-meteo.com": () => ["application/json", text("open-meteo-air.json")],
     "marine-api.open-meteo.com": () => ["application/json", text("open-meteo-marine.json")],
     "gpsgadget.buienradar.nl": () => ["text/plain", raintext()],
+    "services.swpc.noaa.gov": () => ["application/json", kpForecast()],
+    "api.weather.gov": () => ["application/geo+json", alerts()],
     // both recorded on 2026-11-09
     "ddapi20-waterwebservices.rijkswaterstaat.nl": () => [
       "application/json",

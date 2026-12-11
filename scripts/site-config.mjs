@@ -10,11 +10,16 @@ export const fields = {
   units: ["temperature", "wind"],
   content: ["pictures", "tides", "sea", "events", "radar", "holidays", "featured", "didYouKnow", "onThisDay"],
 };
+/** Settings a section may leave out; the validator fills in their defaults. */
+export const optionalFields = {
+  content: ["warnings"],
+};
 export const choices = {
   "units.temperature": ["celsius", "fahrenheit"],
   "units.wind": ["kmh", "mph"],
   "content.radar": ["knmi", "buienradar", "none"],
   "content.holidays": ["nl", "none"],
+  "content.warnings": ["nws", "none"],
 };
 
 function fail(path, message) {
@@ -93,7 +98,10 @@ export function validateSiteConfig(config) {
   // a picture source with settings takes an optional [content.<source>] table
   const sourceTables = Object.keys(PICTURE_SOURCES).filter((kind) => PICTURE_SOURCES[kind].options);
   for (const [section, expected] of Object.entries(fields))
-    keys(config[section], expected, section, section === "content" ? sourceTables : []);
+    keys(config[section], expected, section, [
+      ...(optionalFields[section] ?? []),
+      ...(section === "content" ? sourceTables : []),
+    ]);
   for (const key of fields.site) text(config.site[key], `site.${key}`);
   const url = https(config.site.url, "site.url");
   if (url.pathname !== "/" || url.search || url.hash)
@@ -151,6 +159,9 @@ export function validateSiteConfig(config) {
     fail("content.radar", `${config.content.radar} requires coordinates in the Netherlands`);
   choice(config.content.holidays, choices["content.holidays"], "content.holidays");
   if (config.content.holidays === "nl" && country !== "NL") fail("content.holidays", "nl requires country NL");
+  config.content.warnings ??= country === "US" ? "nws" : "none";
+  choice(config.content.warnings, choices["content.warnings"], "content.warnings");
+  if (config.content.warnings === "nws" && country !== "US") fail("content.warnings", "nws requires country US");
   if (!Array.isArray(config.games)) fail("games", "must be a list of game tables");
   const ids = new Set();
   config.games = config.games.map((entry, i) => {

@@ -43,6 +43,7 @@
     "temperature_2m_max": "°C",
     "temperature_2m_min": "°C",
     "precipitation_probability_max": "%",
+    "uv_index_max": "",
     "sunrise": "iso8601",
     "sunset": "iso8601"
   },
@@ -51,6 +52,7 @@
     "temperature_2m_max": [9.2],
     "temperature_2m_min": [1.9],
     "precipitation_probability_max": [0],
+    "uv_index_max": [6.6],
     "sunrise": ["2026-11-06T07:46"],
     "sunset": ["2026-11-06T17:05"]
   }

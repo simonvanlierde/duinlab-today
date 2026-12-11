@@ -33,6 +33,8 @@ fails the day.
 - `src/lib/sources/events.ts`: the Paard agenda, and the merge with the `agenda/v1` feed.
 - `src/lib/sources/weather.ts`: Open-Meteo, Buienradar, and the merge with the `rain/v1` feed.
 - `src/lib/sources/sea.ts`: sea temperature, from Open-Meteo's marine model.
+- `src/lib/sources/aurora.ts`: NOAA SWPC's Kp forecast, the Kp the configured latitude needs, and `auroraTonight`, which checks the night on each request.
+- `src/lib/sources/warnings.ts`: active National Weather Service alerts for the configured point, for `content.warnings = "nws"`.
 - `src/lib/sources/recipes.ts`: the recipe RSS feeds.
 - `src/lib/sources/picture.ts`: runs the configured picture sources, merges them in `PICTURE_ORDER` and reads unknown image sizes.
 - `src/lib/sources/pictures/kit.ts`: shared helpers for the picture adapters, including the daily pick.
@@ -48,7 +50,7 @@ fails the day.
 ### Coordinator and storage
 
 - `src/lib/day-coordinator.ts`: `DayCoordinator`, the Durable Object that owns one day. `day(now)` answers requests; `refresh(now)` builds or refills; it mirrors the day to KV.
-- `src/lib/today.ts`: what pages call. `getToday` joins the stored day with the KV feeds and the cached weather, sea and recipes. Also `getYesterday`, `refreshDay` and `readWeather`.
+- `src/lib/today.ts`: what pages call. `getToday` joins the stored day with the KV feeds and the cached weather, sea, recipes, Kp forecast and warnings. Also `getYesterday`, `refreshDay` and `readWeather`.
 - `src/lib/cache.ts`: `cached`, the stale-while-revalidate wrapper around the Workers Cache API.
 
 ### Render
@@ -60,7 +62,7 @@ fails the day.
 - `src/pages/sitemap.xml.ts`, `src/pages/robots.txt.ts` and `src/pages/manifest.webmanifest.ts`: the last two are prerendered at build time.
 - `src/layouts/Base.astro`: the document shell. It paints the first sky on the server and adds the sky boot script. `src/layouts/Plain.astro` wraps the plain pages.
 - `src/components/{Masthead,Dune,Cue,Quote,Foot}.astro`: page parts with no script.
-- `src/lib/format.ts`: the text of times, dates, and the weather and sun lines.
+- `src/lib/format.ts`: the text of times, dates, and the weather, UV, aurora, warning and sun lines.
 - `src/lib/moon-times.ts`: moonrise and moonset for the almanac, worked out when the day is built.
 - `src/lib/planets.ts`: planet positions, with Astronomy Engine. `planetNights` finds each planet's window for a night when the day is built; `planetsTonight` trims the stored window to now on each request.
 - `src/lib/occasions.ts`: Dutch holidays and sky events for the line under the date, worked out when the day is built.
@@ -102,7 +104,7 @@ sequenceDiagram
   and
     T->>K: agenda/v1, rain/v1
   and
-    T->>X: weather, sea, recipes
+    T->>X: weather, sea, recipes, Kp, warnings
   end
   T-->>P: Today
   P-->>B: HTML with the data and the sky script
@@ -114,7 +116,7 @@ sequenceDiagram
    checking it. With no usable copy either, it builds the day before it answers.
 3. A stored day that is still incomplete is served as it is. The coordinator refills it in the
    background, at most once every 10 minutes.
-4. In parallel, `getToday` reads the KV feeds and the cached weather, sea and recipes. Games come
+4. In parallel, `getToday` reads the KV feeds and the cached weather, sea, recipes, Kp forecast and warnings. Games come
    from the build-time configuration.
 5. The page reads the moon times, the occasion line and the planet nights from the day, and trims
    the planet windows to `now`. It runs no Astronomy Engine search: those cost up to seconds of CPU
@@ -145,9 +147,11 @@ up APOD once NASA publishes it.
 | KV `DAYS` mirror | `day/v3/<configKey>/<date>` | Same expiry as the stored day. A day with every source failed is not mirrored | `DayCoordinator.save` | `DayCoordinator.read`, only when the object has no day stored |
 | KV `DAYS` feed | `rain/v1` | Set by the job; ignored once 45 minutes old | A scheduled job outside this repository | `getToday`, edge copy up to 5 minutes old, when `radar = "knmi"` |
 | KV `DAYS` feed | `agenda/v1` | Set by the job | A scheduled job outside this repository | `getToday`, edge copy up to 1 hour old, when `events = true` |
-| Cache API | `<site url>/__cache/<configKey>/weather/v2/<date>` | Fresh 15 minutes, then served stale for 2 hours | `cached` in `readWeather` | Every page: the front page, and the sky's colour on the others |
+| Cache API | `<site url>/__cache/<configKey>/weather/v3/<date>` | Fresh 15 minutes, then served stale for 2 hours | `cached` in `readWeather` | Every page: the front page, and the sky's colour on the others |
 | Cache API | `<site url>/__cache/<configKey>/sea` | Fresh 1 hour, then stale for 6 hours | `cached` in `getToday` | `getToday`, when `sea = true` |
 | Cache API | `<site url>/__cache/<configKey>/recipes` | Fresh 3 hours, then stale for 6 hours | `cached` in `getToday` | `getToday` |
+| Cache API | `<site url>/__cache/<configKey>/kp` | Fresh 3 hours, then stale for 6 hours | `cached` in `getToday` | `getToday`, unless the latitude never sees aurora |
+| Cache API | `<site url>/__cache/<configKey>/warnings` | Fresh 10 minutes, then stale for 1 hour. A warning past its end is dropped on read | `cached` in `getToday` | `getToday`, when `warnings = "nws"` |
 | Browser `localStorage` | `today.games.v1` | Until the visitor clears it | The games island | The games island, the boot script |
 | Browser `localStorage` | `today.quiz.v1` | Until the visitor clears it | The quiz island | The quiz island |
 | Browser `localStorage` | `today.sunrise.v1` | Until the visitor clears it | The boot script | The boot script |

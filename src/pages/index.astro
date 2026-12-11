@@ -10,7 +10,19 @@ import { bodiesAt, moonPath, PHASE_SUN, saturation } from "../components/sky";
 import Base from "../layouts/Base.astro";
 import { forecastUrl, site } from "../lib/config";
 import { now as clockNow } from "../lib/day";
-import { clock, longDate, rainLine, sunLines, temperature, temperatureUnit, weekday, windLine } from "../lib/format";
+import {
+  auroraLine,
+  clock,
+  longDate,
+  rainLine,
+  sunLines,
+  temperature,
+  temperatureUnit,
+  uvLine,
+  warningLine,
+  weekday,
+  windLine,
+} from "../lib/format";
 import { moonNow, planetsAt, starNow } from "../lib/moon";
 import { planetPositions, planetsTonight } from "../lib/planets";
 import { previewEvents } from "../lib/sources/events";
@@ -36,6 +48,9 @@ const tideTimes = (kind: "high" | "low") =>
     .map((e) => e.at)
     .join(" and ");
 const rain = weather ? rainLine(weather.rainNext2h, now, weather.rainStepMin) : "";
+const uv = weather ? uvLine(weather.today.uvMax, today.sun.sunset, now) : null;
+const warning = today.warnings[0];
+const moreWarnings = today.warnings.length - 1;
 const fact = today.didYouKnow[0];
 const heading = longDate(today.date);
 const hasQuiz = !!quiz && quiz.questions.length > 0;
@@ -78,9 +93,17 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 			}
 		</div>
 		{
-			weather && (
+			(weather || warning || today.aurora) && (
 				<ul class="plain strip">
-					<li>
+					{warning && (
+						<li class="warning">
+							<a href={warning.credit.url} title={`Weather warnings: ${warning.credit.name}`}>
+								{warningLine(warning, now)}{moreWarnings > 0 && ` (and ${moreWarnings} more)`}
+								<span class="sr"> ({warning.credit.name})</span>
+							</a>
+						</li>
+					)}
+					{weather && <li>
 						<a class="wx" href={forecastUrl} title={`${windLine(weather.now)}. The week ahead on meteoblue`}>
 							<span class="temp">{temperature(weather.now.temperatureC)}{site.units.temperature === "fahrenheit" ? "°F" : <>°<span class="sr">C</span></>}</span>
 							{` ${weather.now.description}, ${temperature(weather.today.maxC)}° / ${temperature(weather.today.minC)}° · wind ${weather.now.windFrom} ${weather.now.windBeaufort}`}
@@ -101,7 +124,20 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 								<a href="https://open-meteo.com/en/docs/air-quality-api" title="Air quality and pollen: Open-Meteo">{weather.air}<span class="sr"> (Open-Meteo)</span></a>
 							</>
 						)}
-					</li>
+						{uv && (
+							<>
+								{" · "}
+								<a href={weather.credit.url} title={`UV index: ${weather.credit.name}`}>{uv}<span class="sr"> ({weather.credit.name})</span></a>
+							</>
+						)}
+					</li>}
+					{today.aurora && (
+						<li>
+							<a href={today.aurora.credit.url} title={`Geomagnetic forecast: ${today.aurora.credit.name}`}>
+								{auroraLine(today.aurora)}<span class="sr"> ({today.aurora.credit.name})</span>
+							</a>
+						</li>
+					)}
 				</ul>
 			)
 		}
