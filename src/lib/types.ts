@@ -68,8 +68,11 @@ export interface Word {
 }
 
 export interface Quote {
+  /** Lines of a poem or song are separated by "\n". */
   text: string;
   author: string;
+  /** The quote's own page, when the source has one (Wikiquote); `credit` then links the licence. */
+  url?: string;
   credit: Credit;
 }
 

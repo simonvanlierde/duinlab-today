@@ -53,10 +53,19 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   // 2016 is a war and skipped: the first event that is not grim
   await expect(section("h-otd").locator(".year")).toHaveText("2012");
   await expect(section("h-otd")).toContainText("Tammy Baldwin");
-  await expect(page.locator(".quote:visible")).toContainText(
-    "Your mind is infinite, it's your doubts that are limiting.",
+  // Wikiquote's quote, its lines kept, with its page and licence in the caption
+  await expect(page.locator(".quote:visible blockquote")).toContainText(
+    'I NEVER hear the word "escape"\nWithout a quicker blood,',
   );
-  await expect(page.locator(".quote:visible figcaption")).toContainText("Robert Kiyosaki");
+  const quoteBy = page.locator(".quote:visible figcaption");
+  await expect(quoteBy.getByRole("link", { name: "Emily Dickinson" })).toHaveAttribute(
+    "href",
+    /^https:\/\/en\.wikiquote\.org\/wiki\/Wikiquote:Quote_of_the_day\//,
+  );
+  await expect(quoteBy.getByRole("link", { name: "Wikiquote (CC BY-SA 4.0)" })).toHaveAttribute(
+    "href",
+    "https://creativecommons.org/licenses/by-sa/4.0/",
+  );
   await expect(page.locator(".wx")).toContainText(/5°C\s*overcast, 9° \/ 2°/);
   await expect(page.locator(".strip")).toContainText(/rain expected around \d{2}:\d{2}/);
   await expect(page.locator(".strip")).toContainText("Grass pollen high today · Air quality poor (AQI 64)");

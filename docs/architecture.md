@@ -27,7 +27,7 @@ fails the day.
 - `src/lib/util.ts`: `upstreamFetch`, `getText`, `getJson`, `safe`, `deadline` and `logWarn`. Every source fetches through `upstreamFetch`.
 - `src/lib/sources/wikipedia.ts`: the featured article, Did you know, On this day and the picture of the day, from one feed.
 - `src/lib/sources/wiktionary.ts`: the word of the day.
-- `src/lib/sources/quote.ts`: the ZenQuotes quote.
+- `src/lib/sources/quote.ts`: the quote: Wikiquote's quote of the day, else ZenQuotes'. Neither is asked before 00:30 UTC on the date.
 - `src/lib/sources/trivia.ts`: the Open Trivia DB quiz, shuffled with the date as the seed.
 - `src/lib/sources/tides.ts`: Rijkswaterstaat tides.
 - `src/lib/sources/events.ts`: the Paard agenda, and the merge with the `agenda/v1` feed.

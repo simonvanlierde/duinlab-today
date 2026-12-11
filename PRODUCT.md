@@ -54,7 +54,7 @@ Met, the Cleveland Museum of Art), never generated text. The same `/today.json` 
   Met collection API (public-domain highlights), the Cleveland Museum of Art (CC0), the Wellcome
   Collection (open licences, limited to botany, plants, birds and animals), the Wikipedia
   picture of the day (credited with its licence),
-  ZenQuotes (credited). The other picture sources are listed in
+  Wikiquote's quote of the day (CC BY-SA 4.0, credited), with ZenQuotes (credited) as the fallback. The other picture sources are listed in
   [configuration](docs/configuration.md#pictures-and-local-sources).
 - Local Hague, below the paper: high and low water at Scheveningen (Rijkswaterstaat, in the
   moon's popover), and this week's shows and events from Paard, Amare and DenHaag.com. The five-item preview

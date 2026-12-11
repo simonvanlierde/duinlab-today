@@ -1116,6 +1116,8 @@ summary {
 .quote blockquote {
   font-style: italic;
   text-wrap: pretty;
+  /* a poem or song keeps its lines */
+  white-space: pre-line;
 }
 .quote figcaption {
   margin-top: 2px;
