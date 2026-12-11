@@ -819,6 +819,7 @@ describe("day assembly and cache", () => {
       quiz: { questions: [] },
       tides: { events: [] },
       events: null,
+      iss: { passes: [] },
     } as unknown as Parameters<typeof buildDay>[3];
     const day = await buildDay("2026-11-06", new Date(), "k", prev);
     // the sources that no stored picture covers are asked too
@@ -856,6 +857,7 @@ describe("day assembly and cache", () => {
       "events",
       "featured",
       "generatedAt",
+      "iss",
       "moon",
       "occasion",
       "onThisDay",
@@ -1139,6 +1141,7 @@ describe("hardening", () => {
       tides: { events: [] },
       events: { items: [] },
       didYouKnow: [{ text: "a" }],
+      iss: { passes: [] },
     } as unknown as Day;
     expect(incomplete(base, true)).toBe(true); // word missing, and APOD is not in
     expect(incomplete({ ...base, word: {} as never }, false)).toBe(true);

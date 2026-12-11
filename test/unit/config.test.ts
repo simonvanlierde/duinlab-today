@@ -313,7 +313,17 @@ describe("site configuration", () => {
       const stored = {
         date: "2026-11-14",
         pictures: before.site.content.pictures.map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` })),
-        ...{ didYouKnow: [{}], onThisDay: {}, featured: {}, word: {}, quote: {}, quiz: {}, tides: {}, events: {} },
+        ...{
+          didYouKnow: [{}],
+          onThisDay: {},
+          featured: {},
+          word: {},
+          quote: {},
+          quiz: {},
+          tides: {},
+          events: {},
+          iss: {},
+        },
       } as unknown as import("../../src/lib/build").Day;
       const incompleteUnder = async (config: typeof before) => {
         vi.resetModules();

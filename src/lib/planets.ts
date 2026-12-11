@@ -16,7 +16,7 @@ const PLANETS = [
   ["Saturn", Body.Saturn],
 ] as const;
 const DIRECTIONS = ["north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"];
-const compass = (az: number) => DIRECTIONS[Math.round(az / 45) % 8] ?? "north";
+export const compass = (az: number) => DIRECTIONS[Math.round(az / 45) % 8] ?? "north";
 /** Low enough to count as up, high enough to clear rooftops. */
 const MIN_ALT = 5;
 const STEP_MS = 10 * 60 * 1000;

@@ -69,6 +69,13 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
       .join("") +
     `</channel></rss>`;
 
+  /** The recorded TLE, dated 2026-12-17 (day 351), moved to today's day of the year so it stays fresh. */
+  const tle = () => {
+    const d = today();
+    const doy = (Date.parse(d) - Date.parse(`${d.slice(0, 4)}-01-01`)) / 86400_000 + 1;
+    return text("celestrak-iss.tle").replace("26351.", `${d.slice(2, 4)}${String(doy).padStart(3, "0")}.`);
+  };
+
   const raintext = () => {
     const start = Math.floor(now() / 300_000) * 300_000;
     return Array.from(
@@ -168,6 +175,7 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
     "gpsgadget.buienradar.nl": () => ["text/plain", raintext()],
     "services.swpc.noaa.gov": () => ["application/json", kpForecast()],
     "api.weather.gov": () => ["application/geo+json", alerts()],
+    "celestrak.org": () => ["text/plain", tle()],
     // both recorded on 2026-11-09
     "ddapi20-waterwebservices.rijkswaterstaat.nl": () => [
       "application/json",

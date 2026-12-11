@@ -24,6 +24,10 @@ const mirrorDay = (value: unknown, date: string): Day | null => {
   return d?.date === date && Array.isArray(d.pictures) && Array.isArray(d.didYouKnow) && linksSafe(d) ? d : null;
 };
 
+/** The same day apart from when it was built. */
+const sameContent = (a: Day, b: Day) =>
+  JSON.stringify({ ...a, generatedAt: "" }) === JSON.stringify({ ...b, generatedAt: "" });
+
 /** One durable owner publishes each day; requests never read the eventually consistent mirror. */
 export class DayCoordinator extends DurableObject<typeof env> {
   private building?: Promise<Day>;
@@ -76,12 +80,14 @@ export class DayCoordinator extends DurableObject<typeof env> {
     // a request that lost the race to an earlier rebuild gets the same fitted day as a read
     if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return configured(prev);
     const day = await buildDay(date, now, this.env.NASA_API_KEY, prev);
-    // Persist before returning a quiz, so a restart cannot publish a different one.
-    await this.save(day);
+    // Persist before returning a quiz, so a restart cannot publish a different one. The new
+    // generatedAt is always stored, as it spaces the retries, but a retry that found nothing
+    // new skips the KV write: the free plan allows 1,000 a day.
+    await this.save(day, !prev || !sameContent(prev, day));
     return day;
   }
 
-  /** `mirror` false: the day was read back from KV, so it is there already. */
+  /** `mirror` false: KV has this day already (read back from it, or unchanged by a retry). */
   private async save(day: Day, mirror = true): Promise<void> {
     const expiration = allFailed(day) ? Date.now() + 60_000 : onRealClock(localMidnight(shift(day.date, 2)));
     await this.ctx.storage.transaction(async (storage) => {

@@ -187,6 +187,19 @@ export interface Warning {
   credit: Credit;
 }
 
+/** A pass of the International Space Station that can be seen with the naked eye. */
+export interface IssPass {
+  /** First and last moment it is visible (ISO with offset): above the horizon, sunlit, the sky dark. */
+  from: string;
+  until: string;
+  /** Compass point ("west") where it appears. */
+  fromDirection: string;
+  /** Highest elevation while visible, whole degrees; at least 10. */
+  maxElevation: number;
+  /** Estimated visual magnitude there; lower is brighter. */
+  magnitude: number;
+}
+
 export interface Game {
   /** Stable key for localStorage. */
   id: string;
@@ -246,6 +259,8 @@ export interface Today {
   occasion: OccasionLine | null;
   /** The night ending on this morning, then the night starting this evening. */
   planets: PlanetNight[];
+  /** ISS passes from local midnight to the next dawn, from a TLE of `epoch`; `passes` is [] when none is visible or the TLE is over 3 days old. */
+  iss: { epoch: string; passes: IssPass[] } | null;
   /** One per configured source, in the order of PICTURE_ORDER; [] when every source failed. */
   pictures: Picture[];
   didYouKnow: Fact[];

@@ -35,6 +35,7 @@ fails the day.
 - `src/lib/sources/sea.ts`: sea temperature, from Open-Meteo's marine model.
 - `src/lib/sources/aurora.ts`: NOAA SWPC's Kp forecast, the Kp the configured latitude needs, and `auroraTonight`, which checks the night on each request.
 - `src/lib/sources/warnings.ts`: active National Weather Service alerts for the configured point, for `content.warnings = "nws"`.
+- `src/lib/sources/iss.ts`: the space station's orbit (a TLE) from CelesTrak, turned into the day's visible passes.
 - `src/lib/sources/recipes.ts`: the recipe RSS feeds.
 - `src/lib/sources/picture.ts`: runs the configured picture sources, merges them in `PICTURE_ORDER` and reads unknown image sizes.
 - `src/lib/sources/pictures/kit.ts`: shared helpers for the picture adapters, including the daily pick.
@@ -66,6 +67,7 @@ fails the day.
 - `src/lib/format.ts`: the text of times, dates, and the weather, UV, aurora, warning and sun lines.
 - `src/lib/moon-times.ts`: moonrise and moonset for the almanac, worked out when the day is built.
 - `src/lib/planets.ts`: planet positions, with Astronomy Engine. `planetNights` finds each planet's window for a night when the day is built; `planetsTonight` trims the stored window to now on each request.
+- `src/lib/iss.ts`: space station passes, with satellite.js. `issPasses` finds the visible passes when the day is built; `issLines` drops the ones already over on each request.
 - `src/lib/occasions.ts`: Dutch holidays and sky events for the line under the date, worked out when the day is built.
 - `src/lib/sky-events.ts`: full moons, meteor showers, solstices and eclipses, with Astronomy Engine.
 - `src/lib/games.ts`: the configured games, sorted by name.
@@ -119,9 +121,10 @@ sequenceDiagram
    background, at most once every 10 minutes.
 4. In parallel, `getToday` reads the KV feeds and the cached weather, sea, recipes, Kp forecast and warnings. Games come
    from the build-time configuration.
-5. The page reads the moon times, the occasion line and the planet nights from the day, and trims
-   the planet windows to `now`. It runs no Astronomy Engine search: those cost up to seconds of CPU
-   in a fresh isolate, and the Workers free plan allows 10 ms per request. The response carries a
+5. The page reads the moon times, the occasion line, the planet nights and the space station passes
+   from the day, and trims the planet windows and passes to `now`. It runs no Astronomy Engine or
+   orbit search: those cost up to seconds of CPU in a fresh isolate, and the Workers free plan
+   allows 10 ms per request. The response carries a
    `Server-Timing` header with `do` (the coordinator) and `cache` (the live feeds).
 6. When the day can't be read, `todayOrUnavailable` returns a 503 with `retry-after: 30`.
 
@@ -137,14 +140,14 @@ and never builds one.
    day lacks.
 4. The coordinator saves the day and sets its expiry alarm, then writes the KV mirror.
 
-The first run after local midnight builds the new day. Later runs fill sources that failed, and pick
-up APOD once NASA publishes it.
+The first run after local midnight builds the new day, with the space station's passes from local
+midnight to the next dawn. The passes are fixed then: later runs don't work them out again. Later runs fill sources that failed, and pick up APOD once NASA publishes it.
 
 ## Where data is kept
 
 | Store | Key | Kept for | Written by | Read by |
 |---|---|---|---|---|
-| Durable Object storage | `day`, in the object named `<configKey>/<date>` | Until local midnight two days after `date`, by alarm. A day with every source failed: 1 minute | `DayCoordinator.save` | `DayCoordinator.read` |
+| Durable Object storage | `day` (with the day's space station passes), in the object named `<configKey>/<date>` | Until local midnight two days after `date`, by alarm. A day with every source failed: 1 minute | `DayCoordinator.save` | `DayCoordinator.read` |
 | KV `DAYS` mirror | `day/v3/<configKey>/<date>` | Same expiry as the stored day. A day with every source failed is not mirrored | `DayCoordinator.save` | `DayCoordinator.read`, only when the object has no day stored |
 | KV `DAYS` feed | `rain/v1` | Set by the job; ignored once 45 minutes old | A scheduled job outside this repository | `getToday`, edge copy up to 5 minutes old, when `radar = "knmi"` |
 | KV `DAYS` feed | `agenda/v1` | Set by the job | A scheduled job outside this repository | `getToday`, edge copy up to 1 hour old, when `events = true` |

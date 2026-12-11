@@ -27,6 +27,7 @@ it("does not retry an APOD-only strip when its key is absent", () => {
     quote: {},
     quiz: {},
     didYouKnow: [{}],
+    iss: {},
   } as unknown as Day;
   expect(incomplete(day, false)).toBe(false);
   expect(incomplete(day, true)).toBe(true);

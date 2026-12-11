@@ -23,6 +23,7 @@ import {
   weekday,
   windLine,
 } from "../lib/format";
+import { issLines } from "../lib/iss";
 import { moonNow, planetsAt, starNow } from "../lib/moon";
 import { planetPositions, planetsTonight } from "../lib/planets";
 import { previewEvents } from "../lib/sources/events";
@@ -59,6 +60,8 @@ const almanac = sunLines(today);
 const planets = planetPositions(now);
 // the day carries the night's planet windows; this only trims them to now
 const tonight = planetsTonight(today.planets, now, planets);
+// a day stored before the passes were added has none
+const iss = issLines(today.iss?.passes ?? [], now);
 const bodies = bodiesAt(
   today.sun,
   now.getTime(),
@@ -191,6 +194,12 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 							);
 						})}
 					</section>
+					{iss.length > 0 && (
+						<section class="almanac-group" aria-labelledby="almanac-iss">
+							<h3 id="almanac-iss">Space station tonight</h3>
+							{iss.map((line) => <p>{line}</p>)}
+						</section>
+					)}
 					{(tides || sea) && (
 						<section class="almanac-group" aria-labelledby="almanac-sea">
 							<h3 id="almanac-sea">At Scheveningen</h3>
