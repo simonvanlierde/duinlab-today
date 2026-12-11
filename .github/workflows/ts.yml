@@ -28,7 +28,8 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - id: node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26"
 
@@ -42,10 +43,12 @@ jobs:
           echo "path=$store" >> "$GITHUB_OUTPUT"
       - id: pnpm-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          PNPM_CACHE_PREFIX: pnpm-check-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package.json', 'pnpm-workspace.yaml') }}-
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-check-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-check-${{ runner.os }}-
+          key: ${{ env.PNPM_CACHE_PREFIX }}${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: ${{ env.PNPM_CACHE_PREFIX }}
 
       - run: pnpm install --frozen-lockfile
       - if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.pnpm-cache.outputs.cache-hit != 'true'
@@ -116,7 +119,8 @@ jobs:
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
 
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - id: node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: "26"
 
@@ -128,10 +132,12 @@ jobs:
           echo "path=$store" >> "$GITHUB_OUTPUT"
       - id: pnpm-cache
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        env:
+          PNPM_CACHE_PREFIX: pnpm-e2e-${{ runner.os }}-${{ runner.arch }}-${{ steps.node.outputs.node-version }}-${{ hashFiles('package.json', 'pnpm-workspace.yaml') }}-
         with:
           path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-e2e-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-e2e-${{ runner.os }}-
+          key: ${{ env.PNPM_CACHE_PREFIX }}${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: ${{ env.PNPM_CACHE_PREFIX }}
 
       - run: pnpm install --frozen-lockfile
       - if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && steps.pnpm-cache.outputs.cache-hit != 'true'
