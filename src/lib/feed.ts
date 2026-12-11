@@ -16,8 +16,9 @@ function summary(day: Day): string {
 }
 
 /**
- * The Atom feed of the stored days, newest first: today links to `/`, the day before to
- * `/yesterday`. Entry ids are tag URIs of the configuration and date, so a rebuilt day keeps its id.
+ * The Atom feed of the stored days, newest first. Entry ids are tag URIs of the configuration and
+ * date, so a rebuilt day keeps its id. Every entry links to the site root: the page shows only the
+ * current day, and the entry's content carries the day itself.
  */
 export function atomFeed(days: Day[]): string {
   const host = new URL(site.site.url).host;
@@ -27,16 +28,15 @@ export function atomFeed(days: Day[]): string {
       .map((d) => d.generatedAt)
       .sort()
       .at(-1) ?? new Date(0).toISOString();
-  const entries = days.map((day, i) => {
-    const link = `${site.site.url}${i === 0 ? "/" : "/yesterday"}`;
-    return `<entry>
+  const entries = days.map(
+    (day) => `<entry>
 <id>${id(day.date)}</id>
 <title>${esc(longDate(day.date))}</title>
 <updated>${esc(day.generatedAt)}</updated>
-<link rel="alternate" type="text/html" href="${esc(link)}"/>
+<link rel="alternate" type="text/html" href="${esc(site.site.url)}/"/>
 <content type="html">${esc(summary(day))}</content>
-</entry>`;
-  });
+</entry>`,
+  );
   return `<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
 <id>${id("feed")}</id>

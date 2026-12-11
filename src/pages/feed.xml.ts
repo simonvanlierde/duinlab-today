@@ -1,15 +1,18 @@
 import type { APIRoute } from "astro";
+import { allFailed } from "../lib/build";
 import { atomFeed } from "../lib/feed";
 import { getDays } from "../lib/today";
 import { logWarn } from "../lib/util";
 
 export const GET: APIRoute = async () => {
   try {
-    return new Response(atomFeed(await getDays()), {
+    const days = await getDays();
+    // like /today.json: a day with every source failed is retried soon
+    const age = allFailed(days[0]) ? 60 : 300;
+    return new Response(atomFeed(days), {
       headers: {
         "content-type": "application/atom+xml; charset=utf-8",
-        // like /today.json; the entries change at most a few times a day
-        "cache-control": "public, max-age=300, s-maxage=300",
+        "cache-control": `public, max-age=${age}, s-maxage=${age}`,
       },
     });
   } catch (err) {

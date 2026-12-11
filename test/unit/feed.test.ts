@@ -68,7 +68,8 @@ describe("the Atom feed", () => {
     );
   });
 
-  it("has one entry per day, newest first, with a stable id and the day's link", () => {
+  // a reader keeps an entry's link past midnight, when /yesterday holds another day
+  it("has one entry per day, newest first, with a stable id, each linking the site", () => {
     const entries = child(feed, "entry");
     expect(entries).toHaveLength(2);
     const host = new URL(site.site.url).host;
@@ -78,10 +79,7 @@ describe("the Atom feed", () => {
     ]);
     expect(entries.map((e) => one(e, "title").text)).toEqual(["Friday 11 December 2026", "Thursday 10 December 2026"]);
     expect(entries.map((e) => one(e, "updated").text)).toEqual([today.generatedAt, yesterday.generatedAt]);
-    expect(entries.map((e) => one(e, "link").attributes.href)).toEqual([
-      `${site.site.url}/`,
-      `${site.site.url}/yesterday`,
-    ]);
+    expect(entries.map((e) => one(e, "link").attributes.href)).toEqual([`${site.site.url}/`, `${site.site.url}/`]);
   });
 
   it("escapes the day's text, and leaves out what the day lacks", () => {
