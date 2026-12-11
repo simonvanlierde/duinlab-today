@@ -58,6 +58,7 @@ fails the day.
 - `src/pages/index.astro`: the front page. `?phase=` forces a sky phase.
 - `src/pages/yesterday.astro`: yesterday's stored day, while it is still kept.
 - `src/pages/today.json.ts`: the same data as JSON, with CORS open.
+- `src/pages/feed.xml.ts` and `src/lib/feed.ts`: the Atom feed of today and yesterday, from the stored days (`getDays`) without the live feeds.
 - `src/pages/about.astro` and `src/pages/404.astro`: plain pages.
 - `src/pages/sitemap.xml.ts`, `src/pages/robots.txt.ts` and `src/pages/manifest.webmanifest.ts`: the last two are prerendered at build time.
 - `src/layouts/Base.astro`: the document shell. It paints the first sky on the server and adds the sky boot script. `src/layouts/Plain.astro` wraps the plain pages.
@@ -166,7 +167,7 @@ Notes on the table:
 - The KV feed formats are in [configuration](configuration.md#kv-feeds). A change to them breaks
   the jobs that write them.
 - `/today.json` may be cached by browsers and proxies for 5 minutes, or 1 minute when every source
-  failed. Headers for static files are in `public/_headers`.
+  failed. `/feed.xml` for 5 minutes. Headers for static files are in `public/_headers`.
 - [Privacy](privacy.md) says what the `localStorage` keys mean to visitors.
 
 ## Fixtures

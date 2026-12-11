@@ -103,6 +103,9 @@ are:
 | `warnings` | active weather warnings (`severity`, `event`, `from`, `until`), most severe first; `until` is `null` when the alert names no end | `[]`, also when none is active or `content.warnings` is `none` |
 
 Pictures may include an optional `explanation`, `descriptionUrl` or `licenseUrl` from the source.
+A Wikiquote `quote` has a `url` for its page, and its `text` keeps a poem's line breaks as `\n`.
+
+`/feed.xml` is an Atom feed with one entry for today and one for yesterday, while it is still kept.
 
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the
 local clock, and `mm` is mm per hour: 5-minute steps from KNMI's radar nowcast (`rain/v1` in KV)
