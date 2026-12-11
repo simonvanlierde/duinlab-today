@@ -99,12 +99,15 @@ are:
 | `didYouKnow` | a list of facts | `[]`, also when the configuration leaves it out |
 | `pictures` | one per enabled source, in configured order | `[]` |
 | `recipes` | up to nine recipes (`title`, `url`, `source`), three per site | `[]` |
+| `aurora` | tonight's forecast `kp`, only when it reaches the level the configured latitude needs | `null`, also on a quiet night |
+| `warnings` | active weather warnings (`severity`, `event`, `from`, `until`), most severe first | `[]`, also when none is active or `content.warnings` is `none` |
 
 Pictures may include an optional `explanation`, `descriptionUrl` or `licenseUrl` from the source.
 
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the
 local clock, and `mm` is mm per hour: 5-minute steps from KNMI's radar nowcast (`rain/v1` in KV)
 or Buienradar's radar, or 15-minute steps from Open-Meteo when both are unavailable (`weather.rainCredit` says which, `weather.rainStepMin` the step in minutes).
+`weather.today.uvMax` is the day's highest UV index, or `null` when Open-Meteo leaves it out.
 The JSON API keeps metric weather values (including Celsius and km/h) regardless of display units.
 Elapsed intervals are removed on each request, so the remaining forecast can cover less than two hours.
 An empty list means no usable rain forecast. New fields may
@@ -118,6 +121,7 @@ Wikipedia (On this day, Did you know, the featured article), Wiktionary (word of
 the picture sources `site.toml` enables (NASA APOD, The Met, the Wikipedia picture of the day, the
 Cleveland Museum of Art and the Wellcome Collection; [all sources](docs/configuration.md#pictures-and-local-sources)), Open Trivia DB (CC BY-SA 4.0),
 ZenQuotes, Rijkswaterstaat (tide times at Scheveningen), Paard, Amare and DenHaag.com (this week's shows and events; the last two through a weekly job that writes `agenda/v1` to KV), Open-Meteo (weather, air quality, pollen and the sea off Scheveningen), KNMI (`radar_forecast/2.0` via a scheduled job that writes `rain/v1` to KV) and Buienradar (fallback rain radar),
+NOAA's Space Weather Prediction Center (the Kp forecast for the aurora line), the US National Weather Service (warnings, for US places),
 Astronomy Engine (planets, full moons, eclipses; an npm package, not a feed), and the
 recipe feeds of the Guardian, BBC Good Food and
 Love and Lemons. Each item on the page links to its source.

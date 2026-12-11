@@ -109,6 +109,11 @@
           "type": "string",
           "enum": ["nl", "none"]
         },
+        "warnings": {
+          "description": "Weather warnings: nws for the US National Weather Service, or none. Leave it out for nws in the US and none elsewhere.",
+          "type": "string",
+          "enum": ["nws", "none"]
+        },
         "featured": {
           "description": "Show Wikipedia's featured article.",
           "type": "boolean"

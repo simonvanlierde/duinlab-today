@@ -19,6 +19,8 @@ export interface SiteConfig {
     events: boolean;
     radar: "knmi" | "buienradar" | "none";
     holidays: "nl" | "none";
+    /** Weather warnings: the US National Weather Service, or none. Defaults from the country. */
+    warnings: "nws" | "none";
     /** Wikipedia's sections: the featured article, Did you know and On this day. */
     featured: boolean;
     didYouKnow: boolean;

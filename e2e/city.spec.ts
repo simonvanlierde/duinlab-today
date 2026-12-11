@@ -29,6 +29,13 @@ test("configured paper uses its city, clock, units, sources and identity", async
   expect(day.pictures.every((picture: { kind: string }) => site.content.pictures.includes(picture.kind as never))).toBe(
     true,
   );
+  // the fixture has a Severe warning and a Minor statement the page leaves out
+  if (site.content.warnings === "nws") {
+    await expect(page.locator(".strip .warning")).toContainText(
+      /^Severe: Winter Storm Warning until (tomorrow|[A-Z][a-z]{2}) \d{2}:\d{2}/,
+    );
+    expect(day.warnings).toHaveLength(1);
+  } else expect(day.warnings).toEqual([]);
   if (!site.content.tides) expect(day.tides).toBeNull();
   if (!site.content.sea) expect(day.sea).toBeNull();
   if (!site.content.events) expect(day.events).toBeNull();

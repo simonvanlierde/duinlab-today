@@ -37,7 +37,7 @@ function remainingRain(steps: Weather["rainNext2h"], anchor: Date, now: Date, in
 const URL =
   `https://api.open-meteo.com/v1/forecast?latitude=${site.location.latitude}&longitude=${site.location.longitude}` +
   "&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m" +
-  "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max" +
+  "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max" +
   `&minutely_15=precipitation&forecast_minutely_15=8&timezone=${encodeURIComponent(site.location.timezone)}&forecast_days=1`;
 
 const AIR =
@@ -109,6 +109,7 @@ interface Raw {
     temperature_2m_max: number[];
     temperature_2m_min: number[];
     precipitation_probability_max: number[];
+    uv_index_max?: (number | null)[];
   };
   minutely_15: { time: string[]; precipitation: number[] };
 }
@@ -146,6 +147,8 @@ export function parseWeather(r: Raw, fetchedAt: Date): Weather {
       maxC: r.daily.temperature_2m_max[0] as number,
       minC: r.daily.temperature_2m_min[0] as number,
       rainChanceMax: r.daily.precipitation_probability_max[0] as number,
+      // a missing UV index only drops the UV line, not the weather
+      uvMax: Number.isFinite(r.daily.uv_index_max?.[0]) ? (r.daily.uv_index_max?.[0] as number) : null,
     },
     rainNext2h: r.minutely_15.time.map((t, i) => ({
       time: t.slice(11, 16),

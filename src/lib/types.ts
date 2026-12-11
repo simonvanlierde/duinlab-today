@@ -102,7 +102,8 @@ export interface Weather {
     /** Compass point the wind comes from ("SW"). */
     windFrom: string;
   };
-  today: { maxC: number; minC: number; rainChanceMax: number };
+  /** `uvMax` is the day's highest UV index, about midday; null when the feed leaves it out. */
+  today: { maxC: number; minC: number; rainChanceMax: number; uvMax: number | null };
   /**
    * Remaining forecast intervals, `rainStepMin` minutes each. Cached forecasts may cover less
    * than two hours or be empty. `time` is the interval start as local "HH:MM", `mm` is mm/h.
@@ -163,6 +164,24 @@ export interface PlanetNight {
     highest: string;
     highestDirection: string;
   }[];
+}
+
+/** Tonight's forecast Kp, when it reaches the level at which the configured place may see aurora. */
+export interface Aurora {
+  /** The highest forecast Kp during the night, rounded ("7-" is 7). */
+  kp: number;
+  credit: Credit;
+}
+
+/** An active weather warning for the configured place. */
+export interface Warning {
+  severity: "Extreme" | "Severe" | "Moderate";
+  /** The issuer's name for it ("Winter Storm Warning"). */
+  event: string;
+  /** ISO instants with offset: when it starts and ends; null when the issuer leaves one out. */
+  from: string | null;
+  until: string | null;
+  credit: Credit;
 }
 
 export interface Game {
@@ -240,4 +259,8 @@ export interface Today {
   /** Up to nine, three per site (a recipe, not a paper's story); [] when every feed failed. Cached for 3 hours. */
   recipes: Recipe[];
   games: Game[];
+  /** Null on most nights: shown only when tonight's forecast Kp reaches the place's threshold. Cached for 3 hours. */
+  aurora: Aurora | null;
+  /** Active warnings, most severe first; [] when none, or where no source is configured. Cached for 10 minutes. */
+  warnings: Warning[];
 }
