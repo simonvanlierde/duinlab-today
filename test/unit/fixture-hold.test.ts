@@ -18,7 +18,7 @@ it.each([
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify(wikipedia)));
     const { fetchWikipedia } = await import("../../src/lib/sources/wikipedia");
     expect((await fetchWikipedia("2026-11-06", new Date("2026-11-05T23:05:00Z"))).didYouKnow).toHaveLength(2);
-    // a fresh import of the source modules takes seconds on a loaded machine
   },
+  // a fresh import of the source modules takes seconds on a loaded machine
   20_000,
 );

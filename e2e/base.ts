@@ -15,7 +15,7 @@ if (Number.isNaN(FIXTURE_NOW)) throw new Error("FIXTURE_NOW is unset: run the sp
 export const test = playwright.extend<{ guard: undefined }>({
   guard: [
     async ({ context }, use) => {
-      await context.route(/^https?:\/\/(?!localhost)/, (route) => {
+      await context.route(/^https?:\/\/(?!(localhost|127\.0\.0\.1)[:/])/, (route) => {
         const type = route.request().resourceType();
         if (type === "image") return route.fulfill({ path: "e2e/fixtures/picture.png", contentType: "image/png" });
         if (type === "document") return route.fulfill({ body: "ok" });
