@@ -1,6 +1,8 @@
 [default.extend-identifiers]
 # Preserve the format plural before typos splits its acronym.
 PNGs = "PNGs"
+# sax's text-event handler.
+ontext = "ontext"
 
 # Words typos must leave alone. Add your own below.
 [default.extend-words]
