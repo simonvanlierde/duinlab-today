@@ -1035,3 +1035,15 @@ for (const path of [...PHASES.map((p) => `/?phase=${p}`), "/about", "/yesterday"
     expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);
   });
 }
+
+test("the Atom feed has today and yesterday, and the page links it", async ({ page }) => {
+  const res = await page.request.get("/feed.xml");
+  expect(res.headers()["content-type"]).toContain("application/atom+xml");
+  const xml = await res.text();
+  const today = localDay();
+  expect(xml.match(/<entry>/g)).toHaveLength(2);
+  expect(xml).toContain(`/${today}</id>`);
+  expect(xml).toContain(`/${shift(today, -1)}</id>`);
+  await page.goto("/");
+  await expect(page.locator('link[rel="alternate"][type="application/atom+xml"]')).toHaveAttribute("href", "/feed.xml");
+});
