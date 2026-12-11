@@ -44,8 +44,8 @@ On `copier update`, keep this repo's side of these files:
   `FIXTURE_ORIGIN` and `FIXTURE_NOW` cleared, deploys without `--domain`, puts `NASA_API_KEY` and
   checks `/today.json`; the preview job builds against the fixtures with its own KV namespace;
   the `notify` job calls `report-failure.yml` through a `$/` ref.
-* `.github/rulesets/main-checks.json`: requires the two city profile checks, and branches must be
-  up to date before they merge.
+* `.github/rulesets/main-checks.json`: requires `e2e (chromium)` and the two city profile checks, and
+  branches must be up to date before they merge.
 * `scripts/checkLicenses.mjs` allows `LGPL-3.0-or-later` for the Astro build's sharp binary.
 * `justfile`: `repo-settings` creates no `bundle-growth` label.
 * `AGENTS.md` and `DEVELOPMENT.md` are this repo's own text.

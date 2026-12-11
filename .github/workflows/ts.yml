@@ -97,7 +97,10 @@ jobs:
           version=$(grep -oPm1 "^  '@playwright/test@\K[0-9.]+(?=':)" pnpm-lock.yaml)
           echo "version=$version" >> "$GITHUB_OUTPUT"
       # Docs-only means Markdown at the repo root or under .github/. The app builds docs/
-      # into its pages, so a change there still runs e2e. e2e is not a required check.
+      # into its pages, so a change there still runs e2e. e2e is a required check here: a job
+      # skipped by its `if` reports as passing, but a workflow-level paths filter would leave it
+      # unreported and block docs-only PRs. city-profiles has no skip for the same reason: a
+      # skipped matrix job never reports its per-city names.
       - id: changes
         if: github.event_name == 'pull_request'
         run: |
