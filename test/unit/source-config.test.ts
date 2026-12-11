@@ -97,6 +97,7 @@ describe("city source selection", () => {
       didYouKnow: ["fact"],
       tides: null,
       events: null,
+      iss: {},
     } as unknown as Parameters<typeof buildDay>[3];
     const day = await buildDay("2026-11-14", new Date("2026-11-14T12:00:00Z"), undefined, prev);
     expect(day).toMatchObject({ tides: null, events: null });
@@ -132,6 +133,7 @@ describe("city source selection", () => {
       didYouKnow: ["fact"],
       tides: null,
       events: null,
+      iss: {},
     } as unknown as Parameters<typeof incomplete>[0];
     expect(incomplete(day, false)).toBe(false);
     const rebuilt = await buildDay("2026-11-14", new Date("2026-11-14T12:00:00Z"), undefined, {

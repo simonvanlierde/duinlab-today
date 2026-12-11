@@ -3,6 +3,7 @@ import { moonTimes } from "./moon-times";
 import { occasionLine } from "./occasions";
 import { planetNights } from "./planets";
 import { fetchEvents } from "./sources/events";
+import { fetchIss } from "./sources/iss";
 import { fetchPictures, mergePictures, PICTURE_ORDER } from "./sources/picture";
 import { fetchQuote } from "./sources/quote";
 import { fetchTides } from "./sources/tides";
@@ -15,7 +16,7 @@ import type { Today } from "./types";
 /** The day's sources, fetched in parallel, each failing on its own. Weather, sea, recipes, games, aurora and warnings are added on read. */
 export type Day = Omit<Today, "weather" | "sea" | "recipes" | "games" | "aurora" | "warnings">;
 
-type Section = "didYouKnow" | "onThisDay" | "featured" | "word" | "quote" | "quiz" | "tides" | "events";
+type Section = "didYouKnow" | "onThisDay" | "featured" | "word" | "quote" | "quiz" | "tides" | "events" | "iss";
 
 /**
  * The sections a source supplies, each with the content setting that shows it (null: always
@@ -30,6 +31,7 @@ const SECTIONS: Record<Section, keyof SiteConfig["content"] | null> = {
   quiz: null,
   tides: "tides",
   events: "events",
+  iss: null,
 };
 const KEYS = Object.keys(SECTIONS) as Section[];
 const shown = (key: Section) => {
@@ -62,7 +64,7 @@ export async function buildDay(
     missing("onThisDay") ||
     missing("featured") ||
     (PICTURE_ORDER.includes("wikipedia") && !have.some((p) => p.kind === "wikipedia"));
-  const [wiki, pictures, word, quote, quiz, tides, events] = await Promise.all([
+  const [wiki, pictures, word, quote, quiz, tides, events, iss] = await Promise.all([
     wikiNeeded ? fetchWikipedia(date, now) : Promise.resolve(null),
     fetchPictures(
       date,
@@ -74,6 +76,7 @@ export async function buildDay(
     fetchIf("quiz", () => fetchQuiz(date)),
     fetchIf("tides", () => fetchTides(date)),
     fetchIf("events", () => fetchEvents(date)),
+    fetchIf("iss", () => fetchIss(date)),
   ]);
   const kept = Object.fromEntries(KEYS.filter((key) => filled(stored?.[key])).map((key) => [key, stored?.[key]]));
   return configured({
@@ -91,6 +94,7 @@ export async function buildDay(
     quiz,
     tides,
     events,
+    iss,
     ...kept,
   });
 }

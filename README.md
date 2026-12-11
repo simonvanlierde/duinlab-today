@@ -11,7 +11,7 @@ The viewer uses the original image when available and the preview if it fails.
 Open “About this picture” in the viewer for a source note or catalogue details when available.
 Without JavaScript, pictures link directly to their images and the title links to the source page.
 
-Tap the sun, moon, a planet or the bright star to open the almanac: sun and moon times, planets, tides and sea
+Tap the sun, moon, a planet or the bright star to open the almanac: sun and moon times, planets, space station passes, tides and sea
 conditions. It opens the selected object's details first; without JavaScript, it shows the full overview.
 Moonrise and moonset follow the configured local day; the almanac says when either does not occur that day.
 After the quiz, open "Review answers" to revisit your choices. Answers sync across tabs in the same
@@ -93,6 +93,7 @@ are:
 | `sun`, `moon` | worked out locally; `moon.rise` and `moon.set` are `null` on a day without one | always present |
 | `occasion` | the line under the date (`text`, and `sky` for a sky event) | `null` when nothing falls in the next 10 days |
 | `planets` | the night ending this morning, then tonight: `dusk`, `dawn` and each planet above 5 degrees | a night's `planets` is `[]` when none is |
+| `iss` | the space station's visible passes from midnight to the next dawn, and the `epoch` of the orbit they come from | `null`; `passes` is `[]` when none is visible or the orbit is over 3 days old |
 | `games` | the daily games | always present |
 | `word`, `quote`, `quiz`, `weather` | objects | `null` |
 | `onThisDay`, `featured`, `tides`, `events`, `sea` | objects | `null`, also when the configuration leaves the section out |
@@ -125,7 +126,7 @@ the picture sources `site.toml` enables (NASA APOD, The Met, the Wikipedia pictu
 Cleveland Museum of Art and the Wellcome Collection; [all sources](docs/configuration.md#pictures-and-local-sources)), Open Trivia DB (CC BY-SA 4.0),
 Wikiquote (quote of the day, CC BY-SA 4.0) with ZenQuotes as the fallback, Rijkswaterstaat (tide times at Scheveningen), Paard, Amare and DenHaag.com (this week's shows and events; the last two through a weekly job that writes `agenda/v1` to KV), Open-Meteo (weather, air quality, pollen and the sea off Scheveningen), KNMI (`radar_forecast/2.0` via a scheduled job that writes `rain/v1` to KV) and Buienradar (fallback rain radar),
 NOAA's Space Weather Prediction Center (the Kp forecast for the aurora line), the US National Weather Service (warnings, for US places),
-Astronomy Engine (planets, full moons, eclipses; an npm package, not a feed), and the
+CelesTrak (the space station's orbit), Astronomy Engine (planets, full moons, eclipses; an npm package, not a feed), and the
 recipe feeds of the Guardian, BBC Good Food and
 Love and Lemons. Each item on the page links to its source.
 

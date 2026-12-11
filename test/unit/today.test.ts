@@ -158,7 +158,7 @@ describe("canonical day publication", () => {
     const pictures = [...PICTURE_ORDER].reverse().map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` }));
     durable.set("day", {
       ...day("published"),
-      ...{ onThisDay: {}, featured: {}, word: {}, quote: {}, tides: {}, events: {}, didYouKnow: [{}] },
+      ...{ onThisDay: {}, featured: {}, word: {}, quote: {}, tides: {}, events: {}, iss: {}, didYouKnow: [{}] },
       pictures,
     } as unknown as Day);
     const result = await refreshDay(NOW);
@@ -244,7 +244,7 @@ describe("canonical day publication", () => {
     [
       "a complete day built 2 hours ago",
       {
-        ...{ onThisDay: {}, featured: {}, word: {}, quote: {}, tides: {}, events: {}, didYouKnow: [{}] },
+        ...{ onThisDay: {}, featured: {}, word: {}, quote: {}, tides: {}, events: {}, iss: {}, didYouKnow: [{}] },
         pictures: PICTURE_ORDER.map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` })),
       },
       "2026-11-10T06:00:00Z",
