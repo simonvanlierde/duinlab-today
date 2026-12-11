@@ -53,7 +53,7 @@ your IP address and browser details, as in any image request. They also see that
 from today.duinlab.nl. Some museums refuse a picture request that doesn't say where it came from.
 
 The server fetches the day's content (weather, tides, pictures, facts, the quote from Wikiquote or
-ZenQuotes, and the space station's orbit from CelesTrak at celestrak.org) for one fixed place.
+ZenQuotes, and the space station's orbit from ARISS at live.ariss.org) for one fixed place.
 Nothing about you goes with those requests. For the aurora line it asks NOAA's Space Weather
 Prediction Center (services.swpc.noaa.gov), and for a US place's weather warnings the National
 Weather Service (api.weather.gov), about that place only.
