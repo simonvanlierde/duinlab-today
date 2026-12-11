@@ -119,7 +119,7 @@ sequenceDiagram
 5. The page reads the moon times, the occasion line and the planet nights from the day, and trims
    the planet windows to `now`. It runs no Astronomy Engine search: those cost up to seconds of CPU
    in a fresh isolate, and the Workers free plan allows 10 ms per request. The response carries a
-   `Server-Timing` header with `do` (the coordinator), `cache` (the live feeds) and `render`.
+   `Server-Timing` header with `do` (the coordinator) and `cache` (the live feeds).
 6. When the day can't be read, `todayOrUnavailable` returns a 503 with `retry-after: 30`.
 
 `/today.json` takes the same path. `/yesterday` calls `getYesterday`, which only reads a stored day

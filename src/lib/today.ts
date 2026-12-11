@@ -76,8 +76,8 @@ export function readWeather(now: Date) {
 export type Timing = Record<string, number>;
 
 /**
- * A Server-Timing header value: metric names and durations only. The Workers clock advances only
- * on I/O, so CPU-bound work reads as about 0 in production; its CPU time is in the Workers logs.
+ * A Server-Timing header value: metric names and durations only. Only I/O is timed: the Workers
+ * clock advances only on I/O, so CPU time is in the Workers logs instead.
  */
 export const serverTiming = (timing: Timing) =>
   Object.entries(timing)

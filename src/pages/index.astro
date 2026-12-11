@@ -19,7 +19,6 @@ import { serverTiming, type Timing, todayOrUnavailable } from "../lib/today";
 const now = new Date();
 const timing: Timing = {};
 const today = await todayOrUnavailable(now, timing);
-const ready = performance.now();
 if (today instanceof Response) return today;
 const asked = Astro.url.searchParams.get("phase");
 const forced = PHASES.includes(asked as SkyPhase);
@@ -58,7 +57,7 @@ const SKY_EVENTS = `https://www.timeanddate.com/astronomy/@${site.location.latit
 const HOLIDAYS =
   "https://calendar.google.com/calendar/embed?src=en.dutch%23holiday%40group.v.calendar.google.com&ctz=Europe%2FAmsterdam";
 const what = site.site.description;
-Astro.response.headers.set("server-timing", serverTiming({ ...timing, render: performance.now() - ready }));
+Astro.response.headers.set("server-timing", serverTiming(timing));
 ---
 
 <Base
