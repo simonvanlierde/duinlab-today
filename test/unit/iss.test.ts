@@ -7,7 +7,7 @@ import { sunAltitude, sunTimes } from "../../src/lib/sun";
 import type { IssPass } from "../../src/lib/types";
 
 // the e2e fixture: dated 2026-12-17 03:00 UTC
-const TLE = readFileSync(new URL("./fixtures/celestrak-iss.tle", import.meta.url), "utf8");
+const TLE = readFileSync(new URL("./fixtures/iss.tle", import.meta.url), "utf8");
 const EPOCH = Date.UTC(2026, 11, 17, 3);
 const sat = parseTle(TLE);
 if (!sat) throw new Error("fixture TLE does not parse");
@@ -101,10 +101,10 @@ describe("ISS visibility", () => {
   });
 });
 
-describe("CelesTrak requests", () => {
+describe("TLE requests", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  // CelesTrak refuses a repeat inside its 2-hour update and blocks an IP after repeated errors
+  // a day that stays incomplete rebuilds every 10 minutes; the TLE host is asked once in 2 hours
   it.each([
     ["fails", () => new Response("", { status: 403 })],
     ["answers", () => new Response(TLE)],
@@ -118,7 +118,7 @@ describe("CelesTrak requests", () => {
     });
     let asked = 0;
     vi.stubGlobal("fetch", async (url: string) => {
-      if (new URL(url).hostname !== "celestrak.org") return new Response("", { status: 503 });
+      if (new URL(url).hostname !== "live.ariss.org") return new Response("", { status: 503 });
       asked++;
       return answer();
     });

@@ -35,7 +35,7 @@ fails the day.
 - `src/lib/sources/sea.ts`: sea temperature, from Open-Meteo's marine model.
 - `src/lib/sources/aurora.ts`: NOAA SWPC's Kp forecast, the Kp the configured latitude needs, and `auroraTonight`, which checks the night on each request.
 - `src/lib/sources/warnings.ts`: active National Weather Service alerts for the configured point, for `content.warnings = "nws"`.
-- `src/lib/sources/iss.ts`: the space station's orbit (a TLE) from CelesTrak, turned into the day's visible passes.
+- `src/lib/sources/iss.ts`: the space station's orbit (a TLE) from ARISS, turned into the day's visible passes.
 - `src/lib/sources/recipes.ts`: the recipe RSS feeds.
 - `src/lib/sources/picture.ts`: runs the configured picture sources, merges them in `PICTURE_ORDER` and reads unknown image sizes.
 - `src/lib/sources/pictures/kit.ts`: shared helpers for the picture adapters, including the daily pick.

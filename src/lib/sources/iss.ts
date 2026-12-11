@@ -4,17 +4,18 @@ import { passesFromTle } from "../iss";
 import { sunTimes } from "../sun";
 import { getText, logWarn, safe } from "../util";
 
-const TLE_URL = "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE";
+// ARISS republishes the station's current elements. CelesTrak never answers requests from
+// Cloudflare's network (they time out), so the Worker can't use it.
+const TLE_URL = "https://live.ariss.org/iss.txt";
 /**
- * CelesTrak updates its elements every 2 hours, refuses a repeat download inside that window and
- * blocks an IP after repeated errors. The answer is kept that long, a failure too, so a day that
- * stays incomplete never asks again sooner.
+ * The elements change a few times a day at most. The answer is kept 2 hours, a failure too, so a
+ * day that stays incomplete asks at most 12 times a day instead of every 10 minutes.
  */
 const TLE_LIFE = { ttl: 2 * 60 * 60, stale: 0 };
 
 const tle = () =>
   getText(TLE_URL, "text/plain").catch((error) => {
-    logWarn("source failed", { source: "celestrak", error });
+    logWarn("source failed", { source: "ariss", error });
     return null;
   });
 
@@ -23,13 +24,13 @@ const edgeCache = () => (globalThis as { caches?: { default?: Cache } }).caches?
 
 /** The station's visible passes from local midnight on `date` to dawn the next morning. */
 export const fetchIss = (date: string) =>
-  safe("celestrak", async () => {
+  safe("ariss", async () => {
     const cache = edgeCache();
     // stale is 0, so `cached` never refreshes in the background and needs no waitUntil
     const text = cache
       ? await cached(
           cache,
-          "celestrak-tle",
+          "iss-tle",
           tle,
           () => TLE_LIFE,
           () => {},

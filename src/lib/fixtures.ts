@@ -73,7 +73,7 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
   const tle = () => {
     const d = today();
     const doy = (Date.parse(d) - Date.parse(`${d.slice(0, 4)}-01-01`)) / 86400_000 + 1;
-    return text("celestrak-iss.tle").replace("26351.", `${d.slice(2, 4)}${String(doy).padStart(3, "0")}.`);
+    return text("iss.tle").replace("26351.", `${d.slice(2, 4)}${String(doy).padStart(3, "0")}.`);
   };
 
   const raintext = () => {
@@ -175,7 +175,7 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
     "gpsgadget.buienradar.nl": () => ["text/plain", raintext()],
     "services.swpc.noaa.gov": () => ["application/json", kpForecast()],
     "api.weather.gov": () => ["application/geo+json", alerts()],
-    "celestrak.org": () => ["text/plain", tle()],
+    "live.ariss.org": () => ["text/plain", tle()],
     // both recorded on 2026-11-09
     "ddapi20-waterwebservices.rijkswaterstaat.nl": () => [
       "application/json",
