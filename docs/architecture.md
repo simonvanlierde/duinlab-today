@@ -40,7 +40,7 @@ fails the day.
 
 ### Day build
 
-- `src/lib/build.ts`: `buildDay`. The `SECTIONS` table maps each section to the setting that shows it. `buildDay` keeps every section and picture the stored day already has and fetches only the missing ones. `configured` fits a stored day to the current settings; `incomplete` and `allFailed` decide when to retry.
+- `src/lib/build.ts`: `buildDay`. The `SECTIONS` table maps each section to the setting that shows it. `buildDay` keeps every section and picture the stored day already has and fetches only the missing ones. It also works out the day's astronomy once (`astronomy`: moon times, the occasion line, the planet nights). `configured` fits a stored day to the current settings; `incomplete` and `allFailed` decide when to retry.
 - `src/lib/day.ts`: local days in the configured time zone (`localDay`, `shift`, `localMidnight`). Also `allPlayed`, which the browser uses too.
 - `src/lib/sun.ts`: sunrise, sunset, twilight, the sun's altitude and the sky phase. The moon's phase for the day.
 - `src/lib/types.ts`: the shape of the day, as rendered and as served at `/today.json`.
@@ -61,9 +61,9 @@ fails the day.
 - `src/layouts/Base.astro`: the document shell. It paints the first sky on the server and adds the sky boot script. `src/layouts/Plain.astro` wraps the plain pages.
 - `src/components/{Masthead,Dune,Cue,Quote,Foot}.astro`: page parts with no script.
 - `src/lib/format.ts`: the text of times, dates, and the weather and sun lines.
-- `src/lib/moon-times.ts`: moonrise and moonset for the almanac.
-- `src/lib/planets.ts`: planet positions and the planets up tonight, with Astronomy Engine.
-- `src/lib/occasions.ts`: Dutch holidays and sky events for the line under the date.
+- `src/lib/moon-times.ts`: moonrise and moonset for the almanac, worked out when the day is built.
+- `src/lib/planets.ts`: planet positions, with Astronomy Engine. `planetNights` finds each planet's window for a night when the day is built; `planetsTonight` trims the stored window to now on each request.
+- `src/lib/occasions.ts`: Dutch holidays and sky events for the line under the date, worked out when the day is built.
 - `src/lib/sky-events.ts`: full moons, meteor showers, solstices and eclipses, with Astronomy Engine.
 - `src/lib/games.ts`: the configured games, sorted by name.
 - `src/lib/image-sources.ts`: the `src` and `srcset` for a picture, for hosts that resize.
@@ -116,7 +116,11 @@ sequenceDiagram
    background, at most once every 10 minutes.
 4. In parallel, `getToday` reads the KV feeds and the cached weather, sea and recipes. Games come
    from the build-time configuration.
-5. When the day can't be read, `todayOrUnavailable` returns a 503 with `retry-after: 30`.
+5. The page reads the moon times, the occasion line and the planet nights from the day, and trims
+   the planet windows to `now`. It runs no Astronomy Engine search: those cost up to seconds of CPU
+   in a fresh isolate, and the Workers free plan allows 10 ms per request. The response carries a
+   `Server-Timing` header with `do` (the coordinator), `cache` (the live feeds) and `render`.
+6. When the day can't be read, `todayOrUnavailable` returns a 503 with `retry-after: 30`.
 
 `/today.json` takes the same path. `/yesterday` calls `getYesterday`, which only reads a stored day
 and never builds one.
