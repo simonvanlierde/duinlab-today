@@ -40,7 +40,7 @@ export async function getYesterday(now: Date = clockNow()): Promise<Day | null> 
 }
 
 /** Today's stored day without the live feeds, then yesterday's while it is kept: the Atom feed's entries. */
-export async function getDays(now: Date = new Date()): Promise<Day[]> {
+export async function getDays(now: Date = clockNow()): Promise<Day[]> {
   const [today, yesterday] = await Promise.all([coordinator(localDay(now)).day(now.toISOString()), getYesterday(now)]);
   return yesterday ? [today, yesterday] : [today];
 }

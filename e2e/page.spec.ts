@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { shift } from "../src/lib/day";
+import { localDay, shift } from "../src/lib/day";
 import { planetPositions, planetsTonight } from "../src/lib/planets";
 import type { Quiz } from "../src/lib/types";
 import { expect, FIXTURE_NOW, test } from "./base";
@@ -1040,7 +1040,7 @@ test("the Atom feed has today and yesterday, and the page links it", async ({ pa
   const res = await page.request.get("/feed.xml");
   expect(res.headers()["content-type"]).toContain("application/atom+xml");
   const xml = await res.text();
-  const today = localDay();
+  const today = localDay(new Date(FIXTURE_NOW));
   expect(xml.match(/<entry>/g)).toHaveLength(2);
   expect(xml).toContain(`/${today}</id>`);
   expect(xml).toContain(`/${shift(today, -1)}</id>`);
