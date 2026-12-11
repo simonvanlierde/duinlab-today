@@ -1,12 +1,13 @@
 import { Horizon, Observer } from "astronomy-engine";
 import { describe, expect, it } from "vitest";
 import { bodiesAt } from "../../src/components/sky";
+import { localDay } from "../../src/lib/day";
 import {
   moonNow as moonAtCoordinates,
   planetsAt as planetsAtCoordinates,
   starNow as starAtCoordinates,
 } from "../../src/lib/moon";
-import { planetPositions, planetsBetween, planetsTonight } from "../../src/lib/planets";
+import { planetNights, planetPositions, planetsBetween, planetsTonight } from "../../src/lib/planets";
 import { sunAltitude as altitudeAtCoordinates, sunTimes } from "../../src/lib/sun";
 
 const sunAltitude = (now: number) => altitudeAtCoordinates(now, 52.08, 4.31);
@@ -41,11 +42,53 @@ describe("planets", () => {
   });
 
   it("tonight starts at now once it is dark, and before dawn means the night in progress", () => {
-    const late = planetsTonight("2026-11-10", new Date("2026-11-10T22:30:00Z"));
+    const nights = planetNights("2026-11-10");
+    const late = planetsTonight(nights, new Date("2026-11-10T22:30:00Z"));
     // 23:30 Amsterdam: nothing can start "from" an hour that has passed
     for (const window of late) expect(window.line).not.toMatch(/from 1[89]:|from 2[01]:/);
-    const early = planetsTonight("2026-11-10", new Date("2026-11-10T01:00:00Z"));
+    const early = planetsTonight(nights, new Date("2026-11-10T01:00:00Z"));
     expect(early.length).toBeGreaterThan(0);
+  });
+
+  it.each([
+    "2026-11-10T01:00:00Z",
+    "2026-11-10T16:00:00Z",
+    "2026-11-10T20:30:00Z",
+    "2026-11-10T23:30:00Z",
+    "2026-11-11T03:00:00Z",
+  ])("trimming the stored night to %s names the same planets and directions as working it out then", (iso) => {
+    const now = new Date(iso);
+    const date = localDay(now);
+    const nights = planetNights(date);
+    const night = now.getTime() < Date.parse(nights[0]?.dawn ?? "") ? nights[0] : nights[1];
+    const fresh = planetsBetween(
+      new Date(Math.max(now.getTime(), Date.parse(night?.dusk ?? ""))),
+      new Date(night?.dawn ?? ""),
+    );
+    // The steps start at dusk instead of now, so clock times may differ by one 10-minute step, and
+    // a planet that clears 5 degrees for a step or two at the night's edge may come or go.
+    const brief = new Set(
+      night?.planets.filter((p) => Date.parse(p.until) - Date.parse(p.from) < 30 * 60 * 1000).map((p) => p.name),
+    );
+    const words = (lines: { name: string; line: string }[]) =>
+      lines.filter((p) => !brief.has(p.name)).map((p) => p.line.replace(/\d\d:\d\d/g, "hh:mm"));
+    expect(words(planetsTonight(nights, now))).toEqual(words(fresh));
+  });
+
+  it("says from only for a planet that is not up yet, within a step of its stored rise", () => {
+    const night = planetNights("2026-11-10")[1];
+    const from = Date.parse(night?.planets.find((p) => p.name === "Jupiter")?.from ?? "");
+    const seen = new Set<boolean>();
+    for (let minutes = 1; minutes < 10; minutes++) {
+      const now = new Date(from - minutes * 60_000);
+      const positions = planetPositions(now);
+      const [, ra, dec] = positions.find(([name]) => name === "Jupiter") ?? ["", 0, 0];
+      const up = Horizon(now, new Observer(52.08, 4.31, 0), ra / 15, dec, "normal").altitude >= 5;
+      seen.add(up);
+      const line = planetsTonight(planetNights("2026-11-10"), now, positions).find((p) => p.name === "Jupiter")?.line;
+      expect(line?.includes(" from "), `${minutes} min before`).toBe(!up);
+    }
+    expect([...seen].sort()).toEqual([false, true]);
   });
 
   it("returns no observing windows for an empty interval", () => {

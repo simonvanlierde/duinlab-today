@@ -1,5 +1,6 @@
 import { site } from "./config";
 import { skyYear } from "./sky-events";
+import type { OccasionLine } from "./types";
 
 /** Dutch public holidays and customs, and sky events, for one line under the date. */
 export interface Occasion {
@@ -146,7 +147,7 @@ function year(y: number): Occasion[] {
  * "Sint-Maarten in 5 days", "Pakjesavond tomorrow", the day's own line, or null. Looks 10 days
  * ahead. `sky` says the line is a sky event, not a Dutch holiday or custom.
  */
-export function occasionLine(date: string): { text: string; sky: boolean } | null {
+export function occasionLine(date: string): OccasionLine | null {
   const y = Number(date.slice(0, 4));
   const t = Date.parse(`${date}T00:00:00Z`);
   const all = [...year(y), ...year(y + 1)].sort((a, b) => a.date.localeCompare(b.date));

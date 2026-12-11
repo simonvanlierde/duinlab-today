@@ -9,7 +9,7 @@ export function saturation(weather: Weather | null): number {
 }
 
 /** SVG path for the lit part of the moon disc; `r` is the radius, centred on (r, r). Self-contained: the layout inlines it. */
-export function moonPath(m: Moon, r = 9): string {
+export function moonPath(m: Pick<Moon, "phase">, r = 9): string {
   const p = ((m.phase % 1) + 1) % 1;
   const waxing = p < 0.5;
   const k = Math.cos(p * 2 * Math.PI); // 1 new, -1 full
