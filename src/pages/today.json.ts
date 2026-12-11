@@ -1,5 +1,6 @@
 import type { APIRoute } from "astro";
 import { allFailed } from "../lib/build";
+import { now } from "../lib/day";
 import { getToday, serverTiming, type Timing } from "../lib/today";
 import { logWarn } from "../lib/util";
 
@@ -8,7 +9,7 @@ const CORS = { "access-control-allow-origin": "*" };
 export const GET: APIRoute = async () => {
   try {
     const timing: Timing = {};
-    const today = await getToday(new Date(), timing);
+    const today = await getToday(now(), timing);
     // Weather is the shortest-lived part, so the whole document can be reused for at most that long.
     const age = allFailed(today) ? 60 : 300;
     return Response.json(today, {

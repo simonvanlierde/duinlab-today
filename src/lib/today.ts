@@ -2,7 +2,7 @@ import { env, waitUntil } from "cloudflare:workers";
 import { astronomy, configured, type Day } from "./build";
 import { cached } from "./cache";
 import { configKey, site } from "./config";
-import { localDay, shift } from "./day";
+import { now as clockNow, localDay, shift } from "./day";
 import { games } from "./games";
 import { withAgenda } from "./sources/events";
 import { fetchRecipes } from "./sources/recipes";
@@ -26,7 +26,7 @@ const coordinator = (date: string) => env.DAY_COORDINATOR.getByName(`${configKey
 export const refreshDay = (now: Date): Promise<Day> => coordinator(localDay(now)).refresh(now.toISOString());
 
 /** Yesterday's stored day, or null after its two-day retention. */
-export async function getYesterday(now: Date = new Date()): Promise<Day | null> {
+export async function getYesterday(now: Date = clockNow()): Promise<Day | null> {
   const date = shift(localDay(now), -1);
   const day = await coordinator(date).read(date);
   return day && configured(day);
@@ -85,7 +85,7 @@ export const serverTiming = (timing: Timing) =>
     .join(", ");
 
 /** `timing` gets `do` (the coordinator call) and `cache` (the slowest live-feed read), in ms. */
-export async function getToday(now: Date = new Date(), timing?: Timing): Promise<Today> {
+export async function getToday(now: Date = clockNow(), timing?: Timing): Promise<Today> {
   const cache = edgeCache();
   const start = performance.now();
   const done =

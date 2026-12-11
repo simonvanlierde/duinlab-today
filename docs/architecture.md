@@ -173,7 +173,10 @@ The e2e tests and pull request previews never call a live source. Both answer fr
 - **e2e:** the build sets `FIXTURE_ORIGIN` to the fixture server, `e2e/fixture-server.mjs`. Vite
   turns it into the constant `__FIXTURE_ORIGIN__`. `upstreamFetch` then fetches
   `https://<host>/<path>` from `<FIXTURE_ORIGIN>/<host>/<path>`. A build without it, as in
-  production, has no rewrite at all. `e2e/seed-yesterday.mjs` stores a day for `/yesterday`.
+  production, has no rewrite at all. `playwright.config.ts` also sets `FIXTURE_NOW`, which becomes
+  `__FIXTURE_NOW__`: every request renders at that instant through `now()` in `src/lib/day.ts`, and
+  the fixture server dates its answers from it, so no e2e test depends on the real date.
+  `e2e/seed-yesterday.mjs` stores a day for `/yesterday`.
 - **Previews:** a `PREVIEW` build sets `__PREVIEW__`, and `upstreamFetch` answers from
   `src/lib/preview-fixtures.ts` inside the Worker.
 

@@ -2,6 +2,10 @@ import { loadSiteConfig } from "./scripts/site-config.mjs";
 
 // the build, the fixture server and the tests all read it; the city profiles set their own
 process.env.SITE_CONFIG ??= "e2e/site.toml";
+// The instant the e2e build, the fixture server and the browser clock all stand at (e2e/base.ts),
+// so no test depends on the real date: 21:00 in The Hague, a first quarter moon high in the
+// south and Saturn up. Override it to try another day.
+process.env.FIXTURE_NOW ??= "2026-12-17T20:00:00Z";
 const configured = loadSiteConfig();
 Object.assign(globalThis, {
   __SITE_CONFIG__: configured.site,

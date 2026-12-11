@@ -1,5 +1,21 @@
 import { site } from "./config";
 
+/** The fixed instant an e2e build renders at, in epoch ms (astro.config.mjs); 0 in every other build. */
+declare const __FIXTURE_NOW__: number;
+
+/**
+ * The time the server renders the day, sky and occasions for. An e2e build stands it still at
+ * one fixed instant so the browser tests never depend on the real date; cache lifetimes keep the
+ * real clock.
+ */
+export const now = (): Date => (__FIXTURE_NOW__ ? new Date(__FIXTURE_NOW__) : new Date());
+
+/**
+ * A deadline on the render clock moved to the real one, for alarms and expiries: an e2e build's
+ * fixed day may lie in the past, where an alarm would fire at once. Unchanged in other builds.
+ */
+export const onRealClock = (at: number): number => (__FIXTURE_NOW__ ? at - __FIXTURE_NOW__ + Date.now() : at);
+
 /**
  * The city's calendar day, YYYY-MM-DD. Inlined callers pass the time zone explicitly.
  */

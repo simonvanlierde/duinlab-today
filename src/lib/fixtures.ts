@@ -15,8 +15,11 @@ const RECIPE_HOSTS: Record<string, string> = {
   "www.loveandlemons.com": "Love and Lemons",
 };
 
-/** Answers for the configured time zone; `png` stands in for every museum image. */
-export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<ArrayBuffer>) {
+/**
+ * Answers for the configured time zone; `png` stands in for every museum image. `now` is the
+ * server's clock, which e2e stands still (FIXTURE_NOW), so dated answers follow it.
+ */
+export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<ArrayBuffer>, now = Date.now) {
   const isoLocal = (at: Date) =>
     new Intl.DateTimeFormat("sv-SE", {
       timeZone: timezone,
@@ -32,7 +35,7 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
       .replace(" ", "T");
 
   /** Today at the configured location, the day the Worker builds: the word feed must have an entry for it. */
-  const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(new Date());
+  const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(now());
 
   /** The 2026-11-06 entry of the recorded feed, re-dated to today. */
   const wordFeed = () => {
@@ -67,7 +70,7 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
     `</channel></rss>`;
 
   const raintext = () => {
-    const start = Math.floor(Date.now() / 300_000) * 300_000;
+    const start = Math.floor(now() / 300_000) * 300_000;
     return Array.from(
       { length: 24 },
       (_, i) => `${i === 2 ? "109" : "000"}|${isoLocal(new Date(start + i * 300_000)).slice(11, 16)}`,
@@ -76,7 +79,7 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
 
   const weather = () => {
     const raw = JSON.parse(text("open-meteo.json"));
-    const start = Math.floor(Date.now() / 900_000) * 900_000;
+    const start = Math.floor(now() / 900_000) * 900_000;
     raw.minutely_15.time = raw.minutely_15.time.map((_: string, i: number) => isoLocal(new Date(start + i * 900_000)));
     return JSON.stringify(raw);
   };

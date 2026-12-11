@@ -1,15 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 import { imageHosts, SLIDES } from "./fixture-pictures";
-
-test.beforeEach(async ({ page }) => {
-  await page.route(imageHosts, (route) =>
-    route.fulfill({
-      path: "e2e/fixtures/picture.png",
-      contentType: "image/png",
-    }),
-  );
-});
 
 test("pictures open, zoom, navigate and return focus without moving the paper", async ({ page }) => {
   await page.goto("/?phase=day");

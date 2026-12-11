@@ -10,10 +10,13 @@ import { fixtures } from "../src/lib/fixtures.ts";
 const { site } = loadSiteConfig();
 const port = Number(process.env.FIXTURE_PORT ?? 4332);
 const unit = new URL("../test/unit/fixtures/", import.meta.url);
+// the e2e build's fixed clock (playwright.config.ts), so dated answers match its day
+const fixed = process.env.FIXTURE_NOW;
 const answer = fixtures(
   site.location.timezone,
   (name) => readFileSync(new URL(name, unit), "utf8"),
   readFileSync(new URL("fixtures/picture.png", import.meta.url)),
+  fixed ? () => Date.parse(fixed) : undefined,
 );
 
 createServer((req, res) => {

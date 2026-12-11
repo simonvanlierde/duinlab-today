@@ -4,7 +4,9 @@ import { writeFileSync } from "node:fs";
 import { loadSiteConfig } from "../scripts/site-config.mjs";
 
 const { site, configKey } = loadSiteConfig();
-const localDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: site.location.timezone }).format(new Date());
+// the e2e build's fixed clock (playwright.config.ts)
+const now = process.env.FIXTURE_NOW ? new Date(process.env.FIXTURE_NOW) : new Date();
+const localDay = () => new Intl.DateTimeFormat("en-CA", { timeZone: site.location.timezone }).format(now);
 const shift = (date, n) => {
   const at = new Date(`${date}T12:00:00Z`);
   at.setUTCDate(at.getUTCDate() + n);
@@ -15,7 +17,7 @@ const date = shift(localDay(), -1);
 const credit = { name: "Wikipedia", url: "https://en.wikipedia.org/" };
 const day = {
   date,
-  generatedAt: new Date().toISOString(),
+  generatedAt: now.toISOString(),
   sun: {
     dawn: `${date}T07:58:00+01:00`,
     sunrise: `${date}T08:38:00+01:00`,

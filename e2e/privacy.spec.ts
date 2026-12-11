@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./base";
 
 /**
  * docs/privacy.md says the site sets no cookies, keeps in the browser only what it lists,
@@ -12,15 +12,6 @@ const ROUTES = ["/", "/about", "/yesterday", "/no-such-page"];
 const ALLOWED_LOCAL_STORAGE = ["today.sunrise.v1"];
 // How long a page may sit idle before the checks: later storage or requests are not seen.
 const SETTLE_MS = 3_000;
-
-test.beforeEach(async ({ context }) => {
-  // Other sites are never reached; pictures get a stand-in so the page renders as usual.
-  await context.route(/^https?:\/\/(?!localhost)/, (r) =>
-    r.request().resourceType() === "image"
-      ? r.fulfill({ path: "e2e/fixtures/picture.png", contentType: "image/png" })
-      : r.abort(),
-  );
-});
 
 for (const path of ROUTES) {
   test(`${path} sets no cookies, keeps only listed data and loads only pictures from elsewhere`, async ({

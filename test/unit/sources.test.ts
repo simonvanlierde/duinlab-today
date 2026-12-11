@@ -3,14 +3,14 @@ import { allFailed, buildDay, configured, type Day, incomplete } from "../../src
 import { cached, freshness } from "../../src/lib/cache";
 import { rainLine } from "../../src/lib/format";
 import { fetchPictures, imageSize, mergePictures } from "../../src/lib/sources/picture";
-import { parseAic } from "../../src/lib/sources/pictures/aic";
+import { fetchAic, parseAic } from "../../src/lib/sources/pictures/aic";
 import { fetchApod, parseApod, parseApodFeed } from "../../src/lib/sources/pictures/apod";
-import { parseCleveland } from "../../src/lib/sources/pictures/cleveland";
+import { fetchCleveland, parseCleveland } from "../../src/lib/sources/pictures/cleveland";
 import { firstPicture } from "../../src/lib/sources/pictures/kit";
-import { parseMet } from "../../src/lib/sources/pictures/met";
-import { parseRijks } from "../../src/lib/sources/pictures/rijks";
-import { parseSmk } from "../../src/lib/sources/pictures/smk";
-import { parseWellcome, wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
+import { fetchMet, parseMet } from "../../src/lib/sources/pictures/met";
+import { fetchRijks, parseRijks } from "../../src/lib/sources/pictures/rijks";
+import { fetchSmk, parseSmk } from "../../src/lib/sources/pictures/smk";
+import { fetchWellcome, parseWellcome, wellcomeTitle } from "../../src/lib/sources/pictures/wellcome";
 import { parseQuote } from "../../src/lib/sources/quote";
 import { parseRecipes } from "../../src/lib/sources/recipes";
 import { parseSea } from "../../src/lib/sources/sea";
@@ -682,6 +682,22 @@ describe("pictures", () => {
     hosts.length = 0;
     await fetchPictures("2026-11-06", "k", ["met", "cleveland", "wellcome"]);
     expect(hosts.filter((h) => h !== "img")).toEqual(["science.nasa.gov", "api.nasa.gov"]);
+  });
+
+  // The Hague's e2e config leaves some sources out, so each fetch path is covered here.
+  it.each([
+    ["apod", (date: string) => fetchApod(date, "k")],
+    ["met", fetchMet],
+    ["aic", fetchAic],
+    ["rijks", fetchRijks],
+    ["cleveland", fetchCleveland],
+    ["smk", fetchSmk],
+    ["wellcome", fetchWellcome],
+  ] as const)("fetches a %s picture from its answers, and gives null when the source fails", async (kind, fetchOne) => {
+    stubFetch();
+    expect(await fetchOne("2026-11-06")).toMatchObject({ kind, imageUrl: expect.stringMatching(/^https:\/\//) });
+    vi.stubGlobal("fetch", async () => new Response("", { status: 500 }));
+    expect(await fetchOne("2026-11-06")).toBeNull();
   });
 
   it("lets each source fail or hang on its own", async () => {

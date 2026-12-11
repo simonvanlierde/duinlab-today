@@ -9,6 +9,11 @@ export default defineConfig({
     __SITE_CONFIG_KEY__: JSON.stringify(configKey),
     __PREVIEW__: "false",
     __FIXTURE_ORIGIN__: '""',
+    __FIXTURE_NOW__: "0",
   },
-  test: { include: ["test/unit/**/*.test.ts"] },
+  test: {
+    include: ["test/unit/**/*.test.ts"],
+    // every source file, so one no test loads counts as uncovered instead of missing
+    coverage: { include: ["src/**/*.ts", "scripts/**"] },
+  },
 });
