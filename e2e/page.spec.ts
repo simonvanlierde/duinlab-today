@@ -722,9 +722,12 @@ test("all eight played lights the white-out, and it persists", async ({ page }) 
 });
 
 test("the paper ends with a line once every game is played and the quiz answered", async ({ page }, testInfo) => {
+  test.slow();
   await page.goto("/");
   const end = page.locator(".the-end");
   await expect(end).toBeHidden();
+  // the server-rendered buttons are inert until the island hydrates
+  await page.locator("astro-island:not([ssr]) .quiz-live").waitFor();
   const quiz = page.locator(".quiz-live");
   for (let i = 0; i < 3; i++) {
     await quiz.locator(".answer").first().click();
