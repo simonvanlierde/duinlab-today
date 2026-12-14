@@ -15,7 +15,7 @@ permissions:
 env:
   # The action installs the newest prek unless told otherwise.
   # renovate: datasource=github-releases depName=j178/prek
-  PREK_VERSION: 0.5.7
+  PREK_VERSION: 0.6.0
 
 jobs:
   actions:
@@ -26,7 +26,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: j178/prek-action@7b101f8338a08d2bd6fdb3625e4e7692428763a3 # v3.1.1
+      - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with:
           prek-version: ${{ env.PREK_VERSION }}
           extra-args: zizmor --all-files
@@ -42,7 +42,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: "26"
       - run: pnpm audit --prod --audit-level=moderate
