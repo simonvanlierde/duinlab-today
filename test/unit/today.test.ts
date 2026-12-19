@@ -220,6 +220,12 @@ describe("canonical day publication", () => {
     expect(durable.get("day")).toMatchObject({ changedAt: NOW.toISOString(), noPicture: ["met"] });
     expect(kv.put).toHaveBeenCalledTimes(1);
     expect(JSON.parse(store.get(KEY) ?? "{}").noPicture).toEqual(["met"]);
+    // a retry that settles nothing new writes no KV and keeps changedAt
+    const last = new Date(NOW.getTime() + 30 * 60_000);
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: last.toISOString(), noPicture: ["met"] });
+    await owner.refresh(last.toISOString());
+    expect(kv.put).toHaveBeenCalledTimes(1);
+    expect(durable.get("day")).toMatchObject({ generatedAt: last.toISOString(), changedAt: NOW.toISOString() });
   });
 
   it("fits a complete stored day to the configuration when a refresh finds it", async () => {
