@@ -55,15 +55,14 @@ export function parseApodFeed(xml: string, date: string): Picture | null {
         url: imageUrl,
         hdurl: imageUrl,
         copyright: stripTags(field("apod:credit")),
-        explanation: field("apod:explanation"),
+        // each trailer ("Tomorrow's picture:", "Gallery:", "Watch:") is a bold label after a line break
+        explanation: field("apod:explanation").split(/<br\s*\/?>\s*(?:<br\s*\/?>\s*)?<strong>/i)[0],
       },
       date,
     );
     if (!p) continue;
-    // the feed wraps the text in a bold "Explanation:" and a "Tomorrow's picture:" teaser
-    const explanation = p.explanation
-      ?.replace(/^Explanation:\s*/i, "")
-      .replace(/\s*Tomorrow['’]s picture:[\s\S]*$/i, "");
+    // the text opens with a bold "Explanation:"
+    const explanation = p.explanation?.replace(/^Explanation:\s*/i, "");
     return { ...p, pageUrl, alt: stripTags(field("apod:alt")) || p.alt, explanation: explanation || undefined };
   }
   return null;

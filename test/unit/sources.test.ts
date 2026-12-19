@@ -643,12 +643,19 @@ describe("pictures", () => {
     expect(init?.headers).toMatchObject({ "x-api-key": "SECRET" });
   });
 
-  it("drops the feed's Explanation label and tomorrow's teaser from the text", () => {
+  // trailers as the live feed sends them, December 2026
+  it.each([
+    "<br><br><strong>Tomorrow's picture: </strong>a year of sunsets",
+    "<br><br><strong>Tomorrow's image: </strong>galaxies in the furnace",
+    "<br><br><strong>Tomorrow: </strong>Gaia planets",
+    "<br><br><strong>Gallery: </strong>Geminids Meteor Shower of 2026",
+    "<br> <br><strong>Watch: </strong>Geminid Meteor Shower",
+  ])("drops the feed's Explanation label and the trailer %s", (trailer) => {
     const wrapped = nasaFeed.replace(
       "<p>The <b>Moon</b> &amp; stars.</p>",
-      "<strong>Explanation:</strong>  The <b>Moon</b> &amp; stars.<br><br><strong>Tomorrow's picture: </strong>a year of sunsets",
+      `<strong>Explanation:</strong>  The <b>Moon</b> &amp; stars, as Tomorrow's picture: a sky.${trailer}`,
     );
-    expect(parseApodFeed(wrapped, "2026-11-06")?.explanation).toBe("The Moon & stars.");
+    expect(parseApodFeed(wrapped, "2026-11-06")?.explanation).toBe("The Moon & stars, as Tomorrow's picture: a sky.");
   });
 
   it("uses NASA's official feed when the API returns its site logo", async () => {

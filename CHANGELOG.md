@@ -84,7 +84,7 @@ Before you upgrade:
 - A Wikiquote author shows without the disambiguator of their Wikiquote page title: "Mike Scott", not "Mike Scott (Scottish musician)".
 - NASA's picture loads at the size the screen needs again, not as the full original of up to 5 MB, now that NASA's feed links originals under `/content/dam/`. "Full size" still opens the original.
 - A museum picture source whose day's pick held no usable picture, such as five slim folio pages, left its picture out all day. It now tries up to two more of the day's picks.
-- "About this picture" for NASA's picture no longer starts with "Explanation:" or ends with the feed's teaser for tomorrow's picture.
+- "About this picture" for NASA's picture no longer starts with "Explanation:" or ends with the feed's trailers, such as tomorrow's picture or a gallery link.
 
 ### Security
 
