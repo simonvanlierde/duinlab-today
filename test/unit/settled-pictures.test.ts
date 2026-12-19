@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { buildDay, type Day, incomplete } from "../../src/lib/build";
+import { buildDay, configured, type Day, incomplete } from "../../src/lib/build";
 import { localDay } from "../../src/lib/day";
 import { fixtureResponse } from "../../src/lib/preview-fixtures";
 import { fetchAic } from "../../src/lib/sources/pictures/aic";
@@ -169,4 +169,12 @@ it.each([
   expect(await fetchOne(DATE)).toBe("none");
   windows({ error: "busy" });
   expect(await fetchOne(DATE)).toBeNull();
+});
+
+it("keeps only configured picture sources in noPicture, and drops it when none is left", async () => {
+  answer(noneUsable);
+  const day = await buildDay(DATE, NOW, "fixture");
+  // The Hague leaves out SMK
+  expect(configured({ ...day, noPicture: ["smk", "met"] }).noPicture).toEqual(["met"]);
+  expect(configured({ ...day, noPicture: ["smk"] })).not.toHaveProperty("noPicture");
 });

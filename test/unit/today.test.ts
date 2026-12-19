@@ -177,9 +177,11 @@ describe("canonical day publication", () => {
     store.set(KEY, JSON.stringify({ ...day("settled"), noPicture: ["met"] }));
     expect((await owner.read("2026-11-10"))?.noPicture).toEqual(["met"]);
     durable.clear();
-    store.set(KEY, JSON.stringify({ ...day("planted"), noPicture: 5 }));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    expect(await owner.read("2026-11-10")).toBeNull();
+    for (const noPicture of [5, [5]]) {
+      store.set(KEY, JSON.stringify({ ...day("planted"), noPicture }));
+      expect(await owner.read("2026-11-10")).toBeNull();
+    }
     warn.mockRestore();
   });
 

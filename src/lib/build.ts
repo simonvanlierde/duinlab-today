@@ -137,9 +137,15 @@ export function astronomy(date: string): Pick<Day, "moon" | "occasion" | "planet
  * Keep only the pictures and sections this configuration displays, pictures in its order: a
  * complete day stored under an earlier configuration is never rebuilt, so it is fitted here.
  */
-export function configured(d: Day): Day {
+export function configured({ noPicture, ...d }: Day): Day {
   const off = KEYS.filter((key) => !shown(key)).map((key) => [key, hidden(key)]);
-  return { ...d, pictures: mergePictures(d.pictures), ...Object.fromEntries(off) };
+  const none = noPicture?.filter((kind) => PICTURE_ORDER.includes(kind)) ?? [];
+  return {
+    ...d,
+    pictures: mergePictures(d.pictures),
+    ...(none.length > 0 && { noPicture: none }),
+    ...Object.fromEntries(off),
+  };
 }
 
 export const allFailed = (d: Day) => d.pictures.length === 0 && shownKeys().every((key) => !filled(d[key]));
