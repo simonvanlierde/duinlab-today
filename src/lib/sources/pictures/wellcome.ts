@@ -2,7 +2,7 @@ import { site } from "../../config";
 import { PICTURE_SOURCES } from "../../picture-sources";
 import type { Picture } from "../../types";
 import { getJson, httpsUrl, safe } from "../../util";
-import { artwork, dayPick, firstPicture } from "./kit";
+import { artwork, dayPick, firstPicture, list } from "./kit";
 
 interface WellcomeImage {
   id?: string;
@@ -64,6 +64,6 @@ export const fetchWellcome = (date: string) =>
     if (!totalPages) return null;
     return dayPick("wellcome", date, Math.min(totalPages, LAST_PAGE), began, async (page) => {
       const { results } = await getJson<{ results?: WellcomeImage[] }>(`${search}&page=${page + 1}`);
-      return firstPicture(results ?? [], parseWellcome);
+      return firstPicture(list("wellcome", results), parseWellcome);
     });
   });

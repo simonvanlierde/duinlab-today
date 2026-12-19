@@ -23,7 +23,7 @@ const linksSafe = (value: unknown): boolean =>
 /**
  * The mirror's copy of `date`, or null when it is for another date, lacks a part every render
  * reads (the sun's four times, planets, pictures, Did you know, a quiz's questions and credit
- * link) or carries an unsafe link. A day adopted here is served until its alarm two days on, so
+ * link), has a `noPicture` that is not a list of names, or carries an unsafe link. A day adopted here is served until its alarm two days on, so
  * one that can't render would break the page.
  */
 const mirrorDay = (value: unknown, date: string): Day | null => {
@@ -33,15 +33,17 @@ const mirrorDay = (value: unknown, date: string): Day | null => {
     (d.quiz == null || (Array.isArray(d.quiz.questions) && typeof d.quiz.credit?.url === "string")) &&
     Array.isArray(d.planets) &&
     Array.isArray(d.pictures) &&
+    (d.noPicture === undefined || (Array.isArray(d.noPicture) && d.noPicture.every((k) => typeof k === "string"))) &&
     Array.isArray(d.didYouKnow) &&
     linksSafe(d)
     ? d
     : null;
 };
 
-/** The same day apart from when it was built. */
-const sameContent = (a: Day, b: Day) =>
-  JSON.stringify({ ...a, generatedAt: "", changedAt: "" }) === JSON.stringify({ ...b, generatedAt: "", changedAt: "" });
+/** The same day apart from when it was built, and from which sources had nothing to show: neither is new content. */
+const sameContent = (a: Day, b: Day) => content(a) === content(b);
+// left out rather than blanked, so a key the other day lacks can't shift the order
+const content = ({ generatedAt: _built, changedAt: _changed, noPicture: _none, ...rest }: Day) => JSON.stringify(rest);
 
 /**
  * One durable owner publishes each day. Requests reach the eventually consistent KV mirror only
@@ -110,12 +112,14 @@ export class DayCoordinator extends DurableObject<typeof env> {
     }
     const built = await buildDay(date, now, this.env.NASA_API_KEY, prev, { askIss });
     const changed = !prev || !sameContent(prev, built);
+    // a newly settled source is stored and mirrored, so a cold start doesn't ask it again
+    const settled = String(prev?.noPicture ?? "") !== String(built.noPicture ?? "");
     // a day stored before changedAt existed falls back to its build time
     const day = { ...built, changedAt: changed ? built.generatedAt : (prev.changedAt ?? prev.generatedAt) };
     // Persist before returning a quiz, so a restart cannot publish a different one. The new
     // generatedAt is always stored, as it spaces the retries, but a retry that found nothing
     // new skips the KV write: the free plan allows 1,000 a day.
-    await this.save(day, changed);
+    await this.save(day, changed || settled);
     return day;
   }
 

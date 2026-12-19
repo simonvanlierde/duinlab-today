@@ -173,6 +173,18 @@ describe("canonical day publication", () => {
     expect(durable.get("day")?.quiz).toEqual(result.quiz);
   });
 
+  it("adopts a KV mirror day with a noPicture list, and rejects one whose noPicture is not a list", async () => {
+    store.set(KEY, JSON.stringify({ ...day("settled"), noPicture: ["met"] }));
+    expect((await owner.read("2026-11-10"))?.noPicture).toEqual(["met"]);
+    durable.clear();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    for (const noPicture of [5, [5]]) {
+      store.set(KEY, JSON.stringify({ ...day("planted"), noPicture }));
+      expect(await owner.read("2026-11-10")).toBeNull();
+    }
+    warn.mockRestore();
+  });
+
   it("does not write a day read back from KV to KV again", async () => {
     store.set(KEY, JSON.stringify(day("published")));
     expect((await owner.read("2026-11-10"))?.quiz).toEqual(day("published").quiz);
@@ -198,6 +210,22 @@ describe("canonical day publication", () => {
     buildDay.mockResolvedValue({ ...day("same"), generatedAt: NOW.toISOString(), word: {} });
     await owner.refresh(NOW.toISOString());
     expect(durable.get("day")?.changedAt).toBe(last.toISOString());
+  });
+
+  it("stores and mirrors a newly settled source without moving changedAt", async () => {
+    durable.set("day", { ...day("same"), changedAt: NOW.toISOString() });
+    const later = new Date(NOW.getTime() + 15 * 60_000);
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: later.toISOString(), noPicture: ["met"] });
+    await owner.refresh(later.toISOString());
+    expect(durable.get("day")).toMatchObject({ changedAt: NOW.toISOString(), noPicture: ["met"] });
+    expect(kv.put).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(store.get(KEY) ?? "{}").noPicture).toEqual(["met"]);
+    // a retry that settles nothing new writes no KV and keeps changedAt
+    const last = new Date(NOW.getTime() + 30 * 60_000);
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: last.toISOString(), noPicture: ["met"] });
+    await owner.refresh(last.toISOString());
+    expect(kv.put).toHaveBeenCalledTimes(1);
+    expect(durable.get("day")).toMatchObject({ generatedAt: last.toISOString(), changedAt: NOW.toISOString() });
   });
 
   it("fits a complete stored day to the configuration when a refresh finds it", async () => {

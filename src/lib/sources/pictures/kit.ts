@@ -42,29 +42,53 @@ const WINDOWS = 3;
 const WINDOWS_MS = 4000;
 
 /**
+ * A source's answer when it answered and has nothing usable for the date. A retry would ask the
+ * same seeded windows and get the same answer, so the day stops asking it; null means it failed.
+ */
+export const NONE = "none";
+export type PictureAnswer = Picture | typeof NONE | null;
+
+/**
  * The day's picture from the first seeded window with a usable one. Each window starts at a
  * whole number in [0, n), seeded by source, date and attempt, so every visitor and every retry
  * gets the same picture; `window` may draw more from `rand`. A start already tried is skipped.
  * A throw ends the search: the source failed, its window was not empty. `began` is when the
  * source started, before any count request, since the source's deadline runs from then.
+ * NONE once every window answered with nothing usable; null when time ran out first, as a retry
+ * may reach the windows left. A window that fetches objects one by one calls `failed` when one
+ * of them did not answer: the source then gives null, since a retry may get that object.
  */
 export async function dayPick(
   kind: string,
   date: string,
   n: number,
   began: number,
-  window: (start: number, rand: () => number) => Promise<Picture | null>,
-): Promise<Picture | null> {
+  window: (start: number, rand: () => number, failed: () => void) => Promise<Picture | null>,
+): Promise<PictureAnswer> {
   const tried = new Set<number>();
-  for (let i = 0; i < WINDOWS && Date.now() - began < WINDOWS_MS; i++) {
+  let unanswered = false;
+  const failed = () => {
+    unanswered = true;
+  };
+  for (let i = 0; i < WINDOWS; i++) {
+    if (Date.now() - began >= WINDOWS_MS) return null;
     const rand = seededRandom(`${kind}:${date}${i ? `:${i}` : ""}`);
     const start = Math.floor(rand() * n);
     if (tried.has(start)) continue;
     tried.add(start);
-    const p = await window(start, rand);
+    const p = await window(start, rand, failed);
     if (p) return p;
   }
-  return null;
+  return unanswered ? null : NONE;
+}
+
+/**
+ * A window's result list. `[]` is a real empty answer; a missing list is an answer of another
+ * shape (an error body with a 200), so it throws: the source failed, its window was not empty.
+ */
+export function list<T>(kind: string, items: T[] | undefined): T[] {
+  if (!Array.isArray(items)) throw new Error(`${kind}: no result list`);
+  return items;
 }
 
 /** A number from an API that sends sizes as text ("900"); null when absent or not positive. */

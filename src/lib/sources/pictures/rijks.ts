@@ -1,6 +1,6 @@
 import type { Picture } from "../../types";
 import { getJson, httpsUrl, safe } from "../../util";
-import { artwork, dayPick, firstPicture } from "./kit";
+import { artwork, dayPick, firstPicture, list } from "./kit";
 
 // Linked Art: only the fields read below are typed.
 interface LaName {
@@ -72,25 +72,27 @@ const LD = "application/ld+json";
 
 export const fetchRijks = (date: string) =>
   safe("rijks", () =>
-    dayPick("rijks", date, RIJKS_YEARS[1] - RIJKS_YEARS[0] + 1, Date.now(), async (y, rand) => {
+    dayPick("rijks", date, RIJKS_YEARS[1] - RIJKS_YEARS[0] + 1, Date.now(), async (y, rand, failed) => {
       const year = RIJKS_YEARS[0] + y;
       const { orderedItems } = await getJson<{ orderedItems?: { id: string }[] }>(
         `${RIJKS_SEARCH}&creationDate=${year}`,
         LD,
       );
-      const items = orderedItems ?? [];
+      const items = list("rijks", orderedItems);
       if (items.length === 0) return null;
       const start = Math.floor(rand() * items.length);
       const objects = await Promise.all(
         Array.from({ length: Math.min(RIJKS_TRIES, items.length) }, (_, i) => {
           const id = items[(start + i) % items.length]?.id;
           return safe("rijks-object", () =>
-            id && httpsUrl(id) ? getJson<RijksObject>(id, LD) : Promise.resolve(null),
+            // an item without a usable id is answered and unusable, not a failure
+            id && httpsUrl(id) ? getJson<RijksObject>(id, LD) : Promise.resolve({}),
           );
         }),
       );
       // every object failing is an outage, not an empty window
       if (objects.every((o) => o == null)) throw new Error("rijks: no object answered");
+      if (objects.includes(null)) failed();
       return firstPicture(objects, parseRijks);
     }),
   );

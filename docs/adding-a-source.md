@@ -21,8 +21,13 @@ returns one picture, the same for every visitor.
      catalogue note. Use `licenseUrl` for a distinct licence link. The title already links to `pageUrl`.
    - `fetch<Id>(date)` asks for the result count and passes it to `dayPick()` in
      [`kit.ts`](../src/lib/sources/pictures/kit.ts) with a function that fetches a few results from
-     a given start. `dayPick()` picks the day's start, and tries other starts when a window holds
-     nothing usable. Return `firstPicture()` over each window, so one unusable work doesn't empty the day.
+     a given start. `dayPick()` picks the day's start, and tries up to two other starts when a window
+     holds nothing usable. Return `firstPicture()` over each window, so one unusable work doesn't
+     empty the day. Throw when the source fails, such as when a window's answer lacks its result
+     list or no object request in it answered. An adapter that fetches objects one by one calls the
+     window's `failed()` for each object that didn't answer. `dayPick()` returns `NONE` only when
+     every request in every window answered with nothing usable, and the day doesn't ask that
+     source again until tomorrow.
      Wrap it in `safe()`: a failing source must not affect the others.
    - Give the picture's `width` and `height` when the API has them. Otherwise the Worker reads
      them from the image header.

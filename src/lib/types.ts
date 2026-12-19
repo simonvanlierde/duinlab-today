@@ -266,6 +266,8 @@ export interface Today {
   iss: { epoch: string; passes: IssPass[] } | null;
   /** One per configured source, in the order of PICTURE_ORDER; [] when every source failed. */
   pictures: Picture[];
+  /** Picture sources that answered with nothing usable today, so the day stops asking them; absent when there are none. */
+  noPicture?: PictureKind[];
   didYouKnow: Fact[];
   onThisDay: OnThisDay | null;
   featured: Featured | null;

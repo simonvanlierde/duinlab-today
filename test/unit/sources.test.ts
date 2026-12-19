@@ -725,7 +725,7 @@ describe("pictures", () => {
       });
       let title: string | undefined;
       const result = fetchApod("2026-11-06", "k").then((picture) => {
-        title = picture?.title;
+        title = (picture as Picture | null)?.title;
       });
       await vi.advanceTimersByTimeAsync(500);
       const earlyTitle = title;
@@ -859,7 +859,7 @@ describe("pictures", () => {
     expect(new Set(second.asked).size).toBe(2);
     expect((await run(1)).asked).toEqual(second.asked); // the same windows on every retry
     const none = await run(3);
-    expect(none.picture).toBeNull();
+    expect(none.picture).toBe("none");
     expect(none.asked).toEqual([...second.asked, none.asked[2]]);
     // a source that fails is not asked again for other windows
     expect(await run(1, true)).toEqual({ picture: null, asked: [second.asked[0]] });
@@ -884,7 +884,7 @@ describe("pictures", () => {
       starts.push(start);
       return null;
     };
-    expect(await dayPick("smk", "2026-11-06", 1, Date.now(), empty)).toBeNull();
+    expect(await dayPick("smk", "2026-11-06", 1, Date.now(), empty)).toBe("none");
     expect(starts).toEqual([0]);
     stubFetch();
     const fixture = globalThis.fetch;
@@ -895,7 +895,7 @@ describe("pictures", () => {
       pages.push(u.searchParams.get("page") ?? "");
       return json({ totalPages: 1, results: [] });
     });
-    expect(await fetchWellcome("2026-11-06")).toBeNull();
+    expect(await fetchWellcome("2026-11-06")).toBe("none");
     expect(pages).toEqual(["1", "1"]); // the page count, then the one window
   });
 

@@ -1,6 +1,6 @@
 import type { Picture } from "../../types";
 import { getJson, httpsUrl, safe } from "../../util";
-import { artwork, dayPick, firstPicture, size } from "./kit";
+import { artwork, dayPick, firstPicture, list, size } from "./kit";
 
 interface CmaImage {
   url?: string;
@@ -47,6 +47,6 @@ export const fetchCleveland = (date: string) =>
     if (!info?.total) return null;
     return dayPick("cleveland", date, info.total, began, async (skip) => {
       const { data } = await getJson<{ data?: Cma[] }>(`${SEARCH}&skip=${skip}&limit=${TRIES}`);
-      return firstPicture(data ?? [], parseCleveland);
+      return firstPicture(list("cleveland", data), parseCleveland);
     });
   });

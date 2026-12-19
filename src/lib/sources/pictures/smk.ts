@@ -1,6 +1,6 @@
 import type { Picture } from "../../types";
 import { getJson, httpsUrl, safe, stripTags } from "../../util";
-import { artwork, dayPick, firstPicture } from "./kit";
+import { artwork, dayPick, firstPicture, list } from "./kit";
 
 interface Smk {
   titles?: { title?: string; type?: string; language?: string }[];
@@ -55,6 +55,6 @@ export const fetchSmk = (date: string) =>
     if (!found) return null;
     return dayPick("smk", date, found, began, async (offset) => {
       const { items } = await getJson<{ items?: Smk[] }>(`${SEARCH}&offset=${offset}&rows=${TRIES}`);
-      return firstPicture(items ?? [], parseSmk);
+      return firstPicture(list("smk", items), parseSmk);
     });
   });

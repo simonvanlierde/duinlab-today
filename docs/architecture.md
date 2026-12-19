@@ -22,7 +22,8 @@ through them: from the sources, through the day build and its storage, to the pa
 ### Sources
 
 Each source fetches one section and returns `null` (or `[]`) when it fails. A failed source never
-fails the day.
+fails the day. A picture source that answered but has nothing usable for the date returns `NONE`
+instead: the day lists it in `noPicture` and stops asking it.
 
 - `src/lib/util.ts`: `upstreamFetch`, `getText`, `getJson`, `safe`, `deadline` and `logWarn`. Every source fetches through `upstreamFetch`.
 - `src/lib/sources/wikipedia.ts`: the featured article, Did you know, On this day and the picture of the day, from one feed.
@@ -43,7 +44,7 @@ fails the day.
 
 ### Day build
 
-- `src/lib/build.ts`: `buildDay`. The `SECTIONS` table maps each section to the setting that shows it. `buildDay` keeps every section and picture the stored day already has and fetches only the missing ones. It also works out the day's astronomy once (`astronomy`: moon times, the occasion line, the planet nights). `configured` fits a stored day to the current settings; `incomplete` and `allFailed` decide when to retry.
+- `src/lib/build.ts`: `buildDay`. The `SECTIONS` table maps each section to the setting that shows it. `buildDay` keeps every section and picture the stored day already has and fetches only the missing ones. It also works out the day's astronomy once (`astronomy`: moon times, the occasion line, the planet nights). `configured` fits a stored day to the current settings; `incomplete` and `allFailed` decide when to retry. A picture source in the day's `noPicture` is neither asked again nor waited for.
 - `src/lib/day.ts`: local days in the configured time zone (`localDay`, `shift`, `localMidnight`). Also `allPlayed`, which the browser uses too.
 - `src/lib/sun.ts`: sunrise, sunset, twilight, the sun's altitude and the sky phase. The moon's phase for the day.
 - `src/lib/types.ts`: the shape of the day, as rendered and as served at `/today.json`.
@@ -141,7 +142,7 @@ and never builds one.
 4. The coordinator saves the day and sets its expiry alarm, then writes the KV mirror.
 
 The first run after local midnight builds the new day, with the space station's passes from local
-midnight to the next dawn. The passes are fixed then: later runs don't work them out again. Later runs fill sources that failed, and pick up APOD once NASA publishes it.
+midnight to the next dawn. The passes are fixed then: later runs don't work them out again. Later runs fill sources that failed, and pick up APOD once NASA publishes it. A picture source that answered with nothing usable for the day, such as an APOD video without a still, is not asked again. It stays off until the next day, also when a deploy or a configuration change later that day would have given it a picture.
 
 ## Where data is kept
 

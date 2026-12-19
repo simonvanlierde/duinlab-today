@@ -91,6 +91,7 @@ Before you upgrade:
 - When the space station's orbit data is more than 3 days old, the day tries again later instead of keeping "no passes" all day. `iss` in `/today.json` is null until then.
 - A `/feed.xml` entry's `updated` time moves only when the day's content changes, not on every retry that finds nothing new, so feed readers stop showing an unchanged day as updated. `/today.json` adds `changedAt`, the time of that last change.
 - `moon.phase` in `/today.json` is taken at noon on the configured clock, not at 12:00 UTC, which far from Greenwich fell on another part of the day or the next day.
+- A picture source that answered but had nothing usable for the day, such as a museum whose three picks held no public-domain image or an APOD video without a still, is no longer asked again every 10 minutes and logged each time. The day leaves that picture out, and `/today.json` lists the source in a new `noPicture` field. A source that failed is still retried.
 
 ### Security
 

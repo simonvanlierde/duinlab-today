@@ -108,6 +108,7 @@ are:
 | `onThisDay`, `featured`, `tides`, `events`, `sea` | objects | `null`, also when the configuration leaves the section out |
 | `didYouKnow` | a list of facts | `[]`, also when the configuration leaves it out |
 | `pictures` | one per enabled source, in configured order | `[]` |
+| `noPicture` | the picture sources that answered with nothing usable today, such as an APOD video without a still; they are not asked again that day | absent when there are none, and on a day stored before it was added |
 | `recipes` | up to nine recipes (`title`, `url`, `source`), three per site | `[]` |
 | `aurora` | tonight's forecast `kp`, only when it reaches the level the configured latitude needs | `null`, also on a quiet night |
 | `warnings` | active weather warnings (`severity`, `event`, `from`, `until`), most severe first; `until` is `null` when the alert names no end | `[]`, also when none is active or `content.warnings` is `none` |
