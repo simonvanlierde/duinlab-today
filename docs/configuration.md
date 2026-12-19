@@ -67,7 +67,7 @@ Set `content.pictures` to any subset of these sources, in your preferred order:
 | `wellcome` | Openly licensed images from the Wellcome Collection, limited to the subjects you choose |
 
 Use `pictures = []` to omit the picture strip.
-The Hague leaves out `smk`. To enable it in your own paper, add it to `content.pictures`.
+The Hague leaves out `aic`, `rijks` and `smk`. To show one of them in your own paper, add it to `content.pictures`.
 Each source picks one picture a day, the same for every visitor. A source skips a work much wider or taller than 3:1,
 and the strip shows an image only once when two sources return it.
 
@@ -118,12 +118,13 @@ Two outside jobs write JSON to the `DAYS` KV namespace. The Worker checks each o
 `rain/v1` is the KNMI nowcast, read when `radar = "knmi"`:
 
 ```json
-{ "issuedAt": "2026-11-26T09:40:00Z", "lat": 52.08, "lon": 4.31, "steps": [{ "time": "09:45", "mm": 0.2 }] }
+{ "issuedAt": "2026-11-26T09:40:00Z", "lat": 52.08, "lon": 4.31, "steps": [{ "time": "10:45", "mm": 0.2 }] }
 ```
 
 - `lat` and `lon` must match the configured coordinates to within 0.005 degrees, so a feed for another city is ignored.
 - `issuedAt` is an ISO 8601 time. A feed more than 45 minutes old, or more than 5 minutes in the future, is ignored.
 - Each `time` is `HH:MM` on the configured city's clock and marks the start of a 5-minute step. KNMI stamps each image with the end of its interval, so the job subtracts 5 minutes.
+- The first step may start at most 5 minutes before `issuedAt` and at most 2 hours after it, compared on the city's clock. In the example, `issuedAt` is 10:40 in The Hague, so the first step is 10:45.
 - Each `mm` is a number of 0 or more. A single missing or malformed step drops the whole feed, so missing radar never shows as dry.
 
 A dropped feed falls back to Buienradar, then Open-Meteo, without a log line.

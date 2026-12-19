@@ -2,6 +2,7 @@
 import Plain from "../layouts/Plain.astro";
 import { forecastUrl, site } from "../lib/config";
 import { PICTURE_SOURCES } from "../lib/picture-sources";
+import { KP_NEEDED } from "../lib/sources/aurora";
 
 // NASA's video days embed YouTube
 const hosts = [
@@ -60,6 +61,8 @@ const hostList = hosts.length > 1 ? `${hosts.slice(0, -1).join(", ")} or ${hosts
 			Air quality and pollen: Open-Meteo, shown only when the European AQI is 60 or more or a pollen count
 			is high by MeteoSwiss's classes.
 		</li>
+		{KP_NEEDED !== null && <li>The aurora forecast: <a href="https://www.swpc.noaa.gov/">NOAA's Space Weather Prediction Center</a>.</li>}
+		{site.content.warnings === "nws" && <li>Weather warnings: the US <a href="https://www.weather.gov/">National Weather Service</a>.</li>}
 		{site.content.tides && <li>Tide times at Scheveningen: <a href="https://waterinfo.rws.nl/">Rijkswaterstaat</a>.</li>}
 		{site.content.sea && <li>Sea temperature and waves: <a href="https://open-meteo.com/en/docs/marine-weather-api">Open-Meteo's marine API</a>.</li>}
 		{site.content.events && <li>
@@ -71,6 +74,10 @@ const hostList = hosts.length > 1 ? `${hosts.slice(0, -1).join(", ")} or ${hosts
 			The planets, full moons, solstices, equinoxes and eclipses:{" "}
 			<a href="https://github.com/cosinekitty/astronomy">Astronomy Engine</a> (MIT). The meteor shower peaks
 			are fixed approximate dates.
+		</li>
+		<li>
+			Space station passes: worked out with <a href="https://github.com/shashwatak/satellite-js">satellite.js</a> (MIT)
+			from the station's orbit as <a href="https://live.ariss.org/">ARISS</a> publishes it.
 		</li>
 	</ul>
 	<p>Your browser works out the sky from the sun's position over {site.location.name}.</p>

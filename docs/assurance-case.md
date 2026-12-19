@@ -9,7 +9,8 @@ The project is a Cloudflare Worker that serves <https://today.duinlab.nl> and
 [`/today.json`](../README.md#data). It also answers on its `workers.dev` hostname, which the deploy
 check uses; that hostname skips the zone's bot challenge but serves the same Worker. It builds one
 page a day from public sources, keeps that day in
-a Durable Object with a KV copy, and caches weather, sea and recipe data. There are no accounts,
+a Durable Object with a KV copy, and caches weather, sea, recipe, Kp forecast, weather warning and
+space station orbit data. There are no accounts,
 and no data about visitors is stored on the server beyond Cloudflare's request logs
 ([privacy statement](privacy.md)).
 
@@ -33,7 +34,7 @@ maintainer's accounts are out of [scope](../.github/SECURITY.md#scope).
 | --- | --- | --- |
 | Visitor's browser | The page, local storage of games and quiz | Trusted for its own state only; nothing it sends is stored |
 | Requests | Path and the `?phase=` parameter | Untrusted; `?phase=` is checked against a fixed list ([`index.astro`](../src/pages/index.astro)) |
-| Upstream feeds (NASA, museums, Wikipedia, Wiktionary, Open-Meteo, Buienradar, Rijkswaterstaat, event sites) | Text, links, image URLs, numbers | Untrusted: parsed, links filtered to https, text stripped of tags ([`src/lib/sources/`](../src/lib/sources/)) |
+| Upstream feeds (NASA, museums, Wikipedia, Wiktionary, Wikiquote, ZenQuotes, Open Trivia DB, Open-Meteo, Buienradar, Rijkswaterstaat, NOAA SWPC, the National Weather Service, ARISS, recipe and event sites) | Text, links, image URLs, numbers | Untrusted: parsed, links filtered to https, text stripped of tags ([`src/lib/sources/`](../src/lib/sources/)) |
 | KV feeds `rain/v1`, `agenda/v1` | JSON written by outside jobs | Untrusted: shape, age and links checked; a bad `rain/v1` is dropped whole, a bad `agenda/v1` item on its own ([configuration](configuration.md#kv-feeds)) |
 | KV day mirror `day/v3/` | A whole day, read when the Durable Object has none stored | Checked: a day for another date, without its sections, or with a link that isn't https is rejected and rebuilt ([`day-coordinator.ts`](../src/lib/day-coordinator.ts)) |
 | Site configuration | `site.toml` or `SITE_CONFIG` at build time | Trusted, but validated so a typo fails the build ([`site-config.mjs`](../scripts/site-config.mjs)) |
@@ -51,10 +52,10 @@ maintainer's accounts are out of [scope](../.github/SECURITY.md#scope).
   render a half-read day.
 - **Least privilege.** Workflows start at `contents: read`. The Cloudflare token and NASA key live
   in the `production` environment, which deploys from `main` only
-  ([`ts.yml`](../.github/workflows/ts.yml)). `Permissions-Policy` denies camera, microphone and
-  geolocation.
+  ([`ts.yml`](../.github/workflows/ts.yml)). `Permissions-Policy` denies camera, microphone,
+  geolocation, payment, USB and the Topics API.
 - **Complete mediation.** Every upstream link goes through `httpsUrl`. Upstream text that can
-  carry HTML (Wikipedia, Wiktionary, picture and recipe feeds) goes through `stripTags`; the rest is
+  carry HTML (Wikipedia, Wiktionary, Wikiquote, picture and recipe feeds) goes through `stripTags`; the rest is
   plain JSON that the templates escape ([`util.ts`](../src/lib/util.ts)).
 - **Open design.** Code, CSP and headers are public. The only secrets are those three keys.
 

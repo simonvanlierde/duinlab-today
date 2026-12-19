@@ -24,12 +24,16 @@ returns one picture, the same for every visitor.
      Wrap it in `safe()`: a failing source must not affect the others.
    - Give the picture's `width` and `height` when the API has them. Otherwise the Worker reads
      them from the image header.
+   - A IIIF or Wikimedia image URL gets a smaller copy for phones from `imageSources()` in
+     [`src/lib/image-sources.ts`](../src/lib/image-sources.ts). If the host may refuse other
+     sizes, add it to `UNVERIFIED` there so the page keeps the stored URL.
 3. **Register the adapter** in `SOURCES` in [`src/lib/sources/picture.ts`](../src/lib/sources/picture.ts).
    The type check fails until a listed source has one.
 4. **Record a fixture.** Save a trimmed search response to `test/unit/fixtures/<id>-search.json`.
    Answer its API host from it in [`src/lib/fixtures.ts`](../src/lib/fixtures.ts), so e2e tests
    and pull request previews run without the network. Add its image host to
-   [`e2e/fixture-pictures.ts`](../e2e/fixture-pictures.ts).
+   [`e2e/fixture-pictures.ts`](../e2e/fixture-pictures.ts), and add the ID to `content.pictures` in
+   [`e2e/site.toml`](../e2e/site.toml) so the e2e suite shows it.
 5. **Test the parser** in `test/unit/sources.test.ts`, imported from its adapter: a good result, and one it must refuse.
 6. **Document it** in the sources table in [configuration.md](configuration.md#pictures-and-local-sources).
    If `site.toml` enables it, also add it to the README's source list and the privacy statement's

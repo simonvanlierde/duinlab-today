@@ -1,6 +1,10 @@
 # duinlab-today
 
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17132/badge)](https://www.bestpractices.dev/projects/17132)
+[![ts](https://github.com/simonvanlierde/duinlab-today/actions/workflows/ts.yml/badge.svg)](https://github.com/simonvanlierde/duinlab-today/actions/workflows/ts.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/simonvanlierde/duinlab-today/badge)](https://scorecard.dev/viewer/?uri=github.com/simonvanlierde/duinlab-today)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![release](https://img.shields.io/github/v/release/simonvanlierde/duinlab-today)](https://github.com/simonvanlierde/duinlab-today/releases/latest)
 
 [Today's paper](https://today.duinlab.nl) brings together pictures, sourced facts, weather in
 The Hague, a three-question quiz and daily web games. The sky follows the real sun, minute by minute.
@@ -21,7 +25,8 @@ browser; the first saved answer is kept.
 
 Edit [`site.toml`](site.toml), or start from the [Utrecht](examples/utrecht.toml) or
 [Evanston, Illinois](examples/evanston.toml) example. The configuration covers the location,
-time zone, units, picture sources, Wikipedia sections and daily games. Unsupported local sections are omitted.
+time zone, units, picture sources, Wikipedia sections and daily games. The build stops with an error
+when a local section is on for a place that doesn't support it, such as tides outside The Hague.
 New picture sources and games are welcome: [adding a source](docs/adding-a-source.md) says how.
 See [configuration and fork deployment](docs/configuration.md) before deploying to your own Cloudflare account.
 
@@ -34,28 +39,30 @@ flowchart LR
     build["refreshDay<br/>fetch the sources,<br/>keep what the day had"]
     page["Astro page<br/>and /today.json"]
   end
-  sources[("Wikipedia, Wiktionary,<br/>picture sources,<br/>Open Trivia DB, Wikiquote,<br/>ZenQuotes, Rijkswaterstaat, Paard")] --> build
+  sources[("Wikipedia, Wiktionary,<br/>picture sources,<br/>Open Trivia DB, Wikiquote,<br/>ZenQuotes, Rijkswaterstaat,<br/>Paard, ARISS")] --> build
   build --> owner[("Per-day Durable Object")]
   owner --> page
   owner -- "public day mirror" --> kv[("Workers KV")]
   kv -- "weekly agenda" --> page
-  live[("Open-Meteo, Buienradar,<br/>recipe feeds")] -- "Cache API,<br/>15 min to 3 h,<br/>stale while revalidating" --> page
+  live[("Open-Meteo, Buienradar,<br/>recipe feeds, NOAA SWPC,<br/>National Weather Service")] -- "Cache API,<br/>10 min to 3 h,<br/>stale while revalidating" --> page
   page -- "HTML with the data in it" --> browser["Browser: sky script,<br/>games and quiz islands"]
   browser <--> ls[("localStorage:<br/>ticks, streaks, quiz")]
 ```
 
 One Worker serves everything ([`src/worker.ts`](src/worker.ts)).
 
-- **The day** (pictures, facts, featured article, word, quote, quiz, tides and events) is built at
+- **The day** (pictures, facts, featured article, word, quote, quiz, tides, events and space
+  station passes) is built at
   five past every hour. A per-day Durable Object stores one shared copy, mirrored in Workers KV.
   Both retain two days in the configured time zone. Later runs retry incomplete days and keep
   existing content, so the quiz and pictures stay the same. Each artwork source picks by date.
   A request with no stored day builds it through the same coordinator
   ([`src/lib/day-coordinator.ts`](src/lib/day-coordinator.ts)). An incomplete day is served while missing sources retry in the background.
-- **Weather, sea and recipes** change during the day, so each request reads them through the
-  Workers cache: 15 minutes for the weather, an hour for the sea, 3 hours for the recipes. An entry
-  past that is still served while the request refreshes it in the background (`waitUntil`): for 2
-  hours more for the weather, 6 for the sea and the recipes. Older than that, the request fetches it itself.
+- **Weather, sea, recipes, the Kp forecast and weather warnings** change during the day, so each
+  request reads them through the Workers cache: 10 minutes for the warnings, 15 for the weather, an
+  hour for the sea, 3 hours for the recipes and the Kp forecast. An entry past that is still served
+  while the request refreshes it in the background (`waitUntil`): for 1 hour more for the warnings,
+  2 for the weather, 6 for the sea, the recipes and the Kp forecast. Older than that, the request fetches it itself.
 - **Planets and sky events** are worked out with Astronomy Engine once, when the day is built:
   moonrise and moonset, each planet's observing window for last night and tonight, and the sky
   events in the line under the date. Each request only trims the planet windows to the current time. The browser gets
