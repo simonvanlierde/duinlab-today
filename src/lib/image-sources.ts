@@ -41,15 +41,19 @@ export function imageSources(url: string, width?: number | null, height?: number
     return { src: url };
   }
 
-  // NASA's feed links the original, 2-3 MB at about 4000 px; `w` and `h` hold its size
-  if (u.hostname === "assets.science.nasa.gov" && u.pathname.startsWith("/dynamicimage/")) {
+  // NASA's feed links the original, up to 5 MB at about 4000 px, under /dynamicimage/ with its
+  // size in `w` and `h`, or under /content/dam/, which ignores `w`; the resizer serves that file
+  // as /dynamicimage/assets/<the rest>
+  const dam = u.pathname.startsWith("/content/dam/");
+  if (u.hostname === "assets.science.nasa.gov" && (dam || u.pathname.startsWith("/dynamicimage/"))) {
+    const path = dam ? `/dynamicimage/assets/${u.pathname.slice("/content/dam/".length)}` : u.pathname;
     const w = Number(u.searchParams.get("w")) || width || 0;
     const h = Number(u.searchParams.get("h")) || height || 0;
     const long = Math.max(w, h);
     if (!w || !h) return { src: url };
     const boxes = NASA_BOXES.filter((n) => n < long);
     const sized: [string, number][] = boxes.map((n) => [
-      `${u.origin}${u.pathname}?w=${n}&h=${n}&fit=clip`,
+      `${u.origin}${path}?w=${n}&h=${n}&fit=clip`,
       Math.round((w * n) / long),
     ]);
     if (long <= Math.max(...NASA_BOXES)) sized.push([url, w]);

@@ -120,6 +120,18 @@ it("sizes a NASA picture by the size its URL names", () => {
   expect(imageSources(`${nasa}/STScI.jpg?w=3617&h=4000&fit=clip`).sizes).toBe(slideSizes(3617, 4000));
 });
 
+// the feed's `apod:hdurl` since December 2026: the original, which ignores `w`
+it("serves NASA's /content/dam/ original through the resizer at the stored size", () => {
+  const dam = "https://assets.science.nasa.gov/content/dam/science/cds/apod/apod/2026/december/Nogales_Geminidas.jpeg";
+  const sized = dam.replace("/content/dam/", "/dynamicimage/assets/");
+  expect(imageSources(dam, 4397, 4397)).toEqual({
+    src: `${sized}?w=960&h=960&fit=clip`,
+    srcset: `${sized}?w=640&h=640&fit=clip 640w, ${sized}?w=960&h=960&fit=clip 960w, ${sized}?w=1600&h=1600&fit=clip 1600w`,
+    sizes: slideSizes(4397, 4397),
+  });
+  expect(imageSources(dam)).toEqual({ src: dam });
+});
+
 it("takes a NASA picture's size from the stored day when the URL lacks it", () => {
   expect(imageSources(`${nasa}/plain.jpg`, 2000, 1000).src).toBe(`${nasa}/plain.jpg?w=960&h=960&fit=clip`);
 });

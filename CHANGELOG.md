@@ -82,6 +82,7 @@ Before you upgrade:
 - A solar eclipse that covers less than a tenth of the sun no longer gets an occasion line asking for eclipse glasses, such as the barely-there one in The Hague on 20 March 2034.
 - An eclipse on a holiday joins the holiday's line instead of being left out, so the total lunar eclipse on New Year's Eve 2028 shows. The countdown before an eclipse names the eclipse, not the full moon or meteor peak on the same day.
 - A Wikiquote author shows without the disambiguator of their Wikiquote page title: "Mike Scott", not "Mike Scott (Scottish musician)".
+- NASA's picture loads at the size the screen needs again, not as the full original of up to 5 MB, now that NASA's feed links originals under `/content/dam/`. "Full size" still opens the original.
 
 ### Security
 
