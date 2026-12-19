@@ -3,7 +3,7 @@ import type { Aurora, Credit, PlanetNight } from "../types";
 import { getJson, safe } from "../util";
 
 /** NOAA SWPC's planetary Kp: three days observed, then three days forecast, in 3-hour bins (UTC). */
-export const KP_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json";
+const KP_URL = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index-forecast.json";
 const SWPC: Credit = { name: "NOAA SWPC", url: "https://www.swpc.noaa.gov/products/3-day-forecast" };
 const BIN_MS = 3 * 3_600_000;
 const rad = Math.PI / 180;

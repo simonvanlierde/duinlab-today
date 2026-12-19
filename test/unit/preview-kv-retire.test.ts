@@ -1,11 +1,11 @@
 import { execFile } from "node:child_process";
-import { chmodSync, mkdtempSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, describe, expect, it } from "vitest";
 
 const run = promisify(execFile);
 /** Smaller than the script's per_page, so a test account spans several pages. */
@@ -13,6 +13,10 @@ const PAGE = 2;
 
 let server: Server | undefined;
 afterEach(() => server?.close());
+const dirs: string[] = [];
+afterAll(() => {
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+});
 
 interface Account {
   namespaces: [string, string][];
@@ -26,6 +30,7 @@ interface Account {
 /** A `gh` on PATH that answers `gh api repos/<repo>/pulls/<n> --jq ...` from `open`. */
 function fakeGh(open: number[]): string {
   const dir = mkdtempSync(join(tmpdir(), "fake-gh-"));
+  dirs.push(dir);
   const gh = join(dir, "gh");
   writeFileSync(
     gh,
