@@ -21,6 +21,7 @@ const storage = {
     durable.set(key, value);
   }),
   setAlarm: vi.fn(async (_at: number) => {}),
+  delete: vi.fn(async (key: string) => durable.delete(key)),
   deleteAll: vi.fn(async () => durable.clear()),
   transaction: vi.fn(
     async (
@@ -321,6 +322,10 @@ describe("canonical day publication", () => {
     vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
     try {
       await owner.refresh(NOW.toISOString());
+      // every source is down, so the day is all-failed and expires after a minute
+      vi.setSystemTime(at(1));
+      await owner.alarm();
+      expect(durable.has("day")).toBe(false);
       vi.setSystemTime(at(10));
       await owner.refresh(at(10).toISOString());
       expect(asked).toBe(1);

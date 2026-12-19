@@ -98,7 +98,8 @@ export class DayCoordinator extends DurableObject<typeof env> {
     // a request that lost the race to an earlier rebuild gets the same fitted day as a read
     if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return configured(prev);
     // The ISS source spaces its ARISS requests through the edge cache. Where a build finds none,
-    // the last attempt is kept in this object's storage instead (cleared with the day).
+    // the last attempt is kept in this object's storage instead. It outlives an all-failed day's
+    // one-minute expiry; the next date's object starts without it and asks again (accepted).
     const cacheless = !edgeCache();
     const issAt = cacheless ? await this.ctx.storage.get<number>("issAt") : undefined;
     const askIss = !(Date.now() - (issAt ?? 0) < TLE_RETRY_MS);
@@ -137,6 +138,9 @@ export class DayCoordinator extends DurableObject<typeof env> {
   }
 
   async alarm(): Promise<void> {
-    await this.ctx.storage.deleteAll();
+    // an all-failed day expires after a minute: keep issAt, or a full outage asks ARISS every minute
+    const day = await this.ctx.storage.get<Day>("day");
+    if (day && allFailed(day)) await this.ctx.storage.delete("day");
+    else await this.ctx.storage.deleteAll();
   }
 }
