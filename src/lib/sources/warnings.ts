@@ -8,7 +8,7 @@ import { getJson, safe } from "../util";
 // line on this page meets none of that, so Europe has no warnings source yet.
 const { latitude: lat, longitude: lon } = site.location;
 /** The NWS matches the point to its forecast zone and county, so only this place's alerts come back. */
-export const NWS_URL = `https://api.weather.gov/alerts/active?point=${lat},${lon}&status=actual`;
+const NWS_URL = `https://api.weather.gov/alerts/active?point=${lat},${lon}&status=actual`;
 const NWS: Credit = {
   name: "National Weather Service",
   url: `https://forecast.weather.gov/MapClick.php?lat=${lat}&lon=${lon}`,

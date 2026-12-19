@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Day } from "../../src/lib/build";
-import { configKey } from "../../src/lib/config";
+import { configKey, site } from "../../src/lib/config";
 import { PICTURE_ORDER } from "../../src/lib/sources/picture";
 
 const store = new Map<string, string>();
@@ -456,6 +456,33 @@ describe("canonical day publication", () => {
     expect(fallback.weather?.rainCredit.name).toBe("Buienradar");
     expect(warn).toHaveBeenCalledWith({ msg: "kv read failed", source: "rain/v1", error: "KV timeout" });
     warn.mockRestore();
+  });
+});
+
+describe("live feeds follow site.content", () => {
+  // each setting, the KV entry or cache key it reads, and the values that show and hide it
+  it.each([
+    ["events", "agenda/v1", true, false],
+    ["radar", "rain/v1", "knmi", "buienradar"],
+    ["sea", "sea", true, false],
+    ["warnings", "warnings", "nws", "none"],
+  ] as const)("reads the %s feed (%s) only while the page shows it", async (name, key, shown, hidden) => {
+    durable.set("day", day("published"));
+    const content = site.content as unknown as Record<string, unknown>;
+    const before = content[name];
+    const keysRead = async (value: unknown) => {
+      content[name] = value;
+      kv.get.mockClear();
+      cached.mockClear();
+      await getToday(NOW);
+      return [...kv.get.mock.calls.map((c) => c[0]), ...cached.mock.calls.map((c) => c[1])];
+    };
+    try {
+      expect(await keysRead(shown)).toContain(key);
+      expect(await keysRead(hidden)).not.toContain(key);
+    } finally {
+      content[name] = before;
+    }
   });
 });
 

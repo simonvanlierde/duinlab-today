@@ -1,5 +1,5 @@
 /** An `<img>`'s src, srcset and sizes. */
-export interface ImageSources {
+interface ImageSources {
   src: string;
   srcset?: string;
   sizes?: string;
