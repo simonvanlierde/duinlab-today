@@ -143,6 +143,10 @@ const score = $derived(picks.filter((p, i) => p !== null && p === quiz.questions
 </div>
 
 <style>
+	/* above the credit's padding when the credit wraps onto the foot's last line */
+	.review summary {
+		position: relative;
+	}
 	.review ol {
 		padding: 4px 0 4px 1.5em;
 		font-size: 0.9375rem;
@@ -225,6 +229,11 @@ const score = $derived(picks.filter((p, i) => p !== null && p === quiz.questions
 		gap: 4px 16px;
 		min-height: 44px;
 		margin-top: 4px;
+	}
+	/* a 44px target without a taller line */
+	.quiz-foot .src {
+		padding-block: 12px;
+		margin-block: -12px;
 	}
 	.next {
 		min-height: 44px;

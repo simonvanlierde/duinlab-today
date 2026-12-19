@@ -587,7 +587,7 @@ h1 {
   padding: 0 6px;
   border-radius: 8px;
   background: rgb(8 10 32 / 0.72);
-  font-size: 0.6875rem;
+  font-size: 0.8125rem;
   line-height: 1.5;
   letter-spacing: 0.02em;
   white-space: nowrap;
@@ -1066,6 +1066,12 @@ html:has(.picture-viewer[open]) {
   margin-right: 4px;
 }
 
+/* the quiz credit without JavaScript: a 44px target without a taller line */
+.quiz p.src a {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+}
 .quiz-static li + li {
   margin-top: 10px;
 }
@@ -1164,7 +1170,10 @@ summary {
 
 .occasion a {
   display: inline-block;
-  min-height: 24px; /* a target the sun, moon or a star may overlap */
+  /* a 44px target without a taller line; the sun, moon and star stack above it and keep their taps */
+  padding-block: 12px;
+  margin-block: -12px;
+  min-height: 48px; /* keeps the 24px line it had before the padding */
 }
 .occasion {
   margin-top: 4px;

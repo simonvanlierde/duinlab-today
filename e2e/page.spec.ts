@@ -803,12 +803,15 @@ for (const width of [0, 1150])
     });
   }
 
-test("no horizontal scroll and 44px game rows", async ({ page }) => {
+test("no horizontal scroll and 44px game rows and standalone links", async ({ page }) => {
   await page.goto("/");
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(wide).toBe(false);
-  for (const h of await page.locator(".games .name").evaluateAll((e) => e.map((x) => x.getBoundingClientRect().height)))
-    expect(h).toBeGreaterThanOrEqual(44);
+  for (const target of [".games .name", ".occasion a", ".quiz-foot a.src"]) {
+    const heights = await page.locator(target).evaluateAll((e) => e.map((x) => x.getBoundingClientRect().height));
+    expect(heights.length, target).toBeGreaterThan(0);
+    for (const h of heights) expect(h, target).toBeGreaterThanOrEqual(44);
+  }
 });
 
 // WCAG 1.4.10 reflow: 320 CSS px wide with no sideways scrolling.
@@ -823,6 +826,24 @@ test.describe("at 320px wide", () => {
       expect(wide).toBe(false);
     });
   }
+  test("the quiz credit leaves the top of Review answers to the summary", async ({ page }) => {
+    await page.goto("/");
+    const quiz = page.locator(".quiz-live");
+    await page.locator("astro-island:not([ssr]) .quiz-live").waitFor();
+    const { questions }: Quiz = (await (await page.request.get("/today.json")).json()).quiz;
+    for (const question of questions) {
+      await quiz.locator(".answer").nth(question.correct).click();
+      await quiz.locator(".next").click();
+    }
+    const summary = quiz.locator(".review summary");
+    await summary.scrollIntoViewIfNeeded();
+    // at 320px the credit wraps under the streak line, and its padding reaches into the summary
+    const hit = await summary.evaluate((s) => {
+      const b = s.getBoundingClientRect();
+      return document.elementFromPoint(b.x + 4, b.top + 4) === s;
+    });
+    expect(hit).toBe(true);
+  });
 });
 
 test("the sky follows the browser clock from night to day", async ({ page }) => {
@@ -844,6 +865,11 @@ test.describe("without JavaScript", () => {
     await expect(links).toHaveCount(8);
     await expect(links.first()).toHaveAttribute("href", /^https:/);
     await expect(page.locator(".quiz-static details")).not.toHaveCount(0);
+  });
+  test("the quiz credit is a 44px target", async ({ page }) => {
+    await page.goto("/");
+    const box = await page.locator("section.quiz p.src a").boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
   });
 });
 
