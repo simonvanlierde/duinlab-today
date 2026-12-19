@@ -1,5 +1,5 @@
 import type { Picture } from "../../types";
-import { getJson, httpsUrl, safe, stripTags } from "../../util";
+import { getJson, HttpError, httpsUrl, safe, stripTags } from "../../util";
 import { artwork, dayPick, firstPicture } from "./kit";
 
 interface MetObject {
@@ -55,7 +55,13 @@ export const fetchMet = (date: string) =>
       // one at a time: the first object is usually the picture, and each fetch is a subrequest
       let answered = false;
       for (const id of objectIDs ?? []) {
-        const object = await safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`));
+        const object = await safe("met-object", () =>
+          // a 404 is an object the search still lists but the collection withdrew: answered, unusable
+          getJson<MetObject>(`${MET}/objects/${id}`).catch((error) => {
+            if (error instanceof HttpError && error.status === 404) return {} as MetObject;
+            throw error;
+          }),
+        );
         if (object == null) failed();
         answered ||= object != null;
         const picture = firstPicture([object], parseMet);

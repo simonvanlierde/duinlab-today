@@ -178,3 +178,29 @@ it("keeps only configured picture sources in noPicture, and drops it when none i
   expect(configured({ ...day, noPicture: ["smk", "met"] }).noPicture).toEqual(["met"]);
   expect(configured({ ...day, noPicture: ["smk"] })).not.toHaveProperty("noPicture");
 });
+
+it.each([
+  [404, "none"],
+  [403, null],
+] as const)("counts a Met object that answers %i as unusable only for a 404", async (status, result) => {
+  objectsUnusable(isMetObject, false);
+  const unusable = globalThis.fetch;
+  let objects = 0;
+  vi.stubGlobal("fetch", async (url: string) =>
+    isMetObject(new URL(url)) && objects++ === 0 ? new Response("", { status }) : unusable(url),
+  );
+  expect(await fetchMet(DATE)).toBe(result);
+});
+
+it("counts a Rijksmuseum item without an https id as answered and unusable", async () => {
+  objectsUnusable(isRijksObject, false);
+  const unusable = globalThis.fetch;
+  vi.stubGlobal("fetch", async (url: string) =>
+    new URL(url).host === "data.rijksmuseum.nl"
+      ? Response.json({
+          orderedItems: [{ id: "http://id.rijksmuseum.nl/1" }, {}, { id: "https://id.rijksmuseum.nl/2" }],
+        })
+      : unusable(url),
+  );
+  expect(await fetchRijks(DATE)).toBe("none");
+});

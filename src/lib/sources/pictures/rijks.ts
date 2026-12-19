@@ -85,7 +85,8 @@ export const fetchRijks = (date: string) =>
         Array.from({ length: Math.min(RIJKS_TRIES, items.length) }, (_, i) => {
           const id = items[(start + i) % items.length]?.id;
           return safe("rijks-object", () =>
-            id && httpsUrl(id) ? getJson<RijksObject>(id, LD) : Promise.resolve(null),
+            // an item without a usable id is answered and unusable, not a failure
+            id && httpsUrl(id) ? getJson<RijksObject>(id, LD) : Promise.resolve({}),
           );
         }),
       );

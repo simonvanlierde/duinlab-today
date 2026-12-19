@@ -20,6 +20,16 @@ export async function upstreamFetch(url: string, init: RequestInit): Promise<Res
   return fetch(url, init);
 }
 
+/** A non-2xx answer, with its status for a caller that treats some as normal. */
+export class HttpError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
 /** `post` sends that body as JSON with a POST. */
 export async function getText(url: string, accept = "*/*", post?: unknown): Promise<string> {
   const res = await upstreamFetch(url, {
@@ -34,7 +44,7 @@ export async function getText(url: string, accept = "*/*", post?: unknown): Prom
   // host and path only: a query string can carry an API key into the logs
   if (!res.ok) {
     const u = new URL(url);
-    throw new Error(`${u.host}${u.pathname}: HTTP ${res.status}`);
+    throw new HttpError(`${u.host}${u.pathname}: HTTP ${res.status}`, res.status);
   }
   return res.text();
 }
