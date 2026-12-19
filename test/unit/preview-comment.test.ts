@@ -1,11 +1,15 @@
 import { execFile } from "node:child_process";
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { expect, it } from "vitest";
+import { afterAll, expect, it } from "vitest";
 
 const run = promisify(execFile);
+const dirs: string[] = [];
+afterAll(() => {
+  for (const dir of dirs) rmSync(dir, { recursive: true, force: true });
+});
 
 /**
  * Runs the script with a fake `gh` that logs each call, its arguments split by
@@ -15,6 +19,7 @@ const run = promisify(execFile);
  */
 async function comment(url: string, existing = "") {
   const dir = mkdtempSync(join(tmpdir(), "fake-gh-"));
+  dirs.push(dir);
   const log = join(dir, "calls");
   writeFileSync(log, "");
   writeFileSync(
