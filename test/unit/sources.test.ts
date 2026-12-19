@@ -35,7 +35,7 @@ import {
 } from "../../src/lib/sources/wikipedia";
 import { parseWord } from "../../src/lib/sources/wiktionary";
 import type { Picture } from "../../src/lib/types";
-import { getText, safe } from "../../src/lib/util";
+import { getText, safe, UA } from "../../src/lib/util";
 import aic from "./fixtures/aic-search.json";
 import apod from "./fixtures/apod.json";
 import raintext from "./fixtures/buienradar.txt?raw";
@@ -839,6 +839,19 @@ describe("pictures", () => {
     expect(none.asked).toEqual([...second.asked, none.asked[2]]);
     // a source that fails is not asked again for other windows
     expect(await run(1, true)).toEqual({ picture: null, asked: [second.asked[0]] });
+  });
+
+  it("names the site in every picture request, size probes included", async () => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const agents = new Map<string, unknown>();
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      agents.set(new URL(url).host, (init?.headers as Record<string, string> | undefined)?.["user-agent"]);
+      return fixture(url);
+    });
+    await fetchPictures("2026-11-06", "k");
+    expect(agents.has("img")).toBe(true); // the APOD answer has no size, so it is probed
+    expect([...agents].filter(([, ua]) => ua !== UA)).toEqual([]);
   });
 
   it("asks the Met for one object at a time until one is usable", async () => {
