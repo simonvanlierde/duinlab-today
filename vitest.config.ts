@@ -13,6 +13,8 @@ export default defineConfig({
   },
   test: {
     include: ["test/unit/**/*.test.ts"],
+    // the astronomy searches take seconds on a loaded machine; 5 s timed out there
+    testTimeout: 20_000,
     // every source file, so one no test loads counts as uncovered instead of missing
     coverage: { include: ["src/**/*.ts", "scripts/**"] },
   },

@@ -1052,7 +1052,7 @@ describe("day assembly and cache", () => {
       events: null,
       iss: { passes: [] },
     } as unknown as Parameters<typeof buildDay>[3];
-    const day = await buildDay("2026-11-06", new Date(), "k", prev);
+    const day = await buildDay("2026-11-06", new Date("2026-11-06T08:00:00Z"), "k", prev);
     // the sources that no stored picture covers are asked too
     expect(hosts.sort()).toEqual([
       "api.wellcomecollection.org",
@@ -1064,7 +1064,7 @@ describe("day assembly and cache", () => {
     expect(day.quiz).toBe(prev?.quiz);
     // APOD missing from the stored pictures is asked again
     hosts.length = 0;
-    await buildDay("2026-11-06", new Date(), "k", {
+    await buildDay("2026-11-06", new Date("2026-11-06T08:00:00Z"), "k", {
       ...prev,
       pictures: [{ kind: "met" }],
     } as unknown as typeof prev);
@@ -1102,7 +1102,7 @@ describe("day assembly and cache", () => {
     ]);
 
     vi.stubGlobal("fetch", async () => new Response("", { status: 503 }));
-    expect(allFailed(await buildDay("2026-11-06", new Date(), undefined))).toBe(true);
+    expect(allFailed(await buildDay("2026-11-06", new Date("2026-11-06T08:00:00Z"), undefined))).toBe(true);
   });
 
   it("stores a result with its TTL, serves the hit, and skips storing when the TTL is null", async () => {
