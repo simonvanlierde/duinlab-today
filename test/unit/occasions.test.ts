@@ -53,6 +53,14 @@ describe("sky events", () => {
     expect(occasionLine("2026-03-03")).not.toMatch(/eclipse/);
     expect(occasionLine("2026-08-28")).toMatch(/Partial lunar eclipse, peaking at 06:\d\d/);
   });
+
+  // obscuration 0.002 on 2034-03-20, 0.389 on 2027-08-02, both with the sun high
+  it.each([
+    ["2034-03-20", "March equinox: day and night about equal"],
+    ["2027-08-02", "Partial solar eclipse, peaking at 11:04. Use eclipse glasses."],
+  ])("names a solar eclipse on %s only when a visible part of the sun is covered", (date, line) => {
+    expect(occasionLine(date)).toBe(line);
+  });
 });
 
 describe("daylight", () => {
