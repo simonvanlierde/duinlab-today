@@ -74,10 +74,14 @@ it("treats a day stored before noPicture existed as before: its missing source i
   expect(rebuilt.pictures.map((p) => p.kind)).toContain("cleveland");
 });
 
-const apodAnswer = (body: object) =>
-  vi.stubGlobal("fetch", async (url: string) =>
-    new URL(url).host === "api.nasa.gov" ? Response.json(body) : new Response("", { status: 404 }),
-  );
+/** The API answers `body`; NASA's feed answers with no entry for today, or fails when `feedUp` is false. */
+const apodAnswer = (body: object, feedUp = true) =>
+  vi.stubGlobal("fetch", async (url: string) => {
+    const host = new URL(url).host;
+    if (host === "api.nasa.gov") return Response.json(body);
+    if (host === "science.nasa.gov" && feedUp) return new Response("<rss><channel></channel></rss>");
+    return new Response("", { status: 404 });
+  });
 
 it("settles APOD when today's entry is a video without a thumbnail, not before NASA publishes it", async () => {
   const video = { title: "A film", media_type: "video", url: "https://www.youtube.com/embed/x", date: DATE };
@@ -85,6 +89,9 @@ it("settles APOD when today's entry is a video without a thumbnail, not before N
   expect(await fetchApod(DATE, "k")).toBe("none");
   apodAnswer({ ...video, media_type: "other", url: undefined });
   expect(await fetchApod(DATE, "k")).toBe("none");
+  // the feed failed: a retry may find a still in it
+  apodAnswer(video, false);
+  expect(await fetchApod(DATE, "k")).toBeNull();
   // yesterday's entry: today's is not out yet
   apodAnswer({ ...video, date: "2000-01-01" });
   expect(await fetchApod(DATE, "k")).toBeNull();

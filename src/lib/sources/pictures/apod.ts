@@ -72,12 +72,17 @@ export function parseApodFeed(xml: string, date: string): Picture | null {
 export async function fetchApod(date: string, apiKey: string | undefined): Promise<PictureAnswer> {
   if (!apiKey) return null;
   // Start both within the source deadline; a slow API must not leave the feed only a second.
-  // null while the feed lacks the date's entry; the API's picture stands without it
+  // NONE when the feed answered without a still for the date, null when it failed
   const feed = safe(
     "apod-feed",
-    async () => parseApodFeed(await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml"), date),
-    { emptyOk: true },
+    async () =>
+      parseApodFeed(await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml"), date) ?? NONE,
   );
+  // the feed's picture, if any: the API's picture stands without it
+  const feedPicture = async () => {
+    const f = await feed;
+    return f === NONE ? null : f;
+  };
   const picture = await safe("apod", async () => {
     // the key goes in a header: Worker traces record a fetch's full URL
     const res = await upstreamFetch(`https://api.nasa.gov/planetary/apod?thumbs=true&date=${date}`, {
@@ -90,9 +95,10 @@ export async function fetchApod(date: string, apiKey: string | undefined): Promi
     const imageless = a.date === date && a.media_type !== "image" && !httpsUrl(a.thumbnail_url);
     return parseApod(a, date) ?? (imageless ? NONE : null);
   });
-  if (picture === NONE) return (await feed) ?? NONE;
-  if (!picture) return feed;
+  // settled only when the feed answered too: a failed feed may still hold a still on a retry
+  if (picture === NONE) return feed;
+  if (!picture) return feedPicture();
   // The feed is optional once the API has a picture. Give it 250 ms to supply the dated link.
-  const entry = await deadline(feed, 250);
+  const entry = await deadline(feedPicture(), 250);
   return entry ? { ...picture, pageUrl: entry.pageUrl } : picture;
 }
