@@ -42,9 +42,10 @@ const TRIES = 5;
 
 export const fetchCleveland = (date: string) =>
   safe("cleveland", async () => {
+    const began = Date.now();
     const { info } = await getJson<{ info?: { total?: number } }>(`${SEARCH}&limit=1`);
     if (!info?.total) return null;
-    return dayPick("cleveland", date, info.total, async (skip) => {
+    return dayPick("cleveland", date, info.total, began, async (skip) => {
       const { data } = await getJson<{ data?: Cma[] }>(`${SEARCH}&skip=${skip}&limit=${TRIES}`);
       return firstPicture(data ?? [], parseCleveland);
     });

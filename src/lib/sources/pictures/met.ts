@@ -45,9 +45,10 @@ const MET_TRIES = 6;
 
 export const fetchMet = (date: string) =>
   safe("met", async () => {
+    const began = Date.now();
     const { total } = await getJson<{ total: number }>(`${MET_SEARCH}&limit=1`);
     if (!total) return null;
-    return dayPick("met", date, total, async (offset) => {
+    return dayPick("met", date, total, began, async (offset) => {
       const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
         `${MET_SEARCH}&offset=${offset}&limit=${MET_TRIES}`,
       );

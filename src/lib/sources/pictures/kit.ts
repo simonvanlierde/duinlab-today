@@ -45,15 +45,16 @@ const WINDOWS_MS = 4000;
  * The day's picture from the first seeded window with a usable one. Each window starts at a
  * whole number in [0, n), seeded by source, date and attempt, so every visitor and every retry
  * gets the same picture; `window` may draw more from `rand`. A start already tried is skipped.
- * A throw ends the search: the source failed, its window was not empty.
+ * A throw ends the search: the source failed, its window was not empty. `began` is when the
+ * source started, before any count request, since the source's deadline runs from then.
  */
 export async function dayPick(
   kind: string,
   date: string,
   n: number,
+  began: number,
   window: (start: number, rand: () => number) => Promise<Picture | null>,
 ): Promise<Picture | null> {
-  const began = Date.now();
   const tried = new Set<number>();
   for (let i = 0; i < WINDOWS && Date.now() - began < WINDOWS_MS; i++) {
     const rand = seededRandom(`${kind}:${date}${i ? `:${i}` : ""}`);

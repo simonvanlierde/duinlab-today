@@ -867,7 +867,7 @@ describe("pictures", () => {
       starts.push(start);
       return null;
     };
-    expect(await dayPick("smk", "2026-11-06", 1, empty)).toBeNull();
+    expect(await dayPick("smk", "2026-11-06", 1, Date.now(), empty)).toBeNull();
     expect(starts).toEqual([0]);
     stubFetch();
     const fixture = globalThis.fetch;
@@ -891,8 +891,38 @@ describe("pictures", () => {
         vi.setSystemTime(Date.now() + 4100);
         return null;
       };
-      expect(await dayPick("cleveland", "2026-11-06", 1000, slow)).toBeNull();
+      expect(await dayPick("cleveland", "2026-11-06", 1000, Date.now(), slow)).toBeNull();
       expect(starts).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // count 1.5 s, then an empty window of 2.6 s: a second window would start 4.1 s into the source
+  it.each([
+    ["met", fetchMet],
+    ["cleveland", fetchCleveland],
+    ["smk", fetchSmk],
+    ["wellcome", fetchWellcome],
+  ] as const)("counts %s's count request against the window budget", async (kind, fetchOne) => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const [isWindow, empty] = windows[kind];
+    const asked: string[] = [];
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.stubGlobal("fetch", async (url: string) => {
+        const u = new URL(url);
+        if (!isWindow(u)) {
+          vi.setSystemTime(Date.now() + 1500);
+          return fixture(url);
+        }
+        asked.push(url);
+        vi.setSystemTime(Date.now() + 2600);
+        return json(empty);
+      });
+      expect(await fetchOne("2026-11-06")).toBeNull();
+      expect(asked).toHaveLength(1);
     } finally {
       vi.useRealTimers();
     }

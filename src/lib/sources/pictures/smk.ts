@@ -50,9 +50,10 @@ const TRIES = 5;
 
 export const fetchSmk = (date: string) =>
   safe("smk", async () => {
+    const began = Date.now();
     const { found } = await getJson<{ found?: number }>(`${SEARCH}&rows=0`);
     if (!found) return null;
-    return dayPick("smk", date, found, async (offset) => {
+    return dayPick("smk", date, found, began, async (offset) => {
       const { items } = await getJson<{ items?: Smk[] }>(`${SEARCH}&offset=${offset}&rows=${TRIES}`);
       return firstPicture(items ?? [], parseSmk);
     });

@@ -44,7 +44,7 @@ const AIC_TRIES = 5;
 
 export const fetchAic = (date: string) =>
   safe("aic", () =>
-    dayPick("aic", date, AIC_WINDOW, async (from) => {
+    dayPick("aic", date, AIC_WINDOW, Date.now(), async (from) => {
       const { data } = await getJson<{ data?: Aic[] }>(
         `${AIC_SEARCH}&from=${from}&limit=${AIC_TRIES}&fields=${AIC_FIELDS}`,
       );
