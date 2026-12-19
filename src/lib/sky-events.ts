@@ -76,6 +76,7 @@ export function skyYear(y: number): Occasion[] {
         date,
         name,
         today: `${name}, peaking at ${clock(lunar.peak.date)}`,
+        eclipse: true,
       });
     }
     lunar = NextLunarEclipse(lunar.peak);
@@ -91,6 +92,7 @@ export function skyYear(y: number): Occasion[] {
         date,
         name,
         today: `${name}, peaking at ${clock(solar.peak.time.date)}. Use eclipse glasses.`,
+        eclipse: true,
       });
     }
     solar = NextLocalSolarEclipse(solar.peak.time, HERE);
