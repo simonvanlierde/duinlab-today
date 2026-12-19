@@ -99,7 +99,10 @@ async function imageHead(url: string): Promise<Uint8Array> {
   return out;
 }
 
-/** The Met asks for a search and then up to several objects: this caps a source, not one request. */
+/**
+ * Caps a source, not one request: a source may count its results, then try up to three windows
+ * of candidates, each a search and, for the Met and the Rijksmuseum, object fetches.
+ */
 const SOURCE_DEADLINE_MS = 5000;
 
 /**

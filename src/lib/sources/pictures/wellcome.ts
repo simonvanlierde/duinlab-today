@@ -61,9 +61,8 @@ export const fetchWellcome = (date: string) =>
     const search = `https://api.wellcomecollection.org/catalogue/v2/images?locations.license=${OPEN.join(",")}&source.subjects.label=${filter}&include=source.contributors&pageSize=${PAGE}`;
     const { totalPages } = await getJson<{ totalPages?: number }>(`${search}&page=1`);
     if (!totalPages) return null;
-    return dayPick("wellcome", date, async (rand) => {
-      const page = 1 + Math.floor(rand() * Math.min(totalPages, LAST_PAGE));
-      const { results } = await getJson<{ results?: WellcomeImage[] }>(`${search}&page=${page}`);
+    return dayPick("wellcome", date, Math.min(totalPages, LAST_PAGE), async (page) => {
+      const { results } = await getJson<{ results?: WellcomeImage[] }>(`${search}&page=${page + 1}`);
       return firstPicture(results ?? [], parseWellcome);
     });
   });

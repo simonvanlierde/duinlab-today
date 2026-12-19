@@ -47,9 +47,9 @@ export const fetchMet = (date: string) =>
   safe("met", async () => {
     const { total } = await getJson<{ total: number }>(`${MET_SEARCH}&limit=1`);
     if (!total) return null;
-    return dayPick("met", date, async (rand) => {
+    return dayPick("met", date, total, async (offset) => {
       const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
-        `${MET_SEARCH}&offset=${Math.floor(rand() * total)}&limit=${MET_TRIES}`,
+        `${MET_SEARCH}&offset=${offset}&limit=${MET_TRIES}`,
       );
       // one at a time: the first object is usually the picture, and each fetch is a subrequest
       let answered = false;

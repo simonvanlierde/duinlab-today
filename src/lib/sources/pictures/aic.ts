@@ -44,9 +44,9 @@ const AIC_TRIES = 5;
 
 export const fetchAic = (date: string) =>
   safe("aic", () =>
-    dayPick("aic", date, async (rand) => {
+    dayPick("aic", date, AIC_WINDOW, async (from) => {
       const { data } = await getJson<{ data?: Aic[] }>(
-        `${AIC_SEARCH}&from=${Math.floor(rand() * AIC_WINDOW)}&limit=${AIC_TRIES}&fields=${AIC_FIELDS}`,
+        `${AIC_SEARCH}&from=${from}&limit=${AIC_TRIES}&fields=${AIC_FIELDS}`,
       );
       return firstPicture(data ?? [], parseAic);
     }),

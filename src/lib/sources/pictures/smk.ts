@@ -52,10 +52,8 @@ export const fetchSmk = (date: string) =>
   safe("smk", async () => {
     const { found } = await getJson<{ found?: number }>(`${SEARCH}&rows=0`);
     if (!found) return null;
-    return dayPick("smk", date, async (rand) => {
-      const { items } = await getJson<{ items?: Smk[] }>(
-        `${SEARCH}&offset=${Math.floor(rand() * found)}&rows=${TRIES}`,
-      );
+    return dayPick("smk", date, found, async (offset) => {
+      const { items } = await getJson<{ items?: Smk[] }>(`${SEARCH}&offset=${offset}&rows=${TRIES}`);
       return firstPicture(items ?? [], parseSmk);
     });
   });

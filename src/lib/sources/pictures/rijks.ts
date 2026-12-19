@@ -72,8 +72,8 @@ const LD = "application/ld+json";
 
 export const fetchRijks = (date: string) =>
   safe("rijks", () =>
-    dayPick("rijks", date, async (rand) => {
-      const year = RIJKS_YEARS[0] + Math.floor(rand() * (RIJKS_YEARS[1] - RIJKS_YEARS[0] + 1));
+    dayPick("rijks", date, RIJKS_YEARS[1] - RIJKS_YEARS[0] + 1, async (y, rand) => {
+      const year = RIJKS_YEARS[0] + y;
       const { orderedItems } = await getJson<{ orderedItems?: { id: string }[] }>(
         `${RIJKS_SEARCH}&creationDate=${year}`,
         LD,

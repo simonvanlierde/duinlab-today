@@ -44,9 +44,8 @@ export const fetchCleveland = (date: string) =>
   safe("cleveland", async () => {
     const { info } = await getJson<{ info?: { total?: number } }>(`${SEARCH}&limit=1`);
     if (!info?.total) return null;
-    const total = info.total;
-    return dayPick("cleveland", date, async (rand) => {
-      const { data } = await getJson<{ data?: Cma[] }>(`${SEARCH}&skip=${Math.floor(rand() * total)}&limit=${TRIES}`);
+    return dayPick("cleveland", date, info.total, async (skip) => {
+      const { data } = await getJson<{ data?: Cma[] }>(`${SEARCH}&skip=${skip}&limit=${TRIES}`);
       return firstPicture(data ?? [], parseCleveland);
     });
   });

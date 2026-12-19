@@ -6,7 +6,7 @@ import { fetchPictures, imageSize, mergePictures } from "../../src/lib/sources/p
 import { fetchAic, parseAic } from "../../src/lib/sources/pictures/aic";
 import { fetchApod, parseApod, parseApodFeed } from "../../src/lib/sources/pictures/apod";
 import { fetchCleveland, parseCleveland } from "../../src/lib/sources/pictures/cleveland";
-import { firstPicture } from "../../src/lib/sources/pictures/kit";
+import { dayPick, firstPicture } from "../../src/lib/sources/pictures/kit";
 import { fetchMet, parseMet } from "../../src/lib/sources/pictures/met";
 import { fetchRijks, parseRijks } from "../../src/lib/sources/pictures/rijks";
 import { fetchSmk, parseSmk } from "../../src/lib/sources/pictures/smk";
@@ -859,6 +859,43 @@ describe("pictures", () => {
     await fetchPictures("2026-11-06", "k");
     expect(agents.has("img")).toBe(true); // the APOD answer has no size, so it is probed
     expect([...agents].filter(([, ua]) => ua !== UA)).toEqual([]);
+  });
+
+  it("tries each window start once, so a one-page Wellcome subject is asked once", async () => {
+    const starts: number[] = [];
+    const empty = async (start: number) => {
+      starts.push(start);
+      return null;
+    };
+    expect(await dayPick("smk", "2026-11-06", 1, empty)).toBeNull();
+    expect(starts).toEqual([0]);
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const pages: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = new URL(url);
+      if (u.host !== "api.wellcomecollection.org") return fixture(url);
+      pages.push(u.searchParams.get("page") ?? "");
+      return json({ totalPages: 1, results: [] });
+    });
+    expect(await fetchWellcome("2026-11-06")).toBeNull();
+    expect(pages).toEqual(["1", "1"]); // the page count, then the one window
+  });
+
+  it("starts no new window once 4 seconds have gone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const starts: number[] = [];
+      const slow = async (start: number) => {
+        starts.push(start);
+        vi.setSystemTime(Date.now() + 4100);
+        return null;
+      };
+      expect(await dayPick("cleveland", "2026-11-06", 1000, slow)).toBeNull();
+      expect(starts).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it.each([
