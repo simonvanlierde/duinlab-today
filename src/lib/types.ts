@@ -1,6 +1,6 @@
 // The day's data, as rendered by the page and served at /today.json. When a source fails its
-// section is dropped: `didYouKnow` and `pictures` are [], and moon, onThisDay, featured, word, quote,
-// quiz, tides, events, weather and sea are null. Instants are ISO strings (`generatedAt` and `fetchedAt` in UTC, `sun`
+// section is dropped: `didYouKnow` and `pictures` are [], and onThisDay, featured, word, quote,
+// quiz, tides, events, iss, weather and sea are null. `moon` is null only when its calculation fails. Instants are ISO strings (`generatedAt` and `fetchedAt` in UTC, `sun`
 // with the configured time-zone offset); `rainNext2h` times are bare HH:MM on that local clock.
 
 import type { PictureKind } from "./picture-sources";

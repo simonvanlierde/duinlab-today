@@ -22,7 +22,8 @@ type Section = "didYouKnow" | "onThisDay" | "featured" | "word" | "quote" | "qui
 
 /**
  * The sections a source supplies, each with the content setting that shows it (null: always
- * shown). `sun` and `moon` are computed and always present.
+ * shown). `sun` is computed and always present; the moon, occasion and planets come from
+ * `astronomy`.
  */
 const SECTIONS: Record<Section, keyof SiteConfig["content"] | null> = {
   didYouKnow: "didYouKnow",
@@ -116,6 +117,9 @@ function part<T>(name: string, date: string, run: () => T, fallback: T): T {
 /**
  * The day's moon, occasion line and planet nights. Their astronomy-engine searches take
  * milliseconds warm and up to seconds cold, too much CPU per request, so they run once per day.
+ * A part that fails is not retried: the calculation depends only on the date and place, so it
+ * would fail the same way again. The moon phase is taken at local midnight plus 12 hours, an
+ * hour off noon on the two days the clocks change.
  */
 export function astronomy(date: string): Pick<Day, "moon" | "occasion" | "planets"> {
   return {
