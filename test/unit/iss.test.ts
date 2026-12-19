@@ -105,25 +105,35 @@ describe("TLE requests", () => {
 
   // a day that stays incomplete rebuilds every 10 minutes; the TLE host is asked once in 2 hours
   it.each([
-    ["fails", () => new Response("", { status: 403 })],
-    ["answers", () => new Response(TLE)],
-  ])("asks once in 2 hours when it %s, however often the day is rebuilt", async (_, answer) => {
-    const store = new Map<string, Response>();
-    vi.stubGlobal("caches", {
-      default: {
-        match: async (r: Request) => store.get(r.url)?.clone(),
-        put: async (r: Request, res: Response) => void store.set(r.url, res),
-      },
-    });
-    let asked = 0;
-    vi.stubGlobal("fetch", async (url: string) => {
-      if (new URL(url).hostname !== "live.ariss.org") return new Response("", { status: 503 });
-      asked++;
-      return answer();
-    });
-    const now = new Date("2026-12-17T08:00:00Z");
-    const first = await buildDay("2026-12-17", now, undefined);
-    await buildDay("2026-12-17", new Date(now.getTime() + 10 * 60_000), undefined, { ...first, iss: null });
-    expect(asked).toBe(1);
-  });
+    ["fails", () => new Response("", { status: 403 }), 1],
+    ["answers", () => new Response(TLE), 0],
+    ["answers with old elements", () => new Response(TLE), 1, "2026-12-27"],
+  ])(
+    "asks once in 2 hours when it %s, however often the day is rebuilt",
+    async (_, answer, failures, date = "2026-12-17") => {
+      const store = new Map<string, Response>();
+      vi.stubGlobal("caches", {
+        default: {
+          match: async (r: Request) => store.get(r.url)?.clone(),
+          put: async (r: Request, res: Response) => void store.set(r.url, res),
+        },
+      });
+      let asked = 0;
+      vi.stubGlobal("fetch", async (url: string) => {
+        if (new URL(url).hostname !== "live.ariss.org") return new Response("", { status: 503 });
+        asked++;
+        return answer();
+      });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const now = new Date(`${date}T08:00:00Z`);
+      const first = await buildDay(date, now, undefined);
+      await buildDay(date, new Date(now.getTime() + 10 * 60_000), undefined, { ...first, iss: null });
+      expect(asked).toBe(1);
+      // a failure is logged once, when ARISS is asked, not again when the cache answers with it
+      const lines = warn.mock.calls.map(([line]) => line).filter((line) => line.source === "ariss");
+      expect(lines).toHaveLength(failures);
+      expect(lines.every((line) => line.msg === "source failed")).toBe(true);
+      warn.mockRestore();
+    },
+  );
 });
