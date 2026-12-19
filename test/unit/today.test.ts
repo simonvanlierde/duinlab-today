@@ -77,7 +77,12 @@ const day = (quiz: string) =>
   ({
     date: "2026-11-10",
     generatedAt: NOW.toISOString(),
-    sun: { sunrise: "2026-11-10T07:46:00+01:00", sunset: "2026-11-10T16:55:00+01:00" },
+    sun: {
+      dawn: "2026-11-10T07:08:00+01:00",
+      sunrise: "2026-11-10T07:46:00+01:00",
+      sunset: "2026-11-10T16:55:00+01:00",
+      dusk: "2026-11-10T17:33:00+01:00",
+    },
     moon: { phase: 0.5, name: "Full moon" },
     planets: [],
     didYouKnow: [],
@@ -144,6 +149,8 @@ describe("canonical day publication", () => {
     ["another date", { ...day("planted"), date: "2026-11-09" }],
     ["no sections", { date: "2026-11-10", quiz: { id: "planted" } }],
     ["no sun", { ...day("planted"), sun: undefined }],
+    ["a sun without its sunrise", { ...day("planted"), sun: { ...day("planted").sun, sunrise: undefined } }],
+    ["a quiz without questions", { ...day("planted"), quiz: {} }],
     ["no planets", { ...day("planted"), planets: undefined }],
   ])("rebuilds instead of adopting a KV mirror day with %s", async (_, planted) => {
     store.set(KEY, JSON.stringify(planted));

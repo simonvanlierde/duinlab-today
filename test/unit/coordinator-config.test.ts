@@ -60,7 +60,12 @@ describe("local retention boundary", () => {
         DAYS: {
           get: async () => ({
             date,
-            sun: { sunset: `${date}T18:00:00Z` },
+            sun: {
+              dawn: `${date}T05:00:00Z`,
+              sunrise: `${date}T06:00:00Z`,
+              sunset: `${date}T18:00:00Z`,
+              dusk: `${date}T19:00:00Z`,
+            },
             moon: { phase: 0.5 },
             planets: [],
             pictures: [],
