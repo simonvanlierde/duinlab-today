@@ -33,7 +33,16 @@ Before a release, check a changed profile's local date, clock, weather and omitt
    up-to-date `main` to sign and push the tag `vX.Y.Z`. The tag step refuses a `main` that changed after the stamp. The release workflow publishes the GitHub release with that
    version's changelog section. Signing needs a key listed in `.github/allowed_signers`.
 
-The release ships a website, so there are no build assets to attach.
+The release ships a website, so it attaches no build. From v0.3.0 on it attaches a CycloneDX SBOM of the locked
+runtime dependencies, `duinlab-today-ts-X.Y.Z.cdx.json`, with a signed provenance attestation in
+`duinlab-today-ts-X.Y.Z.cdx.json.intoto.jsonl`. To check the SBOM, download both files and run:
+
+```sh
+gh attestation verify duinlab-today-ts-0.3.0.cdx.json \
+  --repo simonvanlierde/duinlab-today \
+  --bundle duinlab-today-ts-0.3.0.cdx.json.intoto.jsonl \
+  --signer-workflow simonvanlierde/duinlab-today/.github/workflows/release.yml
+```
 
 ## Check a release tag
 
