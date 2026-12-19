@@ -584,6 +584,23 @@ describe("parsers", () => {
     expect(parseKnmiRain({ issuedAt: fresh.issuedAt, steps: fresh.steps }, now)).toBeNull();
   });
 
+  // The rain/v1 contract's edges (docs/configuration.md): location within 0.005°, issued at most
+  // 5 minutes ahead of the clock, no negative rain, and a first step at most 2 hours out.
+  it.each([
+    ["longitude alone 0.01° off", { lon: 4.32 }, false],
+    ["latitude 0.006° off", { lat: 52.086 }, false],
+    ["latitude 0.004° off", { lat: 52.084 }, true],
+    ["negative rain", { steps: [{ time: "23:50", mm: -0.1 }] }, false],
+    ["issued 6 minutes ahead", { issuedAt: "2026-11-13T22:50:00Z" }, false],
+    ["issued 4 minutes ahead", { issuedAt: "2026-11-13T22:48:00Z" }, true],
+    ["first step 130 minutes after issue", { steps: [{ time: "01:50", mm: 0 }] }, false],
+    ["first step 115 minutes after issue", { steps: [{ time: "01:35", mm: 0 }] }, true],
+  ] as const)("judges a rain/v1 feed with %s", (_, change, ok) => {
+    const feed = { issuedAt: "2026-11-13T22:40:00Z", ...HAGUE, steps: [{ time: "23:50", mm: 0.2 }], ...change };
+    const got = parseKnmiRain(feed, new Date("2026-11-13T22:44:00Z"));
+    expect(got).toEqual(ok ? feed.steps : null);
+  });
+
   it("maps weather to plain words, Beaufort and compass points", () => {
     const w = parseWeather(meteo, new Date("2026-11-06T20:20:00Z"));
     expect(w.now).toMatchObject({
