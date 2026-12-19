@@ -19,7 +19,7 @@ export function parseQuote(body: unknown, date: string): Quote | null {
 }
 
 /** "Wikiquote:Quote of the day/December 11, 2026": Wikiquote keeps one page per date. */
-export const wikiquotePage = (date: string) =>
+const wikiquotePage = (date: string) =>
   `Wikiquote:Quote of the day/${new Intl.DateTimeFormat("en-US", {
     timeZone: "UTC",
     month: "long",

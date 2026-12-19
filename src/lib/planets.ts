@@ -38,7 +38,7 @@ export function planetPositions(at: Date): [string, number, number][] {
  * When each bright planet stands above 5 degrees between `from` and `to`, in 10-minute steps from
  * `from`. A planet moves under two degrees a day, so one position for the whole night is enough.
  */
-export function planetNight(from: Date, to: Date): PlanetNight {
+function planetNight(from: Date, to: Date): PlanetNight {
   const mid = new Date((from.getTime() + to.getTime()) / 2);
   const planets: PlanetNight["planets"] = [];
   for (const [name, ra, dec] of planetPositions(mid)) {
@@ -71,7 +71,7 @@ export function planetNight(from: Date, to: Date): PlanetNight {
  * now on. Only a planet rising within 10 minutes of now, or past its highest point, needs its
  * altitude now, from `positions` (`planetPositions`), so this never searches.
  */
-export function planetLines(night: PlanetNight, now: Date, positions?: [string, number, number][]): PlanetLine[] {
+function planetLines(night: PlanetNight, now: Date, positions?: [string, number, number][]): PlanetLine[] {
   const start = Math.max(now.getTime(), Date.parse(night.dusk));
   const end = Date.parse(night.dawn);
   return night.planets.flatMap((p) => {

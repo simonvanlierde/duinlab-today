@@ -124,7 +124,7 @@ export const temperature = (celsius: number, digits = 0) =>
 export const temperatureUnit = site.units.temperature === "fahrenheit" ? "°F" : "°C";
 
 /** WHO's UV index scale calls 6 and above "high": the first level that asks for sun protection. */
-export const UV_HIGH = 6;
+const UV_HIGH = 6;
 
 /** "UV 7 at midday: sunscreen weather", or null below UV_HIGH, without a reading, or after `sunset`. */
 export function uvLine(uvMax: number | null, sunset: string, now: Date): string | null {

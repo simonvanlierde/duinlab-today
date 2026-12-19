@@ -3,7 +3,7 @@
 import type { Box } from "../lib/backdrop";
 
 /** A zoom level and the stage's scroll offset, in CSS pixels. */
-export interface View {
+interface View {
   scale: number;
   left: number;
   top: number;
