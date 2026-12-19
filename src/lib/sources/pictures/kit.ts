@@ -82,6 +82,15 @@ export async function dayPick(
   return unanswered ? null : NONE;
 }
 
+/**
+ * A window's result list. `[]` is a real empty answer; a missing list is an answer of another
+ * shape (an error body with a 200), so it throws: the source failed, its window was not empty.
+ */
+export function list<T>(kind: string, items: T[] | undefined): T[] {
+  if (!Array.isArray(items)) throw new Error(`${kind}: no result list`);
+  return items;
+}
+
 /** A number from an API that sends sizes as text ("900"); null when absent or not positive. */
 export function size(v: string | number | undefined): number | null {
   const n = Number(v);

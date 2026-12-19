@@ -2,9 +2,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { buildDay, type Day, incomplete } from "../../src/lib/build";
 import { localDay } from "../../src/lib/day";
 import { fixtureResponse } from "../../src/lib/preview-fixtures";
+import { fetchAic } from "../../src/lib/sources/pictures/aic";
 import { fetchApod } from "../../src/lib/sources/pictures/apod";
+import { fetchCleveland } from "../../src/lib/sources/pictures/cleveland";
 import { fetchMet } from "../../src/lib/sources/pictures/met";
 import { fetchRijks } from "../../src/lib/sources/pictures/rijks";
+import { fetchSmk } from "../../src/lib/sources/pictures/smk";
+import { fetchWellcome } from "../../src/lib/sources/pictures/wellcome";
 
 // noon UTC: just after local midnight the did-you-know hooks are held back on purpose
 const NOW = new Date(`${localDay(new Date())}T12:00:00Z`);
@@ -131,4 +135,28 @@ it("asks the Met again on the next build after a window with a failed object req
   const second = await buildDay(DATE, NOW, "fixture", first);
   expect(asked.objects).toBeGreaterThan(0);
   expect(second.noPicture).toEqual(["met"]);
+});
+
+// each picker's window request, and its real empty answer
+it.each([
+  ["aic", fetchAic, (u: URL) => u.host === "api.artic.edu", { data: [] }],
+  ["cleveland", fetchCleveland, (u: URL) => u.host === CLEVELAND && u.searchParams.has("skip"), { data: [] }],
+  ["smk", fetchSmk, (u: URL) => u.host === "api.smk.dk" && u.searchParams.has("offset"), { items: [] }],
+  [
+    "wellcome",
+    fetchWellcome,
+    (u: URL) => u.host === "api.wellcomecollection.org" && u.searchParams.get("page") !== "1",
+    { results: [] },
+  ],
+  ["rijks", fetchRijks, (u: URL) => u.host === "data.rijksmuseum.nl", { orderedItems: [] }],
+] as const)("does not settle %s on a window answered with another shape", async (_, fetchOne, isWindow, empty) => {
+  const windows = (body: object) =>
+    vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+      const url = String(input instanceof Request ? input.url : input);
+      return isWindow(new URL(url)) ? Response.json(body) : fixtureResponse(url);
+    });
+  windows(empty);
+  expect(await fetchOne(DATE)).toBe("none");
+  windows({ error: "busy" });
+  expect(await fetchOne(DATE)).toBeNull();
 });

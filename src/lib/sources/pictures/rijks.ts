@@ -1,6 +1,6 @@
 import type { Picture } from "../../types";
 import { getJson, httpsUrl, safe } from "../../util";
-import { artwork, dayPick, firstPicture } from "./kit";
+import { artwork, dayPick, firstPicture, list } from "./kit";
 
 // Linked Art: only the fields read below are typed.
 interface LaName {
@@ -78,7 +78,7 @@ export const fetchRijks = (date: string) =>
         `${RIJKS_SEARCH}&creationDate=${year}`,
         LD,
       );
-      const items = orderedItems ?? [];
+      const items = list("rijks", orderedItems);
       if (items.length === 0) return null;
       const start = Math.floor(rand() * items.length);
       const objects = await Promise.all(
