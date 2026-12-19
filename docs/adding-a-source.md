@@ -19,8 +19,10 @@ returns one picture, the same for every visitor.
      `artwork()`, which writes the alt text from the title and artist when the source has none.
    - Pass an optional plain-text `explanation` from the source or a `descriptionUrl` for a separate
      catalogue note. Use `licenseUrl` for a distinct licence link. The title already links to `pageUrl`.
-   - `fetch<Id>(date)` asks for the result count, picks a page with `dayIndex()`, and returns
-     `firstPicture()` over a few results, so one unusable work doesn't empty the day.
+   - `fetch<Id>(date)` asks for the result count and passes it to `dayPick()` in
+     [`kit.ts`](../src/lib/sources/pictures/kit.ts) with a function that fetches a few results from
+     a given start. `dayPick()` picks the day's start, and tries other starts when a window holds
+     nothing usable. Return `firstPicture()` over each window, so one unusable work doesn't empty the day.
      Wrap it in `safe()`: a failing source must not affect the others.
    - Give the picture's `width` and `height` when the API has them. Otherwise the Worker reads
      them from the image header.
