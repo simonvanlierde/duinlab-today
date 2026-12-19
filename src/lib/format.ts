@@ -63,7 +63,7 @@ export function windLine(w: Weather["now"]): string {
   return `Wind from the ${from}, force ${w.windBeaufort} (${name}), ${Math.round(site.units.wind === "mph" ? w.windKmh / 1.609344 : w.windKmh)} ${site.units.wind === "mph" ? "mph" : "km/h"}`;
 }
 
-export function rainLine(steps: Weather["rainNext2h"], now = new Date(), interval = 5): string {
+export function rainLine(steps: Weather["rainNext2h"], now: Date, interval = 5): string {
   const last = steps.at(-1);
   if (!last) return "";
   const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));

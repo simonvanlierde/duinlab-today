@@ -491,7 +491,7 @@ describe("parsers", () => {
       { time: "10:20", mm: 10 },
       { time: "10:25", mm: 0.1 },
     ]);
-    expect(rainLine(parseRaintext(raintext))).toBe("Rain expected around 10:15");
+    expect(rainLine(parseRaintext(raintext), new Date("2026-11-06T09:05:00Z"))).toBe("Rain expected around 10:15");
     // Buienradar ends its lines with CRLF; git stores the fixture with LF
     expect(parseRaintext("000|10:05\r\n141|10:10\r\n")).toEqual([
       { time: "10:05", mm: 0 },
@@ -1349,8 +1349,9 @@ describe("hardening", () => {
   });
 
   it("limits a dry forecast to its available horizon", () => {
-    expect(rainLine([{ time: "23:30", mm: 0 }])).toBe("No rain expected through 23:35");
-    expect(rainLine([])).toBe("");
+    const now = new Date("2026-11-06T22:30:00Z");
+    expect(rainLine([{ time: "23:30", mm: 0 }], now)).toBe("No rain expected through 23:35");
+    expect(rainLine([], now)).toBe("");
   });
 
   it("rebuilds an incomplete day without losing what it had", async () => {
