@@ -1260,13 +1260,13 @@ describe("hardening", () => {
     expect(parseMet({ ...metObject, objectURL: "javascript:x" })).toBeNull();
   });
 
-  it("keeps the query string, and so the API key, out of the logged error", async () => {
+  it("never logs a failed request's query string", async () => {
     vi.stubGlobal("fetch", async () => new Response("", { status: 429 }));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await safe("apod", () => getText("https://api.nasa.gov/planetary/apod?api_key=SECRET"));
+    await safe("met", () => getText("https://collectionapi.metmuseum.org/public/search?q=private"));
     // one structured object per failure, with no query string in it
     expect(warn.mock.calls[0]).toEqual([
-      { msg: "source failed", source: "apod", error: "api.nasa.gov/planetary/apod: HTTP 429" },
+      { msg: "source failed", source: "met", error: "collectionapi.metmuseum.org/public/search: HTTP 429" },
     ]);
     warn.mockRestore();
   });
