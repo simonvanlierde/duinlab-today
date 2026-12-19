@@ -1,6 +1,10 @@
 # duinlab-today
 
 [![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17132/badge)](https://www.bestpractices.dev/projects/17132)
+[![ts](https://github.com/simonvanlierde/duinlab-today/actions/workflows/ts.yml/badge.svg)](https://github.com/simonvanlierde/duinlab-today/actions/workflows/ts.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/simonvanlierde/duinlab-today/badge)](https://scorecard.dev/viewer/?uri=github.com/simonvanlierde/duinlab-today)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![release](https://img.shields.io/github/v/release/simonvanlierde/duinlab-today)](https://github.com/simonvanlierde/duinlab-today/releases/latest)
 
 [Today's paper](https://today.duinlab.nl) brings together pictures, sourced facts, weather in
 The Hague, a three-question quiz and daily web games. The sky follows the real sun, minute by minute.
