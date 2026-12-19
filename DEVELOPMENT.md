@@ -2,7 +2,7 @@
 
 ## Set up
 
-Install Node 22.23.4 or later (CI uses 26), [pnpm](https://pnpm.io/installation) and
+Install Node 26 or later, [pnpm](https://pnpm.io/installation) and
 [just](https://just.systems/man/en/packages.html). Use the pnpm version pinned by
 `packageManager` in `package.json`.
 

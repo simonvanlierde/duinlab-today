@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
 
       # The pnpm store is cached by hand: setup-node's cache saves on every event and has
       # no switch to stop that. A cache a pull request saves is readable by that pull
@@ -135,7 +135,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
 
       # Cached by hand, saved off pull requests only, as in the check job. The container's
       # store path differs from the runner's, so this is a cache of its own.
@@ -185,7 +185,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:e2e e2e/city.spec.ts
         env:
@@ -232,7 +232,7 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
 
       # Restores the check job's store, which a push to main saves. Never saved here.
       - if: steps.gate.outputs.run == 'true'
@@ -354,7 +354,7 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
 
       # Restores the check job's store, which a push to main saves. Never saved here.
       - if: steps.gate.outputs.run == 'true'
