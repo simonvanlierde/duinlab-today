@@ -70,7 +70,7 @@ describe("the front page's astronomy", () => {
     searches.count = 0;
     const { today, tonight } = await frontPage(new Date(at));
     expect(searches.count).toBe(0);
-    expect(today.moon.rise ?? today.moon.set).toBeTruthy();
+    expect(today.moon?.rise ?? today.moon?.set).toBeTruthy();
     expect(tonight.every((p) => p.line.startsWith(p.name))).toBe(true);
   });
 
