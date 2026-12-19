@@ -12,6 +12,7 @@ import { fetchWikipedia } from "./sources/wikipedia";
 import { fetchWord } from "./sources/wiktionary";
 import { moonAt, sunTimes } from "./sun";
 import type { Today } from "./types";
+import { logWarn } from "./util";
 
 /** The day's sources, fetched in parallel, each failing on its own. Weather, sea, recipes, games, aurora and warnings are added on read. */
 export type Day = Omit<Today, "weather" | "sea" | "recipes" | "games" | "aurora" | "warnings">;
@@ -99,15 +100,25 @@ export async function buildDay(
   });
 }
 
+/** `run()`, or `fallback` with a warning when it throws: a failed search costs its own section, not the day. */
+function part<T>(name: string, date: string, run: () => T, fallback: T): T {
+  try {
+    return run();
+  } catch (error) {
+    logWarn("astronomy failed", { source: name, date, error });
+    return fallback;
+  }
+}
+
 /**
  * The day's moon, occasion line and planet nights. Their astronomy-engine searches take
  * milliseconds warm and up to seconds cold, too much CPU per request, so they run once per day.
  */
 export function astronomy(date: string): Pick<Day, "moon" | "occasion" | "planets"> {
   return {
-    moon: { ...moonAt(new Date(`${date}T12:00:00Z`)), ...moonTimes(date) },
-    occasion: occasionLine(date),
-    planets: planetNights(date),
+    moon: part("moon", date, () => ({ ...moonAt(new Date(`${date}T12:00:00Z`)), ...moonTimes(date) }), null),
+    occasion: part("occasion", date, () => occasionLine(date), null),
+    planets: part("planets", date, () => planetNights(date), []),
   };
 }
 

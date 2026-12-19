@@ -20,14 +20,13 @@ const linksSafe = (value: unknown): boolean =>
 
 /**
  * The mirror's copy of `date`, or null when it is for another date, lacks a part every render
- * reads (sun, moon, planets, pictures, Did you know) or carries an unsafe link. A day adopted
+ * reads (sun, planets, pictures, Did you know) or carries an unsafe link. A day adopted
  * here is served until its alarm two days on, so one that can't render would break the page.
  */
 const mirrorDay = (value: unknown, date: string): Day | null => {
   const d = value as Day | null;
   return d?.date === date &&
     typeof d.sun?.sunset === "string" &&
-    typeof d.moon?.phase === "number" &&
     Array.isArray(d.planets) &&
     Array.isArray(d.pictures) &&
     Array.isArray(d.didYouKnow) &&

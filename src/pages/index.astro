@@ -176,8 +176,8 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 						</div>
 						<div data-almanac-body="moon" data-almanac-name="Moon">
 							<p data-moon-line>{bodies.moon.line}</p>
-							<p>{moon.rise ? <>Moonrise <b>{clock(moon.rise)}</b></> : "No moonrise today"}</p>
-							<p>{moon.set ? <>Moonset <b>{clock(moon.set)}</b></> : "No moonset today"}</p>
+							{moon && <p>{moon.rise ? <>Moonrise <b>{clock(moon.rise)}</b></> : "No moonrise today"}</p>}
+							{moon && <p>{moon.set ? <>Moonset <b>{clock(moon.set)}</b></> : "No moonset today"}</p>}
 						</div>
 						<div data-almanac-body="star" data-almanac-name="Star" hidden={!bodies.star.show}>
 							<p data-star-line>{bodies.star.name}, {Math.round(bodies.star.alt)}° above the horizon</p>
