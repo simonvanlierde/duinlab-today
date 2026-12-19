@@ -1,7 +1,7 @@
 import { decodeHTMLAttribute } from "entities";
 import { site } from "./config";
 
-const UA = `duinlab-today/1.0 (${site.site.url})`;
+export const UA = `duinlab-today/1.0 (${site.site.url})`;
 const TIMEOUT_MS = 4000;
 
 /** True in a pull request preview build: fixtures answer every upstream request. */

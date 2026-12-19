@@ -33,9 +33,38 @@ export function firstPicture<T>(candidates: readonly (T | null | undefined)[], p
   return null;
 }
 
-/** A whole number in [0, n), the same all day for this source: every visitor sees the same picture. */
-export function dayIndex(kind: string, date: string, n: number): number {
-  return Math.floor(seededRandom(`${kind}:${date}`)() * n);
+/** Windows a source tries per day: about 9% of Cleveland's windows of five hold no showable picture. */
+const WINDOWS = 3;
+/**
+ * No new window starts after this: fetchPictures stops waiting at 5 s, but its deadline does
+ * not cancel the work, so a later window would only spend subrequests.
+ */
+const WINDOWS_MS = 4000;
+
+/**
+ * The day's picture from the first seeded window with a usable one. Each window starts at a
+ * whole number in [0, n), seeded by source, date and attempt, so every visitor and every retry
+ * gets the same picture; `window` may draw more from `rand`. A start already tried is skipped.
+ * A throw ends the search: the source failed, its window was not empty. `began` is when the
+ * source started, before any count request, since the source's deadline runs from then.
+ */
+export async function dayPick(
+  kind: string,
+  date: string,
+  n: number,
+  began: number,
+  window: (start: number, rand: () => number) => Promise<Picture | null>,
+): Promise<Picture | null> {
+  const tried = new Set<number>();
+  for (let i = 0; i < WINDOWS && Date.now() - began < WINDOWS_MS; i++) {
+    const rand = seededRandom(`${kind}:${date}${i ? `:${i}` : ""}`);
+    const start = Math.floor(rand() * n);
+    if (tried.has(start)) continue;
+    tried.add(start);
+    const p = await window(start, rand);
+    if (p) return p;
+  }
+  return null;
 }
 
 /** A number from an API that sends sizes as text ("900"); null when absent or not positive. */

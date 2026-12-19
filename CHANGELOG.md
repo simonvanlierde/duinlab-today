@@ -82,6 +82,9 @@ Before you upgrade:
 - A solar eclipse that covers less than a tenth of the sun no longer gets an occasion line asking for eclipse glasses, such as the barely-there one in The Hague on 20 March 2034.
 - An eclipse on a holiday joins the holiday's line instead of being left out, so the total lunar eclipse on New Year's Eve 2028 shows. The countdown before an eclipse names the eclipse, not the full moon or meteor peak on the same day.
 - A Wikiquote author shows without the disambiguator of their Wikiquote page title: "Mike Scott", not "Mike Scott (Scottish musician)".
+- NASA's picture loads at the size the screen needs again, not as the full original of several MB, now that NASA's feed links originals under `/content/dam/`. "Full size" still opens the original.
+- A museum picture source whose day's pick held no usable picture, such as five slim folio pages, left its picture out all day. It now tries up to two more of the day's picks.
+- "About this picture" for NASA's picture no longer starts with "Explanation:" or ends with the feed's trailers, such as tomorrow's picture or a gallery link.
 
 ### Security
 
@@ -89,6 +92,7 @@ Before you upgrade:
 - A day read back from the KV mirror is rebuilt instead of shown when it is for another date or carries a link that isn't https ([assurance case](docs/assurance-case.md#trust-boundaries)).
 - The `Permissions-Policy` header also turns off payments, USB and the Topics API.
 - A production build no longer contains the test-only code that redirects upstream requests to a fixture server.
+- The NASA API key goes in the `X-Api-Key` header instead of the URL, so Worker traces no longer record it.
 
 ## [0.2.0] - 2026-11-26
 

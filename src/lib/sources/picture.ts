@@ -1,7 +1,7 @@
 import { site } from "../config";
 import type { PictureKind } from "../picture-sources";
 import type { Picture } from "../types";
-import { deadline, safe, upstreamFetch } from "../util";
+import { deadline, safe, UA, upstreamFetch } from "../util";
 import { fetchAic } from "./pictures/aic";
 import { fetchApod } from "./pictures/apod";
 import { fetchCleveland } from "./pictures/cleveland";
@@ -76,7 +76,7 @@ export function imageSize(b: Uint8Array): { width: number; height: number } | nu
 /** The first 128 KiB of an image: enough for the header, whether or not the host honours Range. */
 async function imageHead(url: string): Promise<Uint8Array> {
   const res = await upstreamFetch(url, {
-    headers: { range: "bytes=0-131071" },
+    headers: { "user-agent": UA, range: "bytes=0-131071" },
     signal: AbortSignal.timeout(5000),
   });
   if (!res.ok || !res.body) throw new Error(`${new URL(url).host}: HTTP ${res.status}`);
@@ -99,7 +99,10 @@ async function imageHead(url: string): Promise<Uint8Array> {
   return out;
 }
 
-/** The Met asks for a search and then up to several objects: this caps a source, not one request. */
+/**
+ * Caps a source, not one request: a source may count its results, then try up to three windows
+ * of candidates, each a search and, for the Met and the Rijksmuseum, object fetches.
+ */
 const SOURCE_DEADLINE_MS = 5000;
 
 /**

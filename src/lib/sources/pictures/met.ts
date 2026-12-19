@@ -1,6 +1,6 @@
 import type { Picture } from "../../types";
 import { getJson, httpsUrl, safe, stripTags } from "../../util";
-import { artwork, dayIndex, firstPicture } from "./kit";
+import { artwork, dayPick, firstPicture } from "./kit";
 
 interface MetObject {
   objectID: number;
@@ -45,14 +45,23 @@ const MET_TRIES = 6;
 
 export const fetchMet = (date: string) =>
   safe("met", async () => {
+    const began = Date.now();
     const { total } = await getJson<{ total: number }>(`${MET_SEARCH}&limit=1`);
     if (!total) return null;
-    const offset = dayIndex("met", date, total);
-    const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
-      `${MET_SEARCH}&offset=${offset}&limit=${MET_TRIES}`,
-    );
-    const objects = await Promise.all(
-      (objectIDs ?? []).map((id) => safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`))),
-    );
-    return firstPicture(objects, parseMet);
+    return dayPick("met", date, total, began, async (offset) => {
+      const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
+        `${MET_SEARCH}&offset=${offset}&limit=${MET_TRIES}`,
+      );
+      // one at a time: the first object is usually the picture, and each fetch is a subrequest
+      let answered = false;
+      for (const id of objectIDs ?? []) {
+        const object = await safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`));
+        answered ||= object != null;
+        const picture = firstPicture([object], parseMet);
+        if (picture) return picture;
+      }
+      // every object failing is an outage (the Met answers 403 to bursts), not an empty window
+      if (objectIDs?.length && !answered) throw new Error("met: no object answered");
+      return null;
+    });
   });

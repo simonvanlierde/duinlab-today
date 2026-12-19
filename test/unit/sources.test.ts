@@ -6,7 +6,7 @@ import { fetchPictures, imageSize, mergePictures } from "../../src/lib/sources/p
 import { fetchAic, parseAic } from "../../src/lib/sources/pictures/aic";
 import { fetchApod, parseApod, parseApodFeed } from "../../src/lib/sources/pictures/apod";
 import { fetchCleveland, parseCleveland } from "../../src/lib/sources/pictures/cleveland";
-import { firstPicture } from "../../src/lib/sources/pictures/kit";
+import { dayPick, firstPicture } from "../../src/lib/sources/pictures/kit";
 import { fetchMet, parseMet } from "../../src/lib/sources/pictures/met";
 import { fetchRijks, parseRijks } from "../../src/lib/sources/pictures/rijks";
 import { fetchSmk, parseSmk } from "../../src/lib/sources/pictures/smk";
@@ -35,7 +35,7 @@ import {
 } from "../../src/lib/sources/wikipedia";
 import { parseWord } from "../../src/lib/sources/wiktionary";
 import type { Picture } from "../../src/lib/types";
-import { getText, safe } from "../../src/lib/util";
+import { getText, safe, UA } from "../../src/lib/util";
 import aic from "./fixtures/aic-search.json";
 import apod from "./fixtures/apod.json";
 import raintext from "./fixtures/buienradar.txt?raw";
@@ -631,6 +631,33 @@ describe("pictures", () => {
     expect(parseApodFeed(nasaFeed.replace("moon.jpg", "nasa-logo.png"), "2026-11-06")).toBeNull();
   });
 
+  it("sends the NASA key in a header, never in the URL a trace records", async () => {
+    const calls: [string, RequestInit][] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      calls.push([url, init]);
+      return new URL(url).host === "api.nasa.gov" ? Response.json(goodApod) : new Response("", { status: 404 });
+    });
+    expect(await fetchApod("2026-11-06", "SECRET")).toMatchObject({ title: "Moon" });
+    const [url, init] = calls.find(([u]) => new URL(u).host === "api.nasa.gov") ?? [];
+    expect(url).not.toContain("SECRET");
+    expect(init?.headers).toMatchObject({ "x-api-key": "SECRET" });
+  });
+
+  // trailers as the live feed sends them, December 2026
+  it.each([
+    "<br><br><strong>Tomorrow's picture: </strong>a year of sunsets",
+    "<br><br><strong>Tomorrow's image: </strong>galaxies in the furnace",
+    "<br><br><strong>Tomorrow: </strong>Gaia planets",
+    "<br><br><strong>Gallery: </strong>Geminids Meteor Shower of 2026",
+    "<br> <br><strong>Watch: </strong>Geminid Meteor Shower",
+  ])("drops the feed's Explanation label and the trailer %s", (trailer) => {
+    const wrapped = nasaFeed.replace(
+      "<p>The <b>Moon</b> &amp; stars.</p>",
+      `<strong>Explanation:</strong>  The <b>Moon</b> &amp; stars, as Tomorrow's picture: a sky.${trailer}`,
+    );
+    expect(parseApodFeed(wrapped, "2026-11-06")?.explanation).toBe("The Moon & stars, as Tomorrow's picture: a sky.");
+  });
+
   it("uses NASA's official feed when the API returns its site logo", async () => {
     vi.stubGlobal("fetch", async (url: string) => {
       if (new URL(url).host === "api.nasa.gov") return new Response(JSON.stringify(apod));
@@ -773,6 +800,180 @@ describe("pictures", () => {
     expect(await fetchOne("2026-11-06")).toMatchObject({ kind, imageUrl: expect.stringMatching(/^https:\/\//) });
     vi.stubGlobal("fetch", async () => new Response("", { status: 500 }));
     expect(await fetchOne("2026-11-06")).toBeNull();
+  });
+
+  // The request that fetches a window of candidates, and that window's answer with none in it.
+  const windows = {
+    met: [(u: URL) => u.pathname.includes("/search") && u.searchParams.has("offset"), { objectIDs: [] }],
+    aic: [(u: URL) => u.host === "api.artic.edu", { data: [] }],
+    rijks: [(u: URL) => u.host === "data.rijksmuseum.nl", { orderedItems: [] }],
+    cleveland: [(u: URL) => u.searchParams.has("skip"), { data: [] }],
+    smk: [(u: URL) => u.searchParams.has("offset"), { items: [] }],
+    wellcome: [
+      (u: URL) => u.host === "api.wellcomecollection.org" && u.searchParams.get("page") !== "1",
+      { results: [] },
+    ],
+  } as const;
+  it.each([
+    ["met", fetchMet],
+    ["aic", fetchAic],
+    ["rijks", fetchRijks],
+    ["cleveland", fetchCleveland],
+    ["smk", fetchSmk],
+    ["wellcome", fetchWellcome],
+  ] as const)("tries two more seeded windows when %s's day has nothing usable", async (kind, fetchOne) => {
+    const [isWindow, empty] = windows[kind];
+    /** The window URLs asked for, when the first `bad` windows hold nothing usable or fail. */
+    const run = async (bad: number, fail = false) => {
+      stubFetch();
+      const fixture = globalThis.fetch;
+      const asked: string[] = [];
+      vi.stubGlobal("fetch", async (url: string) => {
+        if (!isWindow(new URL(url))) return fixture(url);
+        asked.push(url);
+        if (asked.length > bad) return fixture(url);
+        return fail ? new Response("", { status: 500 }) : json(empty);
+      });
+      return { picture: await fetchOne("2026-11-06"), asked };
+    };
+    const second = await run(1);
+    expect(second.picture).toMatchObject({ kind });
+    expect(second.asked).toHaveLength(2);
+    expect(new Set(second.asked).size).toBe(2);
+    expect((await run(1)).asked).toEqual(second.asked); // the same windows on every retry
+    const none = await run(3);
+    expect(none.picture).toBeNull();
+    expect(none.asked).toEqual([...second.asked, none.asked[2]]);
+    // a source that fails is not asked again for other windows
+    expect(await run(1, true)).toEqual({ picture: null, asked: [second.asked[0]] });
+  });
+
+  it("names the site in every picture request, size probes included", async () => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const agents = new Map<string, unknown>();
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      agents.set(new URL(url).host, (init?.headers as Record<string, string> | undefined)?.["user-agent"]);
+      return fixture(url);
+    });
+    await fetchPictures("2026-11-06", "k");
+    expect(agents.has("img")).toBe(true); // the APOD answer has no size, so it is probed
+    expect([...agents].filter(([, ua]) => ua !== UA)).toEqual([]);
+  });
+
+  it("tries each window start once, so a one-page Wellcome subject is asked once", async () => {
+    const starts: number[] = [];
+    const empty = async (start: number) => {
+      starts.push(start);
+      return null;
+    };
+    expect(await dayPick("smk", "2026-11-06", 1, Date.now(), empty)).toBeNull();
+    expect(starts).toEqual([0]);
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const pages: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = new URL(url);
+      if (u.host !== "api.wellcomecollection.org") return fixture(url);
+      pages.push(u.searchParams.get("page") ?? "");
+      return json({ totalPages: 1, results: [] });
+    });
+    expect(await fetchWellcome("2026-11-06")).toBeNull();
+    expect(pages).toEqual(["1", "1"]); // the page count, then the one window
+  });
+
+  it("starts no new window once 4 seconds have gone", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      const starts: number[] = [];
+      const slow = async (start: number) => {
+        starts.push(start);
+        vi.setSystemTime(Date.now() + 4100);
+        return null;
+      };
+      expect(await dayPick("cleveland", "2026-11-06", 1000, Date.now(), slow)).toBeNull();
+      expect(starts).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  // count 1.5 s, then an empty window of 2.6 s: a second window would start 4.1 s into the source
+  it.each([
+    ["met", fetchMet],
+    ["cleveland", fetchCleveland],
+    ["smk", fetchSmk],
+    ["wellcome", fetchWellcome],
+  ] as const)("counts %s's count request against the window budget", async (kind, fetchOne) => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const [isWindow, empty] = windows[kind];
+    const asked: string[] = [];
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.stubGlobal("fetch", async (url: string) => {
+        const u = new URL(url);
+        if (!isWindow(u)) {
+          vi.setSystemTime(Date.now() + 1500);
+          return fixture(url);
+        }
+        asked.push(url);
+        vi.setSystemTime(Date.now() + 2600);
+        return json(empty);
+      });
+      expect(await fetchOne("2026-11-06")).toBeNull();
+      expect(asked).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ["met", fetchMet, (u: URL) => u.pathname.includes("/objects/")],
+    ["rijks", fetchRijks, (u: URL) => u.host === "id.rijksmuseum.nl"],
+  ] as const)("stops at the first window when every %s object request fails", async (kind, fetchOne, isObject) => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = new URL(url);
+      if (windows[kind][0](u)) asked.push(url);
+      return isObject(u) ? new Response("", { status: 500 }) : fixture(url);
+    });
+    expect(await fetchOne("2026-11-06")).toBeNull();
+    expect(asked).toHaveLength(1);
+  });
+
+  it.each([
+    ["met", fetchMet, (u: URL) => u.pathname.includes("/objects/")],
+    ["rijks", fetchRijks, (u: URL) => u.host === "id.rijksmuseum.nl"],
+  ] as const)("moves on when one %s object answers unusable and the rest fail", async (kind, fetchOne, isObject) => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const asked: string[] = [];
+    let objects = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = new URL(url);
+      if (windows[kind][0](u)) asked.push(url);
+      if (!isObject(u)) return fixture(url);
+      // the source answered once, with an object that is no picture: a window with nothing usable
+      return objects++ === 0 ? json({}) : new Response("", { status: 500 });
+    });
+    expect(await fetchOne("2026-11-06")).toBeNull();
+    expect(asked).toHaveLength(2); // then a window where every object fails ends the search
+  });
+
+  it("asks the Met for one object at a time until one is usable", async () => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const objects: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.includes("/objects/")) return fixture(url);
+      objects.push(url);
+      return objects.length === 1 ? json({ ...metObject, isPublicDomain: false }) : fixture(url);
+    });
+    expect(await fetchMet("2026-11-06")).toMatchObject({ kind: "met" });
+    expect(objects).toEqual([10065, 10127].map((id) => expect.stringMatching(new RegExp(`/objects/${id}$`))));
   });
 
   it("lets each source fail or hang on its own", async () => {
@@ -1108,13 +1309,13 @@ describe("hardening", () => {
     expect(parseMet({ ...metObject, objectURL: "javascript:x" })).toBeNull();
   });
 
-  it("keeps the query string, and so the API key, out of the logged error", async () => {
+  it("never logs a failed request's query string", async () => {
     vi.stubGlobal("fetch", async () => new Response("", { status: 429 }));
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    await safe("apod", () => getText("https://api.nasa.gov/planetary/apod?api_key=SECRET"));
+    await safe("met", () => getText("https://collectionapi.metmuseum.org/public/search?q=private"));
     // one structured object per failure, with no query string in it
     expect(warn.mock.calls[0]).toEqual([
-      { msg: "source failed", source: "apod", error: "api.nasa.gov/planetary/apod: HTTP 429" },
+      { msg: "source failed", source: "met", error: "collectionapi.metmuseum.org/public/search: HTTP 429" },
     ]);
     warn.mockRestore();
   });

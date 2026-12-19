@@ -1,6 +1,6 @@
 import type { Picture } from "../../types";
 import { getJson, safe } from "../../util";
-import { artwork, dayIndex, firstPicture } from "./kit";
+import { artwork, dayPick, firstPicture } from "./kit";
 
 interface Aic {
   id?: number;
@@ -43,10 +43,11 @@ const AIC_WINDOW = 900;
 const AIC_TRIES = 5;
 
 export const fetchAic = (date: string) =>
-  safe("aic", async () => {
-    const from = dayIndex("aic", date, AIC_WINDOW);
-    const { data } = await getJson<{ data?: Aic[] }>(
-      `${AIC_SEARCH}&from=${from}&limit=${AIC_TRIES}&fields=${AIC_FIELDS}`,
-    );
-    return firstPicture(data ?? [], parseAic);
-  });
+  safe("aic", () =>
+    dayPick("aic", date, AIC_WINDOW, Date.now(), async (from) => {
+      const { data } = await getJson<{ data?: Aic[] }>(
+        `${AIC_SEARCH}&from=${from}&limit=${AIC_TRIES}&fields=${AIC_FIELDS}`,
+      );
+      return firstPicture(data ?? [], parseAic);
+    }),
+  );
