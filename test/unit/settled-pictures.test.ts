@@ -74,12 +74,17 @@ it("treats a day stored before noPicture existed as before: its missing source i
   expect(rebuilt.pictures.map((p) => p.kind)).toContain("cleveland");
 });
 
-/** The API answers `body`; NASA's feed answers with no entry for today, or fails when `feedUp` is false. */
-const apodAnswer = (body: object, feedUp = true) =>
+/** NASA's feed with today's entry, a video with no still; `published` false leaves only yesterday's. */
+const apodFeed = (published = true) =>
+  `<rss><channel><item><title>A film</title><pubDate>${new Date(
+    `${published ? DATE : "2000-01-01"}T05:05:00Z`,
+  ).toUTCString()}</pubDate><link>https://science.nasa.gov/apod/</link></item></channel></rss>`;
+/** The API answers `body`; NASA's feed answers `feed`, or fails when it is null. */
+const apodAnswer = (body: object, feed: string | null = apodFeed()) =>
   vi.stubGlobal("fetch", async (url: string) => {
     const host = new URL(url).host;
     if (host === "api.nasa.gov") return Response.json(body);
-    if (host === "science.nasa.gov" && feedUp) return new Response("<rss><channel></channel></rss>");
+    if (host === "science.nasa.gov" && feed !== null) return new Response(feed);
     return new Response("", { status: 404 });
   });
 
@@ -90,7 +95,10 @@ it("settles APOD when today's entry is a video without a thumbnail, not before N
   apodAnswer({ ...video, media_type: "other", url: undefined });
   expect(await fetchApod(DATE, "k")).toBe("none");
   // the feed failed: a retry may find a still in it
-  apodAnswer(video, false);
+  apodAnswer(video, null);
+  expect(await fetchApod(DATE, "k")).toBeNull();
+  // the feed has no entry for today yet: it may bring a still when it does
+  apodAnswer(video, apodFeed(false));
   expect(await fetchApod(DATE, "k")).toBeNull();
   // a video whose thumbnail is the site logo is a fault, not a day without a still
   apodAnswer({ ...video, thumbnail_url: "https://apod.nasa.gov/nasa-logo.svg" });

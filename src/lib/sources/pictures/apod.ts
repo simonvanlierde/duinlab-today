@@ -35,16 +35,28 @@ export function parseApod(a: Apod, date: string): Picture | null {
   };
 }
 
+/** One tag's text in a feed item, without a CDATA wrapper. */
+const tagText = (item: string, tag: string) =>
+  new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)
+    .exec(item)?.[1]
+    ?.replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, "$1")
+    .trim() ?? "";
+
+/** The feed's items published on `date`. */
+function datedItems(xml: string, date: string): string[] {
+  return xml
+    .split("<item>")
+    .slice(1)
+    .filter((item) => {
+      const published = new Date(tagText(item, "pubDate"));
+      return Number.isFinite(published.getTime()) && published.toISOString().slice(0, 10) === date;
+    });
+}
+
 /** NASA's basic feed keeps the dated picture and credit when its API returns the site logo. */
 export function parseApodFeed(xml: string, date: string): Picture | null {
-  for (const item of xml.split("<item>").slice(1)) {
-    const field = (tag: string) =>
-      new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)
-        .exec(item)?.[1]
-        ?.replace(/^<!\[CDATA\[([\s\S]*)\]\]>$/, "$1")
-        .trim() ?? "";
-    const published = new Date(field("pubDate"));
-    if (!Number.isFinite(published.getTime()) || published.toISOString().slice(0, 10) !== date) continue;
+  for (const item of datedItems(xml, date)) {
+    const field = (tag: string) => tagText(item, tag);
     const imageUrl = httpsUrl(decodeEntities(field("apod:hdurl")));
     const pageUrl = httpsUrl(decodeEntities(field("link")));
     if (!imageUrl || !/\.(?:jpe?g|png|gif|webp|avif)(?:\?|$)/i.test(imageUrl) || !pageUrl) continue;
@@ -72,11 +84,15 @@ export function parseApodFeed(xml: string, date: string): Picture | null {
 export async function fetchApod(date: string, apiKey: string | undefined): Promise<PictureAnswer> {
   if (!apiKey) return null;
   // Start both within the source deadline; a slow API must not leave the feed only a second.
-  // NONE when the feed answered without a still for the date, null when it failed
+  // NONE when the feed has the date's entry without a still; null when it failed or has no
+  // entry for the date yet, as the still may come with that entry
   const feed = safe(
     "apod-feed",
-    async () =>
-      parseApodFeed(await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml"), date) ?? NONE,
+    async () => {
+      const xml = await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml");
+      return parseApodFeed(xml, date) ?? (datedItems(xml, date).length > 0 ? NONE : null);
+    },
+    { emptyOk: true },
   );
   // the feed's picture, if any: the API's picture stands without it
   const feedPicture = async () => {
