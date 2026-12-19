@@ -22,15 +22,15 @@ const linksSafe = (value: unknown): boolean =>
 
 /**
  * The mirror's copy of `date`, or null when it is for another date, lacks a part every render
- * reads (the sun's four times, planets, pictures, Did you know, a quiz's questions) or carries an
- * unsafe link. A day adopted
- * here is served until its alarm two days on, so one that can't render would break the page.
+ * reads (the sun's four times, planets, pictures, Did you know, a quiz's questions and credit
+ * link) or carries an unsafe link. A day adopted here is served until its alarm two days on, so
+ * one that can't render would break the page.
  */
 const mirrorDay = (value: unknown, date: string): Day | null => {
   const d = value as Day | null;
   return d?.date === date &&
     (["dawn", "sunrise", "sunset", "dusk"] as const).every((k) => typeof d.sun?.[k] === "string") &&
-    (d.quiz == null || Array.isArray(d.quiz.questions)) &&
+    (d.quiz == null || (Array.isArray(d.quiz.questions) && typeof d.quiz.credit?.url === "string")) &&
     Array.isArray(d.planets) &&
     Array.isArray(d.pictures) &&
     Array.isArray(d.didYouKnow) &&

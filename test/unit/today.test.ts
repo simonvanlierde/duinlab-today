@@ -88,7 +88,7 @@ const day = (quiz: string) =>
     planets: [],
     didYouKnow: [],
     pictures: [],
-    quiz: { questions: [], id: quiz },
+    quiz: { questions: [], id: quiz, credit: { name: "Open Trivia DB", url: "https://opentdb.com" } },
   }) as unknown as Day;
 const coordinator = () => {
   let pending = Promise.resolve();
@@ -152,6 +152,7 @@ describe("canonical day publication", () => {
     ["no sun", { ...day("planted"), sun: undefined }],
     ["a sun without its sunrise", { ...day("planted"), sun: { ...day("planted").sun, sunrise: undefined } }],
     ["a quiz without questions", { ...day("planted"), quiz: {} }],
+    ["a quiz without a credit link", { ...day("planted"), quiz: { questions: [], id: "planted" } }],
     ["no planets", { ...day("planted"), planets: undefined }],
   ])("rebuilds instead of adopting a KV mirror day with %s", async (_, planted) => {
     store.set(KEY, JSON.stringify(planted));
