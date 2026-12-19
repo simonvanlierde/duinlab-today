@@ -9,12 +9,14 @@ Before you upgrade:
 
 - A job that writes `rain/v1` to KV must add `lat` and `lon`, the coordinates the nowcast is for. The Worker now drops a feed without them, or one more than 0.005 degrees from the configured place, and falls back to Buienradar.
 - Add `content.featured`, `content.didYouKnow` and `content.onThisDay` to an existing `site.toml`.
+- Don't deploy across midnight in the configured time zone. The default Hague configuration renames its daily store, and the day in progress carries over through the KV mirror.
+- A deployment older than 0.1.0 must upgrade through 0.2.0 first, or it loses its published day.
 
 ### Added
 
 - Three new picture sources: `cleveland` (Cleveland Museum of Art), `smk` (SMK, the National Gallery of Denmark) and `wellcome` (Wellcome Collection). Wellcome pictures come only from the subjects in `[content.wellcome]`, botany, plants, birds and animals by default.
 - [Adding a source](docs/adding-a-source.md) explains how to add a picture source or a game.
-- `content.featured`, `content.didYouKnow` and `content.onThisDay` choose which of Wikipedia's sections the page shows. **Breaking:** add all three to an existing `site.toml`.
+- `content.featured`, `content.didYouKnow` and `content.onThisDay` choose which of Wikipedia's sections the page shows.
 - A `[[games]]` table with only an `id` takes the game from the shared list in `src/data/games.toml`.
 - `weather.rainStepMin` in `/today.json` gives the minutes per `rainNext2h` step: 5 for radar, 15 for Open-Meteo.
 - `/today.json` has the day's astronomy: `moon.rise` and `moon.set`, `occasion` (the line under the date) and `planets` (the bright planets over last night and tonight).
@@ -25,11 +27,12 @@ Before you upgrade:
 - `[pictureDescriptions]` in `site.toml` adds a context link to one picture, keyed by its source-page URL.
 - An editor schema, `site.schema.json`, offers the settings and source IDs as completions in `site.toml` and the examples.
 - Three lines under the weather that show only when they apply: the UV index until sunset when it reaches 6 or more, "Aurora possible tonight" when NOAA's Kp forecast for the night reaches the level your latitude needs, and an active weather warning from the US National Weather Service. `/today.json` adds `weather.today.uvMax`, `aurora` and `warnings`.
-- `content.warnings` chooses the warnings source: `nws` (the default in the US) or `none`. Europe has no warnings source yet: MeteoAlarm's terms ask for updates within 10 minutes, which a cached page can't promise.
+- `content.warnings` chooses the warnings source: `nws` (the default in the US) or `none`. Europe has no warnings source yet: MeteoAlarm's terms ask that warnings be on average under 5 minutes and never over 10 minutes behind its own site, which a cached page can't promise.
 - The quote is Wikiquote's quote of the day, credited with its licence (CC BY-SA 4.0). ZenQuotes fills in when Wikiquote has no quote for the date or its quote runs past 400 characters. In `/today.json` its `credit` links the quote's page and the new `quote.license` names the licence.
 - `/feed.xml`, an Atom feed with an entry for today and for yesterday: the date, the featured article, the word and the first picture. Both entries link to the front page.
 - A release attaches a CycloneDX SBOM of the runtime dependencies, with a signed provenance bundle.
 - [Interface](docs/interface.md) lists the URL parameter and the data endpoints.
+- New docs: [Architecture](docs/architecture.md), [DEVELOPMENT.md](DEVELOPMENT.md), [Governance](GOVERNANCE.md), the [Roadmap](docs/roadmap.md) and the [Assurance case](docs/assurance-case.md).
 - Once you've played every game and answered the quiz, the end of the page says "That's the paper." and gives tomorrow's sunrise. The line used to sit under the games.
 - The picture viewer frames a small object on a plain museum backdrop so it fills the screen; "Whole picture" shows all of it. A click or tap zooms in where you point, a mouse drag pans, and a swipe down closes the viewer.
 
@@ -49,7 +52,7 @@ Before you upgrade:
 - NASA's picture loads at 960 px instead of its 2-3 MB original, with 640 and 1600 px copies for other screens; the viewer still opens the original. IIIF and Wikimedia pictures offer a smaller copy too, and pictures after the first load at low priority.
 - Literata ships only the weights (400-600) and optical sizes (12-72) the page uses, about 55 KB less. Until it loads, the text shows in Georgia or Noto Serif scaled to Literata's size, so the swap doesn't move it.
 - Icons and the web app manifest are cached for a day, and the social card for a year.
-- The default Hague configuration names its daily store like every other configuration. The day in progress carries over through the KV mirror on upgrade, so don't deploy across midnight in the configured time zone.
+- The default Hague configuration names its daily store like every other configuration.
 - Yesterday's page is laid out like today's: the same section labels and spacing, and from 1100 px the pictures, reading and quiz answers sit in three columns.
 - A wrong quiz answer is struck through, but its "not this" label no longer is.
 - On touch screens "Look closer" no longer covers the picture.
@@ -64,7 +67,6 @@ Before you upgrade:
 - The Hague and Utrecht configurations no longer show a Rijksmuseum picture. The source stays available as `rijks` in `content.pictures`.
 - The Hague configuration no longer shows an Art Institute of Chicago picture, because its API blocks requests from Cloudflare's network. The source stays available as `aic` in `content.pictures`, and the Utrecht example now lists `cleveland`, `smk` and `wellcome` instead.
 - The viewer's "Open original" link. Without JavaScript, a picture still links to its image.
-- A deployment older than 0.1.0 no longer keeps its published day on upgrade. Upgrade through 0.2.0 to keep it.
 
 ### Fixed
 
@@ -86,6 +88,7 @@ Before you upgrade:
 - The build tools' transitive `ws` dependency is pinned to 8.23.0 for GHSA-37g9-w4hg-h9qr.
 - A day read back from the KV mirror is rebuilt instead of shown when it is for another date or carries a link that isn't https ([assurance case](docs/assurance-case.md#trust-boundaries)).
 - The `Permissions-Policy` header also turns off payments, USB and the Topics API.
+- A production build no longer contains the test-only code that redirects upstream requests to a fixture server.
 
 ## [0.2.0] - 2026-11-26
 
