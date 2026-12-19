@@ -10,7 +10,8 @@ export const GET: APIRoute = async () => {
   try {
     const timing: Timing = {};
     const today = await getToday(now(), timing);
-    // Weather is the shortest-lived part, so the whole document can be reused for at most that long.
+    // Warnings are the shortest-lived part (10 minutes, weather 15): reused for half that, a new
+    // warning reaches the document within 15 minutes of the source.
     const age = allFailed(today) ? 60 : 300;
     return Response.json(today, {
       headers: {

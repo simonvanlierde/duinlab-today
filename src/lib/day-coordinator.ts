@@ -39,7 +39,10 @@ const mirrorDay = (value: unknown, date: string): Day | null => {
 const sameContent = (a: Day, b: Day) =>
   JSON.stringify({ ...a, generatedAt: "", changedAt: "" }) === JSON.stringify({ ...b, generatedAt: "", changedAt: "" });
 
-/** One durable owner publishes each day; requests never read the eventually consistent mirror. */
+/**
+ * One durable owner publishes each day. Requests reach the eventually consistent KV mirror only
+ * through it, and only while it has no day stored.
+ */
 export class DayCoordinator extends DurableObject<typeof env> {
   private building?: Promise<Day>;
 

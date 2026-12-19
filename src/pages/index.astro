@@ -60,7 +60,7 @@ const almanac = sunLines(today);
 const planets = planetPositions(now);
 // the day carries the night's planet windows; this only trims them to now
 const tonight = planetsTonight(today.planets, now, planets);
-// a day stored before the passes were added has none
+// iss is null when the orbit fetch failed or its data was too old
 const iss = issLines(today.iss?.passes ?? [], now);
 const bodies = bodiesAt(
   today.sun,
