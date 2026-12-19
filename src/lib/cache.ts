@@ -1,6 +1,9 @@
 import { configKey, site } from "./config";
 import { logWarn } from "./util";
 
+/** The Workers cache every request shares; undefined outside the Workers runtime, as in most unit tests. */
+export const edgeCache = () => (globalThis as { caches?: { default?: Cache } }).caches?.default;
+
 const keyFor = (name: string) => new Request(`${site.site.url}/__cache/${configKey}/${name}`);
 
 /**
@@ -53,15 +56,16 @@ async function store<T>(cache: Cache, name: string, value: T, life: Life) {
  * Returns the JSON stored under `name` in the Workers cache. A fresh entry is returned as is; one
  * past its ttl but within its stale window is returned too, and `waitUntil` refreshes it behind
  * the response. With no usable entry it builds the value and stores it for `life(value)` (null:
- * not stored). A cache error never fails the request.
+ * not stored). A cache error never fails the request; with no cache at all it only builds.
  */
 export async function cached<T>(
-  cache: Cache,
+  cache: Cache | undefined,
   name: string,
   build: () => Promise<T>,
   life: (value: T) => Life | null,
   waitUntil: (promise: Promise<unknown>) => void,
 ): Promise<T> {
+  if (!cache) return build();
   try {
     const hit = await cache.match(keyFor(name));
     if (hit) {

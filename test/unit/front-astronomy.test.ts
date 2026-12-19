@@ -34,7 +34,10 @@ vi.mock("cloudflare:workers", () => ({
   waitUntil: () => {},
   DurableObject: class {},
 }));
-vi.mock("../../src/lib/cache", () => ({ cached: async (_c: unknown, key: string) => (key === "recipes" ? [] : null) }));
+vi.mock("../../src/lib/cache", async (original) => ({
+  ...(await original<typeof import("../../src/lib/cache")>()),
+  cached: async (_c: unknown, key: string) => (key === "recipes" ? [] : null),
+}));
 
 const { buildDay } = await import("../../src/lib/build");
 const { getToday } = await import("../../src/lib/today");

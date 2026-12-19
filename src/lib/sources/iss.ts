@@ -1,4 +1,4 @@
-import { cached } from "../cache";
+import { cached, edgeCache } from "../cache";
 import { localMidnight, shift } from "../day";
 import { passesFromTle } from "../iss";
 import { sunTimes } from "../sun";
@@ -19,22 +19,16 @@ const tle = () =>
     return null;
   });
 
-// absent outside the Worker runtime, as in most unit tests
-const edgeCache = () => (globalThis as { caches?: { default?: Cache } }).caches?.default;
-
 /** The station's visible passes from local midnight on `date` to dawn the next morning. */
 export const fetchIss = (date: string) =>
   safe("ariss", async () => {
-    const cache = edgeCache();
     // stale is 0, so `cached` never refreshes in the background and needs no waitUntil
-    const text = cache
-      ? await cached(
-          cache,
-          "iss-tle",
-          tle,
-          () => TLE_LIFE,
-          () => {},
-        )
-      : await tle();
+    const text = await cached(
+      edgeCache(),
+      "iss-tle",
+      tle,
+      () => TLE_LIFE,
+      () => {},
+    );
     return text === null ? null : passesFromTle(text, localMidnight(date), Date.parse(sunTimes(shift(date, 1)).dawn));
   });

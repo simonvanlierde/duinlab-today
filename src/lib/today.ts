@@ -1,6 +1,6 @@
 import { env, waitUntil } from "cloudflare:workers";
 import { configured, type Day } from "./build";
-import { cached } from "./cache";
+import { cached, edgeCache } from "./cache";
 import { configKey, site } from "./config";
 import { now as clockNow, localDay, shift } from "./day";
 import { games } from "./games";
@@ -54,9 +54,6 @@ async function readKv<T>(key: string, cacheTtl: number): Promise<T | null> {
     return null;
   }
 }
-
-/** The Workers cache every request shares. */
-const edgeCache = () => (caches as unknown as { default: Cache }).default;
 
 /**
  * Today, or a 503 the page can return as is. The first read of a day can fail on KV or the

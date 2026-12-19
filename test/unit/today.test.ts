@@ -45,7 +45,8 @@ vi.mock("cloudflare:workers", () => ({
   },
 }));
 const cached = vi.fn(async (_c: unknown, key: string): Promise<unknown> => (key === "recipes" ? [] : null));
-vi.mock("../../src/lib/cache", () => ({
+vi.mock("../../src/lib/cache", async (original) => ({
+  ...(await original<typeof import("../../src/lib/cache")>()),
   cached: (c: unknown, key: string) => cached(c, key),
 }));
 const buildDay = vi.fn();
