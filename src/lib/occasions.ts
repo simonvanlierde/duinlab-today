@@ -12,6 +12,8 @@ export interface Occasion {
   today: string;
   /** A sky event, which a holiday on the same day outranks. */
   sky?: true;
+  /** An eclipse, which joins a holiday's line and names the countdown over a full moon. */
+  eclipse?: true;
 }
 
 const iso = (y: number, m: number, d: number) => new Date(Date.UTC(y, m - 1, d)).toISOString().slice(0, 10);
@@ -137,7 +139,7 @@ function year(y: number): Occasion[] {
   if (!all) {
     const holiday = site.content.holidays === "nl" ? holidays(y) : [];
     const days = new Set(holiday.map((o) => o.date));
-    all = [...holiday, ...skyYear(y).filter((o) => !days.has(o.date))];
+    all = [...holiday, ...skyYear(y).filter((o) => o.eclipse || !days.has(o.date))];
     years.set(y, all);
   }
   return all;
@@ -155,16 +157,19 @@ export function occasionLine(date: string): OccasionLine | null {
   if (!next) return null;
   const days = Math.round((Date.parse(`${next.date}T00:00:00Z`) - t) / 86400000);
   const sky = !!next.sky;
-  // two occasions can share a day (Easter and summer time, 2027-03-28)
+  // two occasions can share a day (Easter and summer time, 2027-03-28); some lines end in "."
+  const same = all.filter((o) => o.date === next.date);
   if (days === 0)
     return {
-      text: all
-        .filter((o) => o.date === next.date)
+      text: same
         .map((o) => o.today)
-        .join(". "),
+        .join(". ")
+        .replaceAll("..", "."),
       sky,
     };
-  if (days === 1) return { text: `${next.name} tomorrow`, sky };
-  if (days <= 10) return { text: `${next.name} in ${days} days`, sky };
+  // a holiday sorts first and keeps the countdown; among sky events an eclipse does
+  const { name } = (sky && same.find((o) => o.eclipse)) || next;
+  if (days === 1) return { text: `${name} tomorrow`, sky };
+  if (days <= 10) return { text: `${name} in ${days} days`, sky };
   return null;
 }

@@ -76,6 +76,7 @@ export function skyYear(y: number): Occasion[] {
         date,
         name,
         today: `${name}, peaking at ${clock(lunar.peak.date)}`,
+        eclipse: true,
       });
     }
     lunar = NextLunarEclipse(lunar.peak);
@@ -84,12 +85,14 @@ export function skyYear(y: number): Occasion[] {
   let solar = SearchLocalSolarEclipse(new Date(Date.UTC(y - 1, 11, 25)), HERE);
   for (; localDay(solar.peak.time.date) <= `${y}-12-31`; ) {
     const date = localDay(solar.peak.time.date);
-    if (inYear(date) && solar.peak.altitude > 0) {
+    // under a tenth of the sun covered, the bite is a nick on the rim even through glasses
+    if (inYear(date) && solar.peak.altitude > 0 && solar.obscuration >= 0.1) {
       const name = `${solar.kind[0]?.toUpperCase()}${solar.kind.slice(1)} solar eclipse`;
       out.push({
         date,
         name,
         today: `${name}, peaking at ${clock(solar.peak.time.date)}. Use eclipse glasses.`,
+        eclipse: true,
       });
     }
     solar = NextLocalSolarEclipse(solar.peak.time, HERE);

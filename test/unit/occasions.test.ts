@@ -53,6 +53,25 @@ describe("sky events", () => {
     expect(occasionLine("2026-03-03")).not.toMatch(/eclipse/);
     expect(occasionLine("2026-08-28")).toMatch(/Partial lunar eclipse, peaking at 06:\d\d/);
   });
+
+  // a holiday outranks a full moon, but an eclipse joins its line; the day before, the countdown
+  // names the eclipse rather than the full moon it falls on
+  it.each([
+    ["2028-12-31", "New Year's Eve. Oliebollen o'clock. Total lunar eclipse, peaking at 17:51"],
+    ["2028-01-11", "Partial lunar eclipse tomorrow"],
+    ["2029-06-25", "Total lunar eclipse tomorrow"],
+    ["2029-12-19", "Total lunar eclipse tomorrow"],
+  ])("names the eclipse on or before %s", (date, line) => {
+    expect(occasionLine(date)).toBe(line);
+  });
+
+  // obscuration 0.002 on 2034-03-20, 0.389 on 2027-08-02, both with the sun high
+  it.each([
+    ["2034-03-20", "March equinox: day and night about equal"],
+    ["2027-08-02", "Partial solar eclipse, peaking at 11:04. Use eclipse glasses."],
+  ])("names a solar eclipse on %s only when a visible part of the sun is covered", (date, line) => {
+    expect(occasionLine(date)).toBe(line);
+  });
 });
 
 describe("daylight", () => {

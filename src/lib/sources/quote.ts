@@ -60,7 +60,8 @@ export function parseWikiquote(body: unknown, date: string): Quote | null {
   const raw = field("quote");
   const by = field("author");
   const text = raw && plain(raw);
-  const author = by && plain(by);
+  // "Mike Scott (Scottish musician)": the page title's disambiguator is not part of the name
+  const author = by && plain(by)?.replace(/\s+\([^()]*\)$/, "");
   if (!text || !author || text.length > MAX_QUOTE) return null;
   return {
     text,
