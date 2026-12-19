@@ -260,7 +260,7 @@ export interface Today {
   occasion: OccasionLine | null;
   /** The night ending on this morning, then the night starting this evening; [] when their calculation failed. */
   planets: PlanetNight[];
-  /** ISS passes from local midnight to the next dawn, from a TLE of `epoch`; `passes` is [] when none is visible or the TLE is over 3 days old. */
+  /** ISS passes from local midnight to the next dawn, from a TLE of `epoch`; `passes` is [] when none is visible. Null when the orbit fetch failed or its TLE was over 3 days old. */
   iss: { epoch: string; passes: IssPass[] } | null;
   /** One per configured source, in the order of PICTURE_ORDER; [] when every source failed. */
   pictures: Picture[];

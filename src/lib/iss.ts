@@ -177,13 +177,16 @@ export function issPasses(sat: SatRec, from: number, to: number): IssPass[] {
   return passes;
 }
 
-/** Passes from a TLE for the night `from`–`to`; none when the TLE is more than 3 days from `from`. */
+/**
+ * Passes from a TLE for the night `from`–`to`. Null when the TLE can't be read or is more than
+ * 3 days from `from`, so the day retries the section instead of storing "no passes".
+ */
 export function passesFromTle(text: string, from: number, to: number): { epoch: string; passes: IssPass[] } | null {
   const sat = parseTle(text);
   if (!sat) return null;
   const epoch = tleEpoch(sat);
-  const fresh = Math.abs(from - epoch) <= MAX_TLE_AGE_MS;
-  return { epoch: new Date(epoch).toISOString(), passes: fresh ? issPasses(sat, from, to) : [] };
+  if (Math.abs(from - epoch) > MAX_TLE_AGE_MS) return null;
+  return { epoch: new Date(epoch).toISOString(), passes: issPasses(sat, from, to) };
 }
 
 /**

@@ -71,10 +71,9 @@ describe("ISS visibility", () => {
     [MAX_TLE_AGE_MS - 60_000, false],
     [MAX_TLE_AGE_MS + 60_000, true],
     [-(MAX_TLE_AGE_MS + 60_000), true],
-  ])("a night %i ms from the TLE epoch is stale: %s", (offset, stale) => {
+  ])("a night %i ms from the TLE epoch is stale, so not filled: %s", (offset, stale) => {
     const from = EPOCH + offset;
-    const found = passesFromTle(TLE, from, from + 86400_000);
-    expect(found?.passes.length === 0).toBe(stale);
+    expect(passesFromTle(TLE, from, from + 86400_000) === null).toBe(stale);
   });
 
   it("gives null for a body without element lines", () => {
