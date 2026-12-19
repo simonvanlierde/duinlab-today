@@ -59,7 +59,12 @@ export function parseApodFeed(xml: string, date: string): Picture | null {
       },
       date,
     );
-    if (p) return { ...p, pageUrl, alt: stripTags(field("apod:alt")) || p.alt };
+    if (!p) continue;
+    // the feed wraps the text in a bold "Explanation:" and a "Tomorrow's picture:" teaser
+    const explanation = p.explanation
+      ?.replace(/^Explanation:\s*/i, "")
+      .replace(/\s*Tomorrow['’]s picture:[\s\S]*$/i, "");
+    return { ...p, pageUrl, alt: stripTags(field("apod:alt")) || p.alt, explanation: explanation || undefined };
   }
   return null;
 }

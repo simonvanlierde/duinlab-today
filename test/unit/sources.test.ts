@@ -631,6 +631,14 @@ describe("pictures", () => {
     expect(parseApodFeed(nasaFeed.replace("moon.jpg", "nasa-logo.png"), "2026-11-06")).toBeNull();
   });
 
+  it("drops the feed's Explanation label and tomorrow's teaser from the text", () => {
+    const wrapped = nasaFeed.replace(
+      "<p>The <b>Moon</b> &amp; stars.</p>",
+      "<strong>Explanation:</strong>  The <b>Moon</b> &amp; stars.<br><br><strong>Tomorrow's picture: </strong>a year of sunsets",
+    );
+    expect(parseApodFeed(wrapped, "2026-11-06")?.explanation).toBe("The Moon & stars.");
+  });
+
   it("uses NASA's official feed when the API returns its site logo", async () => {
     vi.stubGlobal("fetch", async (url: string) => {
       if (new URL(url).host === "api.nasa.gov") return new Response(JSON.stringify(apod));
