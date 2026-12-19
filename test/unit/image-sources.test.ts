@@ -20,7 +20,7 @@ it.each([
   {
     host: "NASA, without its size",
     url: `${nasa}/plain.jpg`,
-    src: `${nasa}/plain.jpg`,
+    src: `${nasa}/plain.jpg?w=960&h=960&fit=clip`,
   },
   {
     host: "Rijksmuseum (Micrio IIIF)",
@@ -129,7 +129,7 @@ it("serves NASA's /content/dam/ original through the resizer at the stored size"
     srcset: `${sized}?w=640&h=640&fit=clip 640w, ${sized}?w=960&h=960&fit=clip 960w, ${sized}?w=1600&h=1600&fit=clip 1600w`,
     sizes: slideSizes(4397, 4397),
   });
-  expect(imageSources(dam)).toEqual({ src: dam });
+  expect(imageSources(dam)).toEqual({ src: `${sized}?w=960&h=960&fit=clip` });
 });
 
 it("takes a NASA picture's size from the stored day when the URL lacks it", () => {

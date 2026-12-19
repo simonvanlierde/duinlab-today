@@ -50,7 +50,8 @@ export function imageSources(url: string, width?: number | null, height?: number
     const w = Number(u.searchParams.get("w")) || width || 0;
     const h = Number(u.searchParams.get("h")) || height || 0;
     const long = Math.max(w, h);
-    if (!w || !h) return { src: url };
+    // no size known, so no srcset: the 960 box alone
+    if (!w || !h) return { src: `${u.origin}${path}?w=960&h=960&fit=clip` };
     const boxes = NASA_BOXES.filter((n) => n < long);
     const sized: [string, number][] = boxes.map((n) => [
       `${u.origin}${path}?w=${n}&h=${n}&fit=clip`,
