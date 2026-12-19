@@ -11,6 +11,7 @@ Before you upgrade:
 - **Breaking:** Add `content.featured`, `content.didYouKnow` and `content.onThisDay` to an existing `site.toml`.
 - If you run the default Hague configuration, don't deploy across midnight in its time zone. It renames its daily store, and the day in progress carries over through the KV mirror.
 - A deployment older than 0.1.0 must upgrade through 0.2.0 first, or it loses its published day.
+- Build with Node 26 or later: `engines` in `package.json` now asks for 26, up from 22.23.4.
 
 ### Added
 

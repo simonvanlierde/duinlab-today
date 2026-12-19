@@ -30,7 +30,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
 
       # The pnpm store is cached by hand: setup-node's cache saves on every event and has
       # no switch to stop that. A cache a pull request saves is readable by that pull
@@ -135,7 +135,7 @@ jobs:
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
 
       # Cached by hand, saved off pull requests only, as in the check job. The container's
       # store path differs from the runner's, so this is a cache of its own.
@@ -185,7 +185,15 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
+      # Restores the e2e job's store, which a push to main saves: same container, same path.
+      - id: pnpm-store
+        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pnpm-store.outputs.path }}
+          key: pnpm-e2e-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: pnpm-e2e-${{ runner.os }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm run test:e2e e2e/city.spec.ts
         env:
@@ -232,7 +240,7 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
 
       # Restores the check job's store, which a push to main saves. Never saved here.
       - if: steps.gate.outputs.run == 'true'
@@ -354,7 +362,7 @@ jobs:
       - if: steps.gate.outputs.run == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: "26"
+          node-version-file: .node-version
 
       # Restores the check job's store, which a push to main saves. Never saved here.
       - if: steps.gate.outputs.run == 'true'
