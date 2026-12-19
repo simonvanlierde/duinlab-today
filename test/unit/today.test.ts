@@ -306,7 +306,7 @@ describe("canonical day publication", () => {
     expect(buildDay).not.toHaveBeenCalled();
   });
 
-  it("asks ARISS once in 2 hours when the build finds no edge cache, and says so once per build", async () => {
+  it("asks ARISS once in 2 hours when the build finds no edge cache, and says so with each request", async () => {
     vi.stubGlobal("caches", undefined);
     vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
     let asked = 0;
@@ -330,7 +330,8 @@ describe("canonical day publication", () => {
     } finally {
       vi.useRealTimers();
     }
-    expect(warn.mock.calls.filter(([line]) => line.msg === "edge cache missing")).toHaveLength(3);
+    // once per ARISS request, not once per rebuild
+    expect(warn.mock.calls.filter(([line]) => line.msg === "edge cache missing")).toHaveLength(2);
     warn.mockRestore();
   });
 

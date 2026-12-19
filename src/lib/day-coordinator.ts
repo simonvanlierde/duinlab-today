@@ -100,10 +100,13 @@ export class DayCoordinator extends DurableObject<typeof env> {
     // The ISS source spaces its ARISS requests through the edge cache. Where a build finds none,
     // the last attempt is kept in this object's storage instead (cleared with the day).
     const cacheless = !edgeCache();
-    if (cacheless && navigator.userAgent === "Cloudflare-Workers") logWarn("edge cache missing", { date });
     const issAt = cacheless ? await this.ctx.storage.get<number>("issAt") : undefined;
     const askIss = !(Date.now() - (issAt ?? 0) < TLE_RETRY_MS);
-    if (cacheless && askIss) await this.ctx.storage.put("issAt", Date.now());
+    if (cacheless && askIss) {
+      // logged with the ARISS request it spaces, so at most 12 times a day
+      if (navigator.userAgent === "Cloudflare-Workers") logWarn("edge cache missing", { date });
+      await this.ctx.storage.put("issAt", Date.now());
+    }
     const built = await buildDay(date, now, this.env.NASA_API_KEY, prev, { askIss });
     const changed = !prev || !sameContent(prev, built);
     // a day stored before changedAt existed falls back to its build time
