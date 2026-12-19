@@ -86,7 +86,7 @@ to your data protection authority. In the Netherlands, that's the
 
 ## About this statement
 
-Last updated: 10 December 2026
+Last updated: 11 December 2026
 
 duinlab-today is free software under the
 [MIT licence](https://github.com/simonvanlierde/duinlab-today/blob/main/LICENSE) and
