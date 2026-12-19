@@ -1084,3 +1084,21 @@ test("the Atom feed has today and yesterday, and the page links it", async ({ pa
   await page.goto("/");
   await expect(page.locator('link[rel="alternate"][type="application/atom+xml"]')).toHaveAttribute("href", "/feed.xml");
 });
+
+// The Worker renders every page, so the build has no HTML for a size check to read: this weighs
+// a first visit instead. Pictures come from the fixtures and are left out. Bytes as the local
+// server sends them; the page measured 220 kB when the budget was set.
+const WEIGHT_BUDGET = 300_000;
+test("a first visit to the front page on a phone stays under its byte budget", async ({ page, baseURL }, testInfo) => {
+  test.skip(testInfo.project.name !== "phone");
+  const origin = new URL(baseURL ?? "").origin;
+  const sizes: Promise<number>[] = [];
+  page.on("requestfinished", (req) => {
+    if (new URL(req.url()).origin !== origin) return;
+    if (!["document", "stylesheet", "script", "font"].includes(req.resourceType())) return;
+    sizes.push(req.sizes().then((s) => s.responseHeadersSize + s.responseBodySize));
+  });
+  await page.goto("/", { waitUntil: "networkidle" });
+  const total = (await Promise.all(sizes)).reduce((a, b) => a + b, 0);
+  expect(total, `${total} bytes`).toBeLessThan(WEIGHT_BUDGET);
+});
