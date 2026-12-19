@@ -92,6 +92,9 @@ it("settles APOD when today's entry is a video without a thumbnail, not before N
   // the feed failed: a retry may find a still in it
   apodAnswer(video, false);
   expect(await fetchApod(DATE, "k")).toBeNull();
+  // a video whose thumbnail is the site logo is a fault, not a day without a still
+  apodAnswer({ ...video, thumbnail_url: "https://apod.nasa.gov/nasa-logo.svg" });
+  expect(await fetchApod(DATE, "k")).toBeNull();
   // yesterday's entry: today's is not out yet
   apodAnswer({ ...video, date: "2000-01-01" });
   expect(await fetchApod(DATE, "k")).toBeNull();
