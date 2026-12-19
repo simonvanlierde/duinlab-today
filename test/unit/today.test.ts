@@ -159,17 +159,24 @@ describe("canonical day publication", () => {
     expect(kv.put).not.toHaveBeenCalled();
   });
 
-  it("stores a retry that found nothing new without writing KV again", async () => {
+  it("stores a retry that found nothing new without writing KV again or moving changedAt", async () => {
+    // stored before changedAt existed: its build time stands in
     durable.set("day", day("same"));
     const later = new Date(NOW.getTime() + 15 * 60_000);
     buildDay.mockResolvedValue({ ...day("same"), generatedAt: later.toISOString() });
     await owner.refresh(later.toISOString());
-    expect(durable.get("day")?.generatedAt).toBe(later.toISOString());
+    expect(durable.get("day")).toMatchObject({ generatedAt: later.toISOString(), changedAt: NOW.toISOString() });
     expect(kv.put).not.toHaveBeenCalled();
-    // a retry that filled something is mirrored
-    buildDay.mockResolvedValue({ ...day("same"), generatedAt: later.toISOString(), word: {} });
-    await owner.refresh(later.toISOString());
+    // a retry that filled something is mirrored, and moves changedAt
+    const last = new Date(NOW.getTime() + 30 * 60_000);
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: last.toISOString(), word: {} });
+    await owner.refresh(last.toISOString());
     expect(kv.put).toHaveBeenCalledTimes(1);
+    expect(durable.get("day")).toMatchObject({ generatedAt: last.toISOString(), changedAt: last.toISOString() });
+    // and a later empty retry keeps it
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: NOW.toISOString(), word: {} });
+    await owner.refresh(NOW.toISOString());
+    expect(durable.get("day")?.changedAt).toBe(last.toISOString());
   });
 
   it("fits a complete stored day to the configuration when a refresh finds it", async () => {

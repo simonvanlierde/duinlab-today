@@ -37,7 +37,7 @@ const mirrorDay = (value: unknown, date: string): Day | null => {
 
 /** The same day apart from when it was built. */
 const sameContent = (a: Day, b: Day) =>
-  JSON.stringify({ ...a, generatedAt: "" }) === JSON.stringify({ ...b, generatedAt: "" });
+  JSON.stringify({ ...a, generatedAt: "", changedAt: "" }) === JSON.stringify({ ...b, generatedAt: "", changedAt: "" });
 
 /** One durable owner publishes each day; requests never read the eventually consistent mirror. */
 export class DayCoordinator extends DurableObject<typeof env> {
@@ -90,11 +90,14 @@ export class DayCoordinator extends DurableObject<typeof env> {
     const prev = await this.read(date);
     // a request that lost the race to an earlier rebuild gets the same fitted day as a read
     if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return configured(prev);
-    const day = await buildDay(date, now, this.env.NASA_API_KEY, prev);
+    const built = await buildDay(date, now, this.env.NASA_API_KEY, prev);
+    const changed = !prev || !sameContent(prev, built);
+    // a day stored before changedAt existed falls back to its build time
+    const day = { ...built, changedAt: changed ? built.generatedAt : (prev.changedAt ?? prev.generatedAt) };
     // Persist before returning a quiz, so a restart cannot publish a different one. The new
     // generatedAt is always stored, as it spaces the retries, but a retry that found nothing
     // new skips the KV write: the free plan allows 1,000 a day.
-    await this.save(day, !prev || !sameContent(prev, day));
+    await this.save(day, changed);
     return day;
   }
 

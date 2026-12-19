@@ -23,16 +23,14 @@ function summary(day: Day): string {
 export function atomFeed(days: Day[]): string {
   const host = new URL(site.site.url).host;
   const id = (what: string) => `tag:${host},2026:${configKey}/${what}`;
-  const updated =
-    days
-      .map((d) => d.generatedAt)
-      .sort()
-      .at(-1) ?? new Date(0).toISOString();
+  // a retry that found nothing new moves generatedAt but not changedAt
+  const changed = (d: Day) => d.changedAt ?? d.generatedAt;
+  const updated = days.map(changed).sort().at(-1) ?? new Date(0).toISOString();
   const entries = days.map(
     (day) => `<entry>
 <id>${id(day.date)}</id>
 <title>${esc(longDate(day.date))}</title>
-<updated>${esc(day.generatedAt)}</updated>
+<updated>${esc(changed(day))}</updated>
 <link rel="alternate" type="text/html" href="${esc(site.site.url)}/"/>
 <content type="html">${esc(summary(day))}</content>
 </entry>`,

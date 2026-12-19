@@ -87,6 +87,7 @@ Before you upgrade:
 - "About this picture" for NASA's picture no longer starts with "Explanation:" or ends with the feed's trailers, such as tomorrow's picture or a gallery link.
 - A failed moon, occasion or planet calculation now costs only that part of the day, not the whole page. `moon` in `/today.json` is null when its calculation failed.
 - When the space station's orbit data is more than 3 days old, the day tries again later instead of keeping "no passes" all day. `iss` in `/today.json` is null until then.
+- A `/feed.xml` entry's `updated` time moves only when the day's content changes, not on every retry that finds nothing new, so feed readers stop showing an unchanged day as updated. `/today.json` adds `changedAt`, the time of that last change.
 
 ### Security
 

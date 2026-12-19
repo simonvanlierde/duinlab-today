@@ -253,6 +253,8 @@ export interface Today {
   date: string;
   /** ISO instant of the day's last build or rebuild; a day is rebuilt while a section is missing. */
   generatedAt: string;
+  /** ISO instant of the last build or rebuild that changed the content; absent on a day stored before it was added. */
+  changedAt?: string;
   sun: Sun;
   /** Null when its calculation failed. */
   moon: Moon | null;
