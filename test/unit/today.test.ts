@@ -5,11 +5,12 @@ import { PICTURE_ORDER } from "../../src/lib/sources/picture";
 
 const store = new Map<string, string>();
 const durable = new Map<string, Day>();
+const readStore = async (key: string) => {
+  const value = store.get(key);
+  return value ? JSON.parse(value) : null;
+};
 const kv = {
-  get: vi.fn(async (key: string) => {
-    const value = store.get(key);
-    return value ? JSON.parse(value) : null;
-  }),
+  get: vi.fn(readStore),
   put: vi.fn(async (key: string, value: string) => {
     store.set(key, value);
   }),
@@ -44,7 +45,8 @@ vi.mock("cloudflare:workers", () => ({
     ) {}
   },
 }));
-const cached = vi.fn(async (_c: unknown, key: string): Promise<unknown> => (key === "recipes" ? [] : null));
+const noFeeds = async (_c: unknown, key: string): Promise<unknown> => (key === "recipes" ? [] : null);
+const cached = vi.fn(noFeeds);
 vi.mock("../../src/lib/cache", async (original) => ({
   ...(await original<typeof import("../../src/lib/cache")>()),
   cached: (c: unknown, key: string) => cached(c, key),
@@ -106,6 +108,9 @@ beforeEach(() => {
   store.clear();
   durable.clear();
   buildDay.mockReset();
+  // a test that makes KV or a feed fail leaves it working for the next
+  kv.get.mockImplementation(readStore);
+  cached.mockImplementation(noFeeds);
   owner = coordinator();
   namespace.getByName.mockImplementation(() => owner);
 });
@@ -241,8 +246,14 @@ describe("canonical day publication", () => {
   it("keeps an all-failed day out of the KV mirror, so a read after its alarm rebuilds", async () => {
     const failed = { ...day("none"), quiz: null } as Day;
     buildDay.mockResolvedValue(failed);
-    await getToday(NOW);
-    expect(storage.setAlarm).toHaveBeenCalledWith(expect.any(Number));
+    // the retry minute runs on the real clock: pin it to NOW
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      await getToday(NOW);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(storage.setAlarm).toHaveBeenCalledWith(NOW.getTime() + 60_000);
     expect(kv.put).not.toHaveBeenCalled();
     await owner.alarm();
     buildDay.mockResolvedValue(day("rebuilt"));
@@ -280,6 +291,15 @@ describe("canonical day publication", () => {
     expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
     expect(refill).not.toHaveBeenCalled();
     expect(buildDay).not.toHaveBeenCalled();
+  });
+
+  it("refills an incomplete day built 11 minutes ago", async () => {
+    durable.set("day", { ...day("published"), generatedAt: "2026-11-10T07:49:00Z" });
+    buildOffline();
+    expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
+    expect(refill).toHaveBeenCalledTimes(1);
+    await refill.mock.calls[0]?.[0];
+    expect(durable.get("day")?.generatedAt).toBe(NOW.toISOString());
   });
 
   it("refills an incomplete day whose build time can't be read", async () => {
@@ -357,23 +377,15 @@ describe("canonical day publication", () => {
     expect(later.weather?.rainNext2h).toEqual([]);
     expect(later.weather?.rainCredit.name).toBe("Buienradar");
 
-    kv.get.mockImplementationOnce(async (key: string) => {
-      if (key === "rain/v1") throw new Error("KV timeout");
-      const value = store.get(key);
-      return value ? JSON.parse(value) : null;
-    });
-    // getToday reads kv.get("agenda/v1") first, then kv.get("rain/v1")
     kv.get.mockImplementation(async (key: string) => {
       if (key === "rain/v1") throw new Error("KV timeout");
-      const value = store.get(key);
-      return value ? JSON.parse(value) : null;
+      return readStore(key);
     });
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fallback = await getToday(NOW);
     expect(fallback.weather?.rainCredit.name).toBe("Buienradar");
     expect(warn).toHaveBeenCalledWith({ msg: "kv read failed", source: "rain/v1", error: "KV timeout" });
     warn.mockRestore();
-    cached.mockImplementation(async (_c: unknown, key: string) => (key === "recipes" ? [] : null));
   });
 });
 
