@@ -83,6 +83,7 @@ Before you upgrade:
 - An eclipse on a holiday joins the holiday's line instead of being left out, so the total lunar eclipse on New Year's Eve 2028 shows. The countdown before an eclipse names the eclipse, not the full moon or meteor peak on the same day.
 - A Wikiquote author shows without the disambiguator of their Wikiquote page title: "Mike Scott", not "Mike Scott (Scottish musician)".
 - NASA's picture loads at the size the screen needs again, not as the full original of up to 5 MB, now that NASA's feed links originals under `/content/dam/`. "Full size" still opens the original.
+- A museum picture source whose day's pick held no usable picture, such as five slim folio pages, left its picture out all day. It now tries up to two more of the day's picks.
 
 ### Security
 

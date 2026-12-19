@@ -33,9 +33,24 @@ export function firstPicture<T>(candidates: readonly (T | null | undefined)[], p
   return null;
 }
 
-/** A whole number in [0, n), the same all day for this source: every visitor sees the same picture. */
-export function dayIndex(kind: string, date: string, n: number): number {
-  return Math.floor(seededRandom(`${kind}:${date}`)() * n);
+/** Windows a source tries per day: about 9% of Cleveland's windows of five hold no showable picture. */
+const WINDOWS = 3;
+
+/**
+ * The day's picture from the first seeded window with a usable one. `window` picks its
+ * candidates with `rand`, seeded by source, date and attempt, so every visitor and every retry
+ * gets the same picture. A throw ends the search: the source failed, its window was not empty.
+ */
+export async function dayPick(
+  kind: string,
+  date: string,
+  window: (rand: () => number) => Promise<Picture | null>,
+): Promise<Picture | null> {
+  for (let i = 0; i < WINDOWS; i++) {
+    const p = await window(seededRandom(`${kind}:${date}${i ? `:${i}` : ""}`));
+    if (p) return p;
+  }
+  return null;
 }
 
 /** A number from an API that sends sizes as text ("900"); null when absent or not positive. */

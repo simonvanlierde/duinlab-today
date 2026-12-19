@@ -775,6 +775,52 @@ describe("pictures", () => {
     expect(await fetchOne("2026-11-06")).toBeNull();
   });
 
+  // The request that fetches a window of candidates, and that window's answer with none in it.
+  const windows = {
+    met: [(u: URL) => u.pathname.includes("/search") && u.searchParams.has("offset"), { objectIDs: [] }],
+    aic: [(u: URL) => u.host === "api.artic.edu", { data: [] }],
+    rijks: [(u: URL) => u.host === "data.rijksmuseum.nl", { orderedItems: [] }],
+    cleveland: [(u: URL) => u.searchParams.has("skip"), { data: [] }],
+    smk: [(u: URL) => u.searchParams.has("offset"), { items: [] }],
+    wellcome: [
+      (u: URL) => u.host === "api.wellcomecollection.org" && u.searchParams.get("page") !== "1",
+      { results: [] },
+    ],
+  } as const;
+  it.each([
+    ["met", fetchMet],
+    ["aic", fetchAic],
+    ["rijks", fetchRijks],
+    ["cleveland", fetchCleveland],
+    ["smk", fetchSmk],
+    ["wellcome", fetchWellcome],
+  ] as const)("tries two more seeded windows when %s's day has nothing usable", async (kind, fetchOne) => {
+    const [isWindow, empty] = windows[kind];
+    /** The window URLs asked for, when the first `bad` windows hold nothing usable or fail. */
+    const run = async (bad: number, fail = false) => {
+      stubFetch();
+      const fixture = globalThis.fetch;
+      const asked: string[] = [];
+      vi.stubGlobal("fetch", async (url: string) => {
+        if (!isWindow(new URL(url))) return fixture(url);
+        asked.push(url);
+        if (asked.length > bad) return fixture(url);
+        return fail ? new Response("", { status: 500 }) : json(empty);
+      });
+      return { picture: await fetchOne("2026-11-06"), asked };
+    };
+    const second = await run(1);
+    expect(second.picture).toMatchObject({ kind });
+    expect(second.asked).toHaveLength(2);
+    expect(new Set(second.asked).size).toBe(2);
+    expect((await run(1)).asked).toEqual(second.asked); // the same windows on every retry
+    const none = await run(3);
+    expect(none.picture).toBeNull();
+    expect(none.asked).toEqual([...second.asked, none.asked[2]]);
+    // a source that fails is not asked again for other windows
+    expect(await run(1, true)).toEqual({ picture: null, asked: [second.asked[0]] });
+  });
+
   it("lets each source fail or hang on its own", async () => {
     stubFetch(false);
     expect((await fetchPictures("2026-11-06", "k")).map((p) => p.kind)).toEqual(["met", "cleveland", "wellcome"]);

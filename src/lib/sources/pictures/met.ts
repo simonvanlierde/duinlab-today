@@ -1,6 +1,6 @@
 import type { Picture } from "../../types";
 import { getJson, httpsUrl, safe, stripTags } from "../../util";
-import { artwork, dayIndex, firstPicture } from "./kit";
+import { artwork, dayPick, firstPicture } from "./kit";
 
 interface MetObject {
   objectID: number;
@@ -47,12 +47,13 @@ export const fetchMet = (date: string) =>
   safe("met", async () => {
     const { total } = await getJson<{ total: number }>(`${MET_SEARCH}&limit=1`);
     if (!total) return null;
-    const offset = dayIndex("met", date, total);
-    const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
-      `${MET_SEARCH}&offset=${offset}&limit=${MET_TRIES}`,
-    );
-    const objects = await Promise.all(
-      (objectIDs ?? []).map((id) => safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`))),
-    );
-    return firstPicture(objects, parseMet);
+    return dayPick("met", date, async (rand) => {
+      const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
+        `${MET_SEARCH}&offset=${Math.floor(rand() * total)}&limit=${MET_TRIES}`,
+      );
+      const objects = await Promise.all(
+        (objectIDs ?? []).map((id) => safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`))),
+      );
+      return firstPicture(objects, parseMet);
+    });
   });

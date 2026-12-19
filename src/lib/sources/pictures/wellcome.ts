@@ -2,7 +2,7 @@ import { site } from "../../config";
 import { PICTURE_SOURCES } from "../../picture-sources";
 import type { Picture } from "../../types";
 import { getJson, httpsUrl, safe } from "../../util";
-import { artwork, dayIndex, firstPicture } from "./kit";
+import { artwork, dayPick, firstPicture } from "./kit";
 
 interface WellcomeImage {
   id?: string;
@@ -61,7 +61,9 @@ export const fetchWellcome = (date: string) =>
     const search = `https://api.wellcomecollection.org/catalogue/v2/images?locations.license=${OPEN.join(",")}&source.subjects.label=${filter}&include=source.contributors&pageSize=${PAGE}`;
     const { totalPages } = await getJson<{ totalPages?: number }>(`${search}&page=1`);
     if (!totalPages) return null;
-    const page = 1 + dayIndex("wellcome", date, Math.min(totalPages, LAST_PAGE));
-    const { results } = await getJson<{ results?: WellcomeImage[] }>(`${search}&page=${page}`);
-    return firstPicture(results ?? [], parseWellcome);
+    return dayPick("wellcome", date, async (rand) => {
+      const page = 1 + Math.floor(rand() * Math.min(totalPages, LAST_PAGE));
+      const { results } = await getJson<{ results?: WellcomeImage[] }>(`${search}&page=${page}`);
+      return firstPicture(results ?? [], parseWellcome);
+    });
   });

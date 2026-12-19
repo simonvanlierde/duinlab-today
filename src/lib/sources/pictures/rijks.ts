@@ -1,6 +1,6 @@
 import type { Picture } from "../../types";
-import { getJson, httpsUrl, safe, seededRandom } from "../../util";
-import { artwork, firstPicture } from "./kit";
+import { getJson, httpsUrl, safe } from "../../util";
+import { artwork, dayPick, firstPicture } from "./kit";
 
 // Linked Art: only the fields read below are typed.
 interface LaName {
@@ -71,21 +71,24 @@ const RIJKS_YEARS = [1550, 1899] as const;
 const LD = "application/ld+json";
 
 export const fetchRijks = (date: string) =>
-  safe("rijks", async () => {
-    const rand = seededRandom(`rijks:${date}`);
-    const year = RIJKS_YEARS[0] + Math.floor(rand() * (RIJKS_YEARS[1] - RIJKS_YEARS[0] + 1));
-    const { orderedItems } = await getJson<{ orderedItems?: { id: string }[] }>(
-      `${RIJKS_SEARCH}&creationDate=${year}`,
-      LD,
-    );
-    const items = orderedItems ?? [];
-    if (items.length === 0) return null;
-    const start = Math.floor(rand() * items.length);
-    const objects = await Promise.all(
-      Array.from({ length: Math.min(RIJKS_TRIES, items.length) }, (_, i) => {
-        const id = items[(start + i) % items.length]?.id;
-        return safe("rijks-object", () => (id && httpsUrl(id) ? getJson<RijksObject>(id, LD) : Promise.resolve(null)));
-      }),
-    );
-    return firstPicture(objects, parseRijks);
-  });
+  safe("rijks", () =>
+    dayPick("rijks", date, async (rand) => {
+      const year = RIJKS_YEARS[0] + Math.floor(rand() * (RIJKS_YEARS[1] - RIJKS_YEARS[0] + 1));
+      const { orderedItems } = await getJson<{ orderedItems?: { id: string }[] }>(
+        `${RIJKS_SEARCH}&creationDate=${year}`,
+        LD,
+      );
+      const items = orderedItems ?? [];
+      if (items.length === 0) return null;
+      const start = Math.floor(rand() * items.length);
+      const objects = await Promise.all(
+        Array.from({ length: Math.min(RIJKS_TRIES, items.length) }, (_, i) => {
+          const id = items[(start + i) % items.length]?.id;
+          return safe("rijks-object", () =>
+            id && httpsUrl(id) ? getJson<RijksObject>(id, LD) : Promise.resolve(null),
+          );
+        }),
+      );
+      return firstPicture(objects, parseRijks);
+    }),
+  );
