@@ -9,19 +9,20 @@ Before you upgrade:
 
 - **Breaking:** A job that writes `rain/v1` to KV must add `lat` and `lon`, the coordinates the nowcast is for. The Worker now drops a feed without them, or one more than 0.005 degrees from the configured place, and falls back to Buienradar.
 - **Breaking:** Add `content.featured`, `content.didYouKnow` and `content.onThisDay` to an existing `site.toml`.
-- If you run the default Hague configuration, don't deploy across midnight in its time zone. It renames its daily store, and the day in progress carries over through the KV mirror.
+- Every configuration's daily store moves to a new name, now worked out from the place alone. After the deploy the day in progress is built again with a new quiz, and `/yesterday` stays empty until the next day. Deploy late in the evening in the configured time zone to keep that window short.
 - A deployment older than 0.1.0 must upgrade through 0.2.0 first, or it loses its published day.
 - Build with Node 26 or later: `engines` in `package.json` now asks for 26, up from 22.23.4.
+- A script that reads `/today.json` must allow `moon` to be `null`. The [Data](README.md#data) table lists the new keys.
 
 ### Added
 
-- Three new picture sources: `cleveland` (Cleveland Museum of Art), `smk` (SMK, the National Gallery of Denmark) and `wellcome` (Wellcome Collection). Wellcome pictures come only from the subjects in `[content.wellcome]`, botany, plants, birds and animals by default.
+- Three new picture sources: `cleveland` (Cleveland Museum of Art), `smk` (SMK, the National Gallery of Denmark) and `wellcome` (Wellcome Collection). Wellcome pictures come only from the subjects in `[content.wellcome]`, botany, plants, birds and animals by default. The Hague's page shows the Cleveland and Wellcome pictures.
 - [Adding a source](docs/adding-a-source.md) explains how to add a picture source or a game.
 - `content.featured`, `content.didYouKnow` and `content.onThisDay` choose which of Wikipedia's sections the page shows.
 - A `[[games]]` table with only an `id` takes the game from the shared list in `src/data/games.toml`.
 - `weather.rainStepMin` in `/today.json` gives the minutes per `rainNext2h` step: 5 for radar, 15 for Open-Meteo.
 - `/today.json` has the day's astronomy: `moon.rise` and `moon.set`, `occasion` (the line under the date) and `planets` (the bright planets over last night and tonight).
-- The almanac lists tonight's visible space station passes, such as "ISS 06:39–06:46 tomorrow, from the south-west, very bright": only passes with the sky dark, the station in sunlight and at least 10 degrees up. `/today.json` has them as `iss`. The orbit comes from ARISS, at most once every 2 hours.
+- The almanac lists tonight's visible space station passes, such as "ISS 06:39–06:46 tomorrow, from the south-west, very bright": only passes with the sky dark, the station in sunlight and at least 10 degrees up. `/today.json` has them as `iss`. The orbit comes from ARISS, at most once every 2 hours. When the orbit data is more than 3 days old, `iss` is `null` and the day asks again later.
 - The front page and `/today.json` send a `Server-Timing` header with how long the day store (`do`) and the cached live feeds (`cache`) took.
 - The footer and the About page link to how to make your own page and add a source.
 - "About this picture" in the viewer shows a source note or catalogue details for any source that has them, not only NASA.
@@ -29,8 +30,9 @@ Before you upgrade:
 - An editor schema, `site.schema.json`, offers the settings and source IDs as completions in `site.toml` and the examples.
 - Three lines under the weather that show only when they apply: the UV index until sunset when it reaches 6 or more, "Aurora possible tonight" when NOAA's Kp forecast for the night reaches the level your latitude needs, and an active weather warning from the US National Weather Service. `/today.json` adds `weather.today.uvMax`, `aurora` and `warnings`.
 - `content.warnings` chooses the warnings source: `nws` (the default in the US) or `none`. Europe has no warnings source yet: MeteoAlarm's terms ask that warnings be on average under 5 minutes and never over 10 minutes behind its own site, which a cached page can't promise.
-- The quote is Wikiquote's quote of the day, credited with its licence (CC BY-SA 4.0). ZenQuotes fills in when Wikiquote has no quote for the date or its quote runs past 400 characters. In `/today.json` its `credit` links the quote's page and the new `quote.license` names the licence.
-- `/feed.xml`, an Atom feed with an entry for today and for yesterday: the date, the featured article, the word and the first picture. Both entries link to the front page.
+- The quote is Wikiquote's quote of the day, credited with its licence (CC BY-SA 4.0). ZenQuotes fills in when Wikiquote has no quote for the date or its quote runs past 400 characters. In `/today.json` its `credit` links the quote's page and the new `quote.license` names the licence. The author shows without the disambiguator of their Wikiquote page title: "Mike Scott", not "Mike Scott (Scottish musician)".
+- `/feed.xml`, an Atom feed with an entry for today and for yesterday: the date, the featured article, the word and the first picture. Both entries link to the front page. An entry's `updated` time is the last time the day's content changed, not the last retry; `/today.json` gives it as `changedAt`.
+- Pull requests get a preview Worker that answers every source from the test fixtures, once the repository's `preview` environment holds the Cloudflare token and account ID ([pull request previews](DEVELOPMENT.md#pull-request-previews)).
 - A release attaches a CycloneDX SBOM of the runtime dependencies, with a signed provenance bundle.
 - [Interface](docs/interface.md) lists the URL parameter and the data endpoints.
 - New docs: [Architecture](docs/architecture.md), [DEVELOPMENT.md](DEVELOPMENT.md), [Governance](GOVERNANCE.md), the [Roadmap](docs/roadmap.md) and the [Assurance case](docs/assurance-case.md).
@@ -49,8 +51,8 @@ Before you upgrade:
 - On wide screens the featured article follows the pictures in their column, so no empty band waits below the caption.
 - The masthead leaves room above the date.
 - The viewer grows out of the picture you open and shows the preview at once while the original loads.
-- Only the location (latitude, longitude and time zone) decides where a day is stored. Turning a section or picture source on or off keeps the day's quiz: a section you turn on fills in within the hour. The Hague keeps its existing store, so its day carries over.
-- NASA's picture loads at 960 px instead of its 2-3 MB original, with 640 and 1600 px copies for other screens; the viewer still opens the original. IIIF and Wikimedia pictures offer a smaller copy too, and pictures after the first load at low priority.
+- Only the location (latitude, longitude and time zone) decides where a day is stored. Turning a section or picture source on or off keeps the day's quiz: a section you turn on fills in within the hour.
+- NASA's picture loads at 960 px instead of its original of several MB, with 640 and 1600 px copies for other screens; the viewer still opens the original. IIIF and Wikimedia pictures offer a smaller copy too, and pictures after the first load at low priority.
 - Literata ships only the weights (400-600) and optical sizes (12-72) the page uses, about 55 KB less. Until it loads, the text shows in Georgia or Noto Serif scaled to Literata's size, so the swap doesn't move it.
 - Icons and the web app manifest are cached for a day, and the social card for a year.
 - The default Hague configuration names its daily store like every other configuration.
@@ -62,6 +64,8 @@ Before you upgrade:
 - Printing shows the pictures small beside their captions, without a grey fill around them, and keeps lists on one page. Today's paper prints on at most three A4 pages.
 - With a planet selected, the almanac no longer repeats its name under the heading.
 - The moon times, the line under the date and the planet windows are worked out once when the day is built, not on every page view. A page view now uses under a millisecond of CPU for the sky instead of about 6 ms, or over 100 ms in a fresh Worker. Cloudflare's free plan allows 10 ms of CPU per request, so a fresh Worker went over it.
+- The Worker logs each problem as one object with `msg`, `source`, `date` and `error`, so Workers Logs can filter by source or date, and it sends traces. Besides a failed source, the logs now name a source that answered with nothing (`source empty`), one cut off by its time limit (`source late`), a failed day part (`astronomy failed`) and a failed KV or cache read.
+- A retry that finds nothing new no longer writes the day to KV, which the free plan allows 1,000 times a day.
 
 ### Removed
 
@@ -84,20 +88,16 @@ Before you upgrade:
 - The occasion line under the date and the quiz's source credit are 44 px touch targets, up from 22 to 24 px. The text stays where it was.
 - A solar eclipse that covers less than a tenth of the sun no longer gets an occasion line asking for eclipse glasses, such as the barely-there one in The Hague on 20 March 2034.
 - An eclipse on a holiday joins the holiday's line instead of being left out, so the total lunar eclipse on New Year's Eve 2028 shows. The countdown before an eclipse names the eclipse, not the full moon or meteor peak on the same day.
-- A Wikiquote author shows without the disambiguator of their Wikiquote page title: "Mike Scott", not "Mike Scott (Scottish musician)".
-- NASA's picture loads at the size the screen needs again, not as the full original of several MB, now that NASA's feed links originals under `/content/dam/`. "Full size" still opens the original.
 - A museum picture source whose day's pick held no usable picture, such as five slim folio pages, left its picture out all day. It now tries up to two more of the day's picks.
 - "About this picture" for NASA's picture no longer starts with "Explanation:" or ends with the feed's trailers, such as tomorrow's picture or a gallery link.
 - A failed moon, occasion or planet calculation now costs only that part of the day, not the whole page. `moon` in `/today.json` is null when its calculation failed.
-- When the space station's orbit data is more than 3 days old, the day tries again later instead of keeping "no passes" all day. `iss` in `/today.json` is null until then.
-- A `/feed.xml` entry's `updated` time moves only when the day's content changes, not on every retry that finds nothing new, so feed readers stop showing an unchanged day as updated. `/today.json` adds `changedAt`, the time of that last change.
 - `moon.phase` in `/today.json` is taken at noon on the configured clock, not at 12:00 UTC, which far from Greenwich fell on another part of the day or the next day.
 - A picture source that answered but had nothing usable for the day, such as a museum whose three picks held no public-domain image or an APOD video without a still, is no longer asked again every 10 minutes and logged each time. The day leaves that picture out, and `/today.json` lists the source in a new `noPicture` field. A source that failed is still retried.
 
 ### Security
 
 - The build tools' transitive `ws` dependency is pinned to 8.23.0 for GHSA-37g9-w4hg-h9qr.
-- A day read back from the KV mirror is rebuilt instead of shown when it is for another date or carries a link that isn't https ([assurance case](docs/assurance-case.md#trust-boundaries)).
+- A day read back from the KV mirror is rebuilt instead of shown when it is for another date, lacks a part the page reads, such as the sun times or the quiz's questions, or carries a link that isn't https ([assurance case](docs/assurance-case.md#trust-boundaries)).
 - The `Permissions-Policy` header also turns off payments, USB and the Topics API.
 - A production build no longer contains the test-only code that redirects upstream requests to a fixture server.
 - The NASA API key goes in the `X-Api-Key` header instead of the URL, so Worker traces no longer record it.
