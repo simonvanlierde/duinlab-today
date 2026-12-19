@@ -35,7 +35,8 @@ the same day to other uses, such as an email digest.
   server. Checkmarks, streaks and quiz answers live in the browser, and the page still works when
   storage doesn't.
 - **Resilient by section.** A source that fails drops its own section or slide, never the page.
-- **Readable without JavaScript.** Only the games' marks and the quiz need it.
+- **Readable without JavaScript.** Everything reads without it, the quiz included. Script only adds
+  what moves or remembers: the moving sky, the picture viewer, the almanac selection and the game marks.
 - **Phone and desktop are equal.** The reading and pictures lead on both; no mobile afterthought.
 - **Pictures are shown whole and credited**, and can be looked at closely without losing your place.
 - **Games stay on their own sites.** The page can't see if a game was finished, so opening one counts.
