@@ -71,8 +71,11 @@ export function parseApodFeed(xml: string, date: string): Picture | null {
 export async function fetchApod(date: string, apiKey: string | undefined): Promise<Picture | null> {
   if (!apiKey) return null;
   // Start both within the source deadline; a slow API must not leave the feed only a second.
-  const feed = safe("apod-feed", async () =>
-    parseApodFeed(await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml"), date),
+  // null while the feed lacks the date's entry; the API's picture stands without it
+  const feed = safe(
+    "apod-feed",
+    async () => parseApodFeed(await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml"), date),
+    { emptyOk: true },
   );
   const picture = await safe("apod", async () => {
     // the key goes in a header: Worker traces record a fetch's full URL

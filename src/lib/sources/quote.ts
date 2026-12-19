@@ -74,20 +74,25 @@ export function parseWikiquote(body: unknown, date: string): Quote | null {
   };
 }
 
+// null before the date's page exists or when its quote runs long: ZenQuotes fills in
 const fetchWikiquote = (date: string) =>
-  safe("wikiquote", async () => {
-    const api = new URL("https://en.wikiquote.org/w/api.php");
-    api.search = new URLSearchParams({
-      action: "query",
-      format: "json",
-      formatversion: "2",
-      prop: "revisions",
-      rvprop: "content",
-      rvslots: "main",
-      titles: wikiquotePage(date),
-    }).toString();
-    return parseWikiquote(await getJson(api.toString()), date);
-  });
+  safe(
+    "wikiquote",
+    async () => {
+      const api = new URL("https://en.wikiquote.org/w/api.php");
+      api.search = new URLSearchParams({
+        action: "query",
+        format: "json",
+        formatversion: "2",
+        prop: "revisions",
+        rvprop: "content",
+        rvslots: "main",
+        titles: wikiquotePage(date),
+      }).toString();
+      return parseWikiquote(await getJson(api.toString()), date);
+    },
+    { emptyOk: true },
+  );
 
 const fetchZenQuote = (date: string) =>
   safe("zenquotes", async () => parseQuote(await getJson("https://zenquotes.io/api/today"), date));

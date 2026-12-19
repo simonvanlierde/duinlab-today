@@ -53,14 +53,14 @@ export function logWarn(msg: string, { error, ...fields }: { source?: string; da
 }
 
 /**
- * Runs a source; any failure (network, timeout, unexpected shape) becomes null. A source that
- * answers with nothing is logged too: callers skip a source the configuration or the clock rules
- * out before they get here, so a null here is unexpected.
+ * Runs a source; any failure (network, timeout, unexpected shape) becomes null. A null answer is
+ * logged as `source empty`, as for most sources it means the page or feed changed shape. A source
+ * whose null is a normal answer (clean air, a quote page not written yet) passes `emptyOk`.
  */
-export async function safe<T>(name: string, run: () => Promise<T | null>): Promise<T | null> {
+export async function safe<T>(name: string, run: () => Promise<T | null>, { emptyOk = false } = {}): Promise<T | null> {
   try {
     const value = await run();
-    if (value === null) logWarn("source empty", { source: name });
+    if (value === null && !emptyOk) logWarn("source empty", { source: name });
     return value;
   } catch (err) {
     logWarn("source failed", { source: name, error: err });
