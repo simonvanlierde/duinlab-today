@@ -1,7 +1,9 @@
 import { DurableObject, type env } from "cloudflare:workers";
 import { allFailed, buildDay, configured, type Day, incomplete } from "./build";
+import { edgeCache } from "./cache";
 import { configKey } from "./config";
 import { localDay, localMidnight, onRealClock, shift } from "./day";
+import { TLE_RETRY_MS } from "./sources/iss";
 import { httpsUrl, logWarn } from "./util";
 
 const keyFor = (date: string) => `day/v3/${configKey}/${date}`;
@@ -93,7 +95,14 @@ export class DayCoordinator extends DurableObject<typeof env> {
     const prev = await this.read(date);
     // a request that lost the race to an earlier rebuild gets the same fitted day as a read
     if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return configured(prev);
-    const built = await buildDay(date, now, this.env.NASA_API_KEY, prev);
+    // The ISS source spaces its ARISS requests through the edge cache. Where a build finds none,
+    // the last attempt is kept in this object's storage instead (cleared with the day).
+    const cacheless = !edgeCache();
+    if (cacheless && navigator.userAgent === "Cloudflare-Workers") logWarn("edge cache missing", { date });
+    const issAt = cacheless ? await this.ctx.storage.get<number>("issAt") : undefined;
+    const askIss = !(Date.now() - (issAt ?? 0) < TLE_RETRY_MS);
+    if (cacheless && askIss) await this.ctx.storage.put("issAt", Date.now());
+    const built = await buildDay(date, now, this.env.NASA_API_KEY, prev, { askIss });
     const changed = !prev || !sameContent(prev, built);
     // a day stored before changedAt existed falls back to its build time
     const day = { ...built, changedAt: changed ? built.generatedAt : (prev.changedAt ?? prev.generatedAt) };

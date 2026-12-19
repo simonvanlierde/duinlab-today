@@ -10,6 +10,7 @@ vi.mock("../../src/lib/config", () => ({
   configKey: "sydney",
 }));
 vi.mock("../../src/lib/build", () => ({ allFailed: () => false }));
+vi.mock("../../src/lib/sources/iss", () => ({ TLE_RETRY_MS: 0 }));
 vi.mock("cloudflare:workers", () => ({
   env: {},
   DurableObject: class {

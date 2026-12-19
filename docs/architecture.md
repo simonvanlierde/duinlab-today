@@ -148,6 +148,7 @@ midnight to the next dawn. The passes are fixed then: later runs don't work them
 | Store | Key | Kept for | Written by | Read by |
 |---|---|---|---|---|
 | Durable Object storage | `day` (with the day's space station passes), in the object named `<configKey>/<date>` | Until local midnight two days after `date`, by alarm. A day with every source failed: 1 minute | `DayCoordinator.save` | `DayCoordinator.read` |
+| Durable Object storage | `issAt`, the last ARISS request, in the same object | Deleted with the day | `DayCoordinator.rebuild`, only when the build finds no edge cache | `DayCoordinator.rebuild`, to keep ARISS requests 2 hours apart |
 | KV `DAYS` mirror | `day/v3/<configKey>/<date>` | Same expiry as the stored day. A day with every source failed is not mirrored | `DayCoordinator.save` | `DayCoordinator.read`, only when the object has no day stored |
 | KV `DAYS` feed | `rain/v1` | Set by the job; ignored once 45 minutes old | A scheduled job outside this repository | `getToday`, edge copy up to 5 minutes old, when `radar = "knmi"` |
 | KV `DAYS` feed | `agenda/v1` | Set by the job | A scheduled job outside this repository | `getToday`, edge copy up to 1 hour old, when `events = true` |

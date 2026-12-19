@@ -45,12 +45,15 @@ vi.mock("cloudflare:workers", () => ({
     ) {}
   },
 }));
-const noFeeds = async (_c: unknown, key: string): Promise<unknown> => (key === "recipes" ? [] : null);
+const noFeeds = async (_c: unknown, key: string, ..._rest: unknown[]): Promise<unknown> =>
+  key === "recipes" ? [] : null;
 const cached = vi.fn(noFeeds);
-vi.mock("../../src/lib/cache", async (original) => ({
-  ...(await original<typeof import("../../src/lib/cache")>()),
-  cached: (c: unknown, key: string) => cached(c, key),
-}));
+const cache = vi.hoisted(() => ({ real: undefined as unknown as typeof import("../../src/lib/cache").cached }));
+vi.mock("../../src/lib/cache", async (original) => {
+  const m = await original<typeof import("../../src/lib/cache")>();
+  cache.real = m.cached;
+  return { ...m, cached: (...args: Parameters<typeof m.cached>) => cached(...args) };
+});
 const buildDay = vi.fn();
 const build = vi.hoisted(() => ({ real: undefined as unknown as typeof import("../../src/lib/build").buildDay }));
 vi.mock("../../src/lib/build", async (importOriginal) => {
@@ -291,6 +294,34 @@ describe("canonical day publication", () => {
     expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
     expect(refill).not.toHaveBeenCalled();
     expect(buildDay).not.toHaveBeenCalled();
+  });
+
+  it("asks ARISS once in 2 hours when the build finds no edge cache, and says so once per build", async () => {
+    vi.stubGlobal("caches", undefined);
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    let asked = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (new URL(url).hostname === "live.ariss.org") asked++;
+      return new Response("", { status: 503 });
+    });
+    buildDay.mockImplementation(build.real);
+    cached.mockImplementation(cache.real as typeof noFeeds);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      await owner.refresh(NOW.toISOString());
+      vi.setSystemTime(at(10));
+      await owner.refresh(at(10).toISOString());
+      expect(asked).toBe(1);
+      vi.setSystemTime(at(121));
+      await owner.refresh(at(121).toISOString());
+      expect(asked).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(warn.mock.calls.filter(([line]) => line.msg === "edge cache missing")).toHaveLength(3);
+    warn.mockRestore();
   });
 
   it("refills an incomplete day built 11 minutes ago", async () => {

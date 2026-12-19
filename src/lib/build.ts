@@ -48,16 +48,18 @@ const hidden = (key: Section) => (key === "didYouKnow" ? [] : null);
 /**
  * A rebuild passes the stored day as `prev`: every section and picture it already has is kept,
  * so the quiz never changes under someone halfway through it, and only the missing ones are
- * fetched, since asking a source again wastes its rate limit.
+ * fetched, since asking a source again wastes its rate limit. `askIss` false leaves the ISS
+ * passes out of this build: the coordinator spaces ARISS requests itself when there is no edge cache.
  */
 export async function buildDay(
   date: string,
   now: Date,
   apiKey: string | undefined,
   prev: Day | null = null,
+  { askIss = true } = {},
 ): Promise<Day> {
   const stored = prev?.date === date ? prev : null;
-  const missing = (key: Section) => shown(key) && !filled(stored?.[key]);
+  const missing = (key: Section) => shown(key) && !filled(stored?.[key]) && (key !== "iss" || askIss);
   const fetchIf = <T>(key: Section, fetch: () => Promise<T>) => (missing(key) ? fetch() : Promise.resolve(null));
   const have = stored?.pictures ?? [];
   // one feed holds all four, so it is asked only while one the page shows is missing
