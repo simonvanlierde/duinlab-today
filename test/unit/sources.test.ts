@@ -408,6 +408,8 @@ describe("parsers", () => {
     ],
     ["a missing page", { query: { pages: [{ title: "x", missing: true }] } }, null],
     ["a template left in the quote", wikitext("Hello {{sic}} there"), null],
+    ["an unclosed link", wikitext("Hello [[world there"), null],
+    ["a nested link", wikitext("See [[w:Music|the [[big]] music]]"), null],
     ["a quote too long for the page", wikitext("word ".repeat(100)), null],
     ["no author", wikitext("Be brief.", ""), null],
   ])("Wikiquote with %s", (_, body, text) => {
