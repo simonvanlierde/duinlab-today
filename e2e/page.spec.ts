@@ -866,6 +866,11 @@ test.describe("without JavaScript", () => {
     await expect(links.first()).toHaveAttribute("href", /^https:/);
     await expect(page.locator(".quiz-static details")).not.toHaveCount(0);
   });
+  test("the quiz credit is a 44px target", async ({ page }) => {
+    await page.goto("/");
+    const box = await page.locator("section.quiz p.src a").boundingBox();
+    expect(box?.height).toBeGreaterThanOrEqual(44);
+  });
 });
 
 test("public pages share their own title and description with the site card", async ({ page }) => {

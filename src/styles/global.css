@@ -1066,6 +1066,12 @@ html:has(.picture-viewer[open]) {
   margin-right: 4px;
 }
 
+/* the quiz credit without JavaScript: a 44px target without a taller line */
+.quiz p.src a {
+  display: inline-block;
+  padding-block: 12px;
+  margin-block: -12px;
+}
 .quiz-static li + li {
   margin-top: 10px;
 }
