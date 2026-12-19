@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deadline, decodeEntities, safe, stripTags } from "../../src/lib/util";
+import { deadline, decodeEntities, httpsUrl, safe, stripTags } from "../../src/lib/util";
 
 describe("decodeEntities", () => {
   it.each(["Beyoncé ©", "Beyonc&eacute; &copy;", "Beyonc&#233; &#169;", "Beyonc&#xE9; &#xA9;"])(
@@ -64,5 +64,18 @@ describe("source logging", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await deadline(Promise.resolve(1), 50, "met")).toBe(1);
     expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+describe("httpsUrl", () => {
+  it.each(["", undefined, "http://example.org/a", "javascript:alert(1)", "//example.org/a", "not a url"])(
+    "rejects %j",
+    (s) => {
+      expect(httpsUrl(s)).toBeUndefined();
+    },
+  );
+
+  it("keeps an https URL as it is", () => {
+    expect(httpsUrl("https://example.org/a?b=1&c=2")).toBe("https://example.org/a?b=1&c=2");
   });
 });
