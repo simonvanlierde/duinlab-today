@@ -7,9 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 Before you upgrade:
 
-- A job that writes `rain/v1` to KV must add `lat` and `lon`, the coordinates the nowcast is for. The Worker now drops a feed without them, or one more than 0.005 degrees from the configured place, and falls back to Buienradar.
-- Add `content.featured`, `content.didYouKnow` and `content.onThisDay` to an existing `site.toml`.
-- Don't deploy across midnight in the configured time zone. The default Hague configuration renames its daily store, and the day in progress carries over through the KV mirror.
+- **Breaking:** A job that writes `rain/v1` to KV must add `lat` and `lon`, the coordinates the nowcast is for. The Worker now drops a feed without them, or one more than 0.005 degrees from the configured place, and falls back to Buienradar.
+- **Breaking:** Add `content.featured`, `content.didYouKnow` and `content.onThisDay` to an existing `site.toml`.
+- If you run the default Hague configuration, don't deploy across midnight in its time zone. It renames its daily store, and the day in progress carries over through the KV mirror.
 - A deployment older than 0.1.0 must upgrade through 0.2.0 first, or it loses its published day.
 
 ### Added

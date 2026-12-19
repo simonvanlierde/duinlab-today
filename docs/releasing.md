@@ -35,7 +35,7 @@ Before a release, check a changed profile's local date, clock, weather and omitt
 
 The release ships a website, so it attaches no build. From v0.3.0 on it attaches a CycloneDX SBOM of the locked
 runtime dependencies, `duinlab-today-ts-X.Y.Z.cdx.json`, with a signed provenance attestation in
-`duinlab-today-ts-X.Y.Z.cdx.json.intoto.jsonl`. To check the SBOM, download both files and run:
+`duinlab-today-ts-X.Y.Z.cdx.json.intoto.jsonl`. To check the SBOM, download both files and run this, with your release's version in place of 0.3.0:
 
 ```sh
 gh attestation verify duinlab-today-ts-0.3.0.cdx.json \
