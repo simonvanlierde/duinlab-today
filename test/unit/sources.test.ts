@@ -821,6 +821,19 @@ describe("pictures", () => {
     expect(await run(1, true)).toEqual({ picture: null, asked: [second.asked[0]] });
   });
 
+  it("asks the Met for one object at a time until one is usable", async () => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const objects: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (!url.includes("/objects/")) return fixture(url);
+      objects.push(url);
+      return objects.length === 1 ? json({ ...metObject, isPublicDomain: false }) : fixture(url);
+    });
+    expect(await fetchMet("2026-11-06")).toMatchObject({ kind: "met" });
+    expect(objects).toEqual([10065, 10127].map((id) => expect.stringMatching(new RegExp(`/objects/${id}$`))));
+  });
+
   it("lets each source fail or hang on its own", async () => {
     stubFetch(false);
     expect((await fetchPictures("2026-11-06", "k")).map((p) => p.kind)).toEqual(["met", "cleveland", "wellcome"]);

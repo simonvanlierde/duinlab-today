@@ -51,9 +51,12 @@ export const fetchMet = (date: string) =>
       const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
         `${MET_SEARCH}&offset=${Math.floor(rand() * total)}&limit=${MET_TRIES}`,
       );
-      const objects = await Promise.all(
-        (objectIDs ?? []).map((id) => safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`))),
-      );
-      return firstPicture(objects, parseMet);
+      // one at a time: the first object is usually the picture, and each fetch is a subrequest
+      for (const id of objectIDs ?? []) {
+        const object = await safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`));
+        const picture = firstPicture([object], parseMet);
+        if (picture) return picture;
+      }
+      return null;
     });
   });
