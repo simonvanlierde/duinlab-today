@@ -1100,5 +1100,7 @@ test("a first visit to the front page on a phone stays under its byte budget", a
   });
   await page.goto("/", { waitUntil: "networkidle" });
   const total = (await Promise.all(sizes)).reduce((a, b) => a + b, 0);
+  // a broken filter would count nothing and pass
+  expect(total, `${total} bytes`).toBeGreaterThan(50_000);
   expect(total, `${total} bytes`).toBeLessThan(WEIGHT_BUDGET);
 });
