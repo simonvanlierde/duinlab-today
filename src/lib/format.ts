@@ -2,7 +2,7 @@ import { site } from "./config";
 // Plain text for the page: times, dates and the weather and sun lines.
 import { localDay, shift } from "./day";
 import { sunPasses, sunTimes } from "./sun";
-import type { Aurora, Sun, Today, Warning, Weather } from "./types";
+import type { Aurora, Moon, Sun, Today, Warning, Weather } from "./types";
 
 const TZ = site.location.timezone;
 
@@ -94,6 +94,18 @@ export function sunLines(day: Pick<Today, "date" | "sun">) {
     daylight: daylight(day.sun, sunTimes(shift(day.date, -1))),
     nextSunrise: clock(sunTimes(shift(day.date, 1)).sunrise),
   };
+}
+
+/**
+ * The almanac's moonrise and moonset lines, each with its local time, or none at all when the
+ * day's moon calculation failed: "No moonrise today" would then be a guess.
+ */
+export function moonLines(moon: Moon | null): { text: string; at: string | null }[] {
+  if (!moon) return [];
+  return [
+    moon.rise ? { text: "Moonrise", at: clock(moon.rise) } : { text: "No moonrise today", at: null },
+    moon.set ? { text: "Moonset", at: clock(moon.set) } : { text: "No moonset today", at: null },
+  ];
 }
 
 /** "Today", "Tomorrow" or the short weekday ("Thu") of `day`, seen from `today` (both YYYY-MM-DD). */

@@ -42,6 +42,7 @@ vi.mock("../../src/lib/cache", async (original) => ({
 const { buildDay } = await import("../../src/lib/build");
 const { getToday } = await import("../../src/lib/today");
 const { planetPositions, planetsTonight } = await import("../../src/lib/planets");
+const { moonLines } = await import("../../src/lib/format");
 
 const DATE = "2026-11-10";
 /** A day as the coordinator returns it, with every source down. */
@@ -50,11 +51,11 @@ const offlineDay = async () => {
   return buildDay(DATE, new Date(`${DATE}T08:00:00Z`), undefined);
 };
 
-/** What index.astro works out per request: the day, then the planets trimmed to now. */
+/** What index.astro works out per request: the day, the planets trimmed to now, the moon's lines. */
 async function frontPage(now: Date) {
   const today = await getToday(now);
   const positions = planetPositions(now);
-  return { today, tonight: planetsTonight(today.planets, now, positions) };
+  return { today, tonight: planetsTonight(today.planets, now, positions), moon: moonLines(today.moon) };
 }
 
 beforeEach(() => {
@@ -71,10 +72,17 @@ describe("the front page's astronomy", () => {
   ])("runs no search for a day built with it (%s)", async (_, at) => {
     stored.day = await offlineDay();
     searches.count = 0;
-    const { today, tonight } = await frontPage(new Date(at));
+    const { today, tonight, moon } = await frontPage(new Date(at));
     expect(searches.count).toBe(0);
     expect(today.moon?.rise ?? today.moon?.set).toBeTruthy();
+    expect(moon.map((l) => l.text)).toEqual([expect.stringMatching(/moonrise/i), expect.stringMatching(/moonset/i)]);
     expect(tonight.every((p) => p.line.startsWith(p.name))).toBe(true);
+  });
+
+  it("renders without the moon's lines when its calculation failed", async () => {
+    stored.day = { ...(await offlineDay()), moon: null };
+    const { moon } = await frontPage(new Date(`${DATE}T20:00:00Z`));
+    expect(moon).toEqual([]);
   });
 
   it("is not worked out in the page itself", () => {

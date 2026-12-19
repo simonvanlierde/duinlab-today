@@ -155,7 +155,10 @@ describe("canonical day publication", () => {
   ])("rebuilds instead of adopting a KV mirror day with %s", async (_, planted) => {
     store.set(KEY, JSON.stringify(planted));
     buildDay.mockResolvedValue(day("replacement"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect((await refreshDay(NOW)).quiz).toEqual(day("replacement").quiz);
+    expect(warn).toHaveBeenCalledWith({ msg: "kv mirror rejected", date: "2026-11-10" });
+    warn.mockRestore();
     expect(durable.get("day")).toMatchObject({ date: "2026-11-10", quiz: day("replacement").quiz });
     expect(storage.put).not.toHaveBeenCalledWith("day", planted);
   });

@@ -981,12 +981,15 @@ describe("pictures", () => {
     expect((await fetchPictures("2026-11-06", "k")).map((p) => p.kind)).toEqual(["met", "cleveland", "wellcome"]);
     vi.stubGlobal("fetch", async () => new Response("", { status: 500 }));
     expect(await fetchPictures("2026-11-06", "k")).toEqual([]);
-    // APOD hangs: the others come back once the deadline passes
+    // APOD hangs: the others come back once the deadline passes, and APOD is logged as late
     vi.stubGlobal("fetch", async (url: string) => {
       if (new URL(url).host === "api.nasa.gov") return new Promise<Response>(() => {});
       return new Response("", { status: 500 });
     });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect(await fetchPictures("2026-11-06", "k", [], 50)).toEqual([]);
+    expect(warn).toHaveBeenCalledWith({ msg: "source late", source: "apod" });
+    warn.mockRestore();
   });
 
   it("shows a stored day's pictures in the configured order", () => {
@@ -1133,6 +1136,15 @@ describe("day assembly and cache", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("builds without a cache, quietly, once per call", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const build = vi.fn(async () => 1);
+    expect(await cached(undefined, "none", build, () => ({ ttl: 60, stale: 0 }), vi.fn())).toBe(1);
+    expect(build).toHaveBeenCalledTimes(1);
+    expect(warn).not.toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it("logs a cache that can't be read and builds the value instead", async () => {
