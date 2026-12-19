@@ -156,6 +156,7 @@ midnight to the next dawn. The passes are fixed then: later runs don't work them
 | Cache API | `<site url>/__cache/<configKey>/recipes` | Fresh 3 hours, then stale for 6 hours | `cached` in `getToday` | `getToday` |
 | Cache API | `<site url>/__cache/<configKey>/kp` | Fresh 3 hours, then stale for 6 hours | `cached` in `getToday` | `getToday`, unless the latitude never sees aurora |
 | Cache API | `<site url>/__cache/<configKey>/warnings` | Fresh 10 minutes, then stale for 1 hour. A warning past its end is dropped on read | `cached` in `getToday` | `getToday`, when `warnings = "nws"` |
+| Cache API | `<site url>/__cache/<configKey>/iss-tle` | 2 hours, a failure too, never stale | `cached` in `fetchIss` | `buildDay`, while the day has no space station passes |
 | Browser `localStorage` | `today.games.v1` | Until the visitor clears it | The games island | The games island, the boot script, the end-of-paper line (CSS, through `data-whiteout`) |
 | Browser `localStorage` | `today.quiz.v1` | Until the visitor clears it | The quiz island | The quiz island, the end-of-paper line (CSS, through `data-quiz-done`) |
 | Browser `localStorage` | `today.sunrise.v1` | Until the visitor clears it | The boot script | The boot script |
@@ -163,7 +164,8 @@ midnight to the next dawn. The passes are fixed then: later runs don't work them
 Notes on the table:
 
 - A failed fetch through `cached` is kept for 1 minute and never served stale, so a source that is
-  down is not asked on every view.
+  down is not asked on every view. The exception is `iss-tle`: a failure is kept 2 hours like an
+  answer, so a day without its passes asks ARISS at most 12 times a day.
 - `configKey` is a hash of the location only (latitude, longitude, time zone), so a change to the
   content settings keeps the stored day and its quiz. The Hague maps to the key its days had before
   that change, in `scripts/site-config.mjs`. A preview build appends its own suffix.
@@ -189,7 +191,7 @@ The e2e tests and pull request previews never call a live source. Both answer fr
   `src/lib/preview-fixtures.ts` inside the Worker.
 
 [DEVELOPMENT.md](../DEVELOPMENT.md#browser-tests) has the commands. [AGENTS.md](../AGENTS.md) has the
-rules for a new source's fixture and for the date-dependent sky tests.
+rules for a new source's fixture and for the fixed e2e clock.
 
 ## The boot script
 
