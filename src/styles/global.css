@@ -1164,7 +1164,10 @@ summary {
 
 .occasion a {
   display: inline-block;
-  min-height: 24px; /* a target the sun, moon or a star may overlap */
+  /* a 44px target without a taller line; the sun, moon and star stack above it and keep their taps */
+  padding-block: 12px;
+  margin-block: -12px;
+  min-height: 48px; /* keeps the 24px line it had before the padding */
 }
 .occasion {
   margin-top: 4px;

@@ -80,6 +80,7 @@ Before you upgrade:
 - A day stored before a configuration change shows its pictures in the new `content.pictures` order and leaves out tides and events once they are turned off.
 - The `/today.json` docs describe `generatedAt` as the time of the last build or rebuild, which it always was, and `pictures` as one per configured source.
 - A planet's name in the night sky is 13 px, up from 11 px, the size of the page's other labels.
+- The occasion line under the date and the quiz's source credit are 44 px touch targets, up from 22 to 24 px. The text stays where it was.
 - A solar eclipse that covers less than a tenth of the sun no longer gets an occasion line asking for eclipse glasses, such as the barely-there one in The Hague on 20 March 2034.
 - An eclipse on a holiday joins the holiday's line instead of being left out, so the total lunar eclipse on New Year's Eve 2028 shows. The countdown before an eclipse names the eclipse, not the full moon or meteor peak on the same day.
 - A Wikiquote author shows without the disambiguator of their Wikiquote page title: "Mike Scott", not "Mike Scott (Scottish musician)".

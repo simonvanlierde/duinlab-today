@@ -226,6 +226,11 @@ const score = $derived(picks.filter((p, i) => p !== null && p === quiz.questions
 		min-height: 44px;
 		margin-top: 4px;
 	}
+	/* a 44px target without a taller line */
+	.quiz-foot .src {
+		padding-block: 12px;
+		margin-block: -12px;
+	}
 	.next {
 		min-height: 44px;
 		padding: 0 4px;

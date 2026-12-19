@@ -803,12 +803,15 @@ for (const width of [0, 1150])
     });
   }
 
-test("no horizontal scroll and 44px game rows", async ({ page }) => {
+test("no horizontal scroll and 44px game rows and standalone links", async ({ page }) => {
   await page.goto("/");
   const wide = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
   expect(wide).toBe(false);
-  for (const h of await page.locator(".games .name").evaluateAll((e) => e.map((x) => x.getBoundingClientRect().height)))
-    expect(h).toBeGreaterThanOrEqual(44);
+  for (const target of [".games .name", ".occasion a", ".quiz-foot a.src"]) {
+    const heights = await page.locator(target).evaluateAll((e) => e.map((x) => x.getBoundingClientRect().height));
+    expect(heights.length, target).toBeGreaterThan(0);
+    for (const h of heights) expect(h, target).toBeGreaterThanOrEqual(44);
+  }
 });
 
 // WCAG 1.4.10 reflow: 320 CSS px wide with no sideways scrolling.
