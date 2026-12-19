@@ -41,7 +41,7 @@ export function imageSources(url: string, width?: number | null, height?: number
     return { src: url };
   }
 
-  // NASA's feed links the original, up to 5 MB at about 4000 px, under /dynamicimage/ with its
+  // NASA's feed links the original, several MB at 4000 px or more, under /dynamicimage/ with its
   // size in `w` and `h`, or under /content/dam/, which ignores `w`; the resizer serves that file
   // as /dynamicimage/assets/<the rest>
   const dam = u.pathname.startsWith("/content/dam/");
