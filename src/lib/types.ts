@@ -1,6 +1,6 @@
 // The day's data, as rendered by the page and served at /today.json. When a source fails its
-// section is dropped: `didYouKnow` and `pictures` are [], and onThisDay, featured, word, quote, quiz,
-// tides, events, weather and sea are null. Instants are ISO strings (`generatedAt` and `fetchedAt` in UTC, `sun`
+// section is dropped: `didYouKnow` and `pictures` are [], and onThisDay, featured, word, quote,
+// quiz, tides, events, iss, weather and sea are null. `moon` is null only when its calculation fails. Instants are ISO strings (`generatedAt` and `fetchedAt` in UTC, `sun`
 // with the configured time-zone offset); `rainNext2h` times are bare HH:MM on that local clock.
 
 import type { PictureKind } from "./picture-sources";
@@ -253,13 +253,16 @@ export interface Today {
   date: string;
   /** ISO instant of the day's last build or rebuild; a day is rebuilt while a section is missing. */
   generatedAt: string;
+  /** ISO instant of the last build or rebuild that changed the content; absent on a day stored before it was added. */
+  changedAt?: string;
   sun: Sun;
-  moon: Moon;
+  /** Null when its calculation failed. */
+  moon: Moon | null;
   /** Null when no occasion falls in the next 10 days. */
   occasion: OccasionLine | null;
-  /** The night ending on this morning, then the night starting this evening. */
+  /** The night ending on this morning, then the night starting this evening; [] when their calculation failed. */
   planets: PlanetNight[];
-  /** ISS passes from local midnight to the next dawn, from a TLE of `epoch`; `passes` is [] when none is visible or the TLE is over 3 days old. */
+  /** ISS passes from local midnight to the next dawn, from a TLE of `epoch`; `passes` is [] when none is visible. Null when the orbit fetch failed or its TLE was over 3 days old. */
   iss: { epoch: string; passes: IssPass[] } | null;
   /** One per configured source, in the order of PICTURE_ORDER; [] when every source failed. */
   pictures: Picture[];

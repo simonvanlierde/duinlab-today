@@ -1,6 +1,6 @@
 import { env, waitUntil } from "cloudflare:workers";
-import { astronomy, configured, type Day } from "./build";
-import { cached } from "./cache";
+import { configured, type Day } from "./build";
+import { cached, edgeCache } from "./cache";
 import { configKey, site } from "./config";
 import { now as clockNow, localDay, shift } from "./day";
 import { games } from "./games";
@@ -49,13 +49,11 @@ export async function getDays(now: Date = clockNow()): Promise<Day[]> {
 async function readKv<T>(key: string, cacheTtl: number): Promise<T | null> {
   try {
     return await env.DAYS.get<T>(key, { type: "json", cacheTtl });
-  } catch {
+  } catch (error) {
+    logWarn("kv read failed", { source: key, error });
     return null;
   }
 }
-
-/** The Workers cache every request shares. */
-const edgeCache = () => (caches as unknown as { default: Cache }).default;
 
 /**
  * Today, or a 503 the page can return as is. The first read of a day can fail on KV or the
@@ -142,17 +140,14 @@ export async function getToday(now: Date = clockNow(), timing?: Timing): Promise
     ).then(done("cache")),
   ]);
   // games are static: added here so a change to the list shows without waiting for midnight
-  // NOTE: a day stored before the astronomy moved into the build lacks it, so it is worked out
-  // per request for that day; removable once such days are past their 2-day retention.
-  const sky = day.planets ? day : { ...day, ...astronomy(day.date) };
   return {
-    ...sky,
+    ...day,
     events: site.content.events ? withAgenda(day.events, agenda, day.date) : null,
     games,
     weather: withKnmiRain(weather, knmiRain, now),
     sea,
     recipes,
-    aurora: auroraTonight(kp, sky.planets, now),
+    aurora: auroraTonight(kp, day.planets, now),
     warnings: activeWarnings(warnings, now),
   };
 }

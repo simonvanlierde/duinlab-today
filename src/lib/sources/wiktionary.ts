@@ -47,7 +47,14 @@ export function parseWord(atom: string, date: string): Word | null {
   };
 }
 
+// null until the feed has the date's entry, at 00:00 UTC: the day retries
 export const fetchWord = (date: string) =>
-  safe("wiktionary", async () =>
-    parseWord(await getText("https://en.wiktionary.org/w/api.php?action=featuredfeed&feed=wotd&feedformat=atom"), date),
+  safe(
+    "wiktionary",
+    async () =>
+      parseWord(
+        await getText("https://en.wiktionary.org/w/api.php?action=featuredfeed&feed=wotd&feedformat=atom"),
+        date,
+      ),
+    { emptyOk: true },
   );

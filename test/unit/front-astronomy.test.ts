@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Day } from "../../src/lib/build";
 
 // Every astronomy-engine search the day's astronomy uses (moon-times.ts, sky-events.ts), counted.
 const SEARCHES = [
@@ -35,11 +34,15 @@ vi.mock("cloudflare:workers", () => ({
   waitUntil: () => {},
   DurableObject: class {},
 }));
-vi.mock("../../src/lib/cache", () => ({ cached: async (_c: unknown, key: string) => (key === "recipes" ? [] : null) }));
+vi.mock("../../src/lib/cache", async (original) => ({
+  ...(await original<typeof import("../../src/lib/cache")>()),
+  cached: async (_c: unknown, key: string) => (key === "recipes" ? [] : null),
+}));
 
-const { astronomy, buildDay } = await import("../../src/lib/build");
+const { buildDay } = await import("../../src/lib/build");
 const { getToday } = await import("../../src/lib/today");
 const { planetPositions, planetsTonight } = await import("../../src/lib/planets");
+const { moonLines } = await import("../../src/lib/format");
 
 const DATE = "2026-11-10";
 /** A day as the coordinator returns it, with every source down. */
@@ -48,11 +51,11 @@ const offlineDay = async () => {
   return buildDay(DATE, new Date(`${DATE}T08:00:00Z`), undefined);
 };
 
-/** What index.astro works out per request: the day, then the planets trimmed to now. */
+/** What index.astro works out per request: the day, the planets trimmed to now, the moon's lines. */
 async function frontPage(now: Date) {
   const today = await getToday(now);
   const positions = planetPositions(now);
-  return { today, tonight: planetsTonight(today.planets, now, positions) };
+  return { today, tonight: planetsTonight(today.planets, now, positions), moon: moonLines(today.moon) };
 }
 
 beforeEach(() => {
@@ -69,19 +72,17 @@ describe("the front page's astronomy", () => {
   ])("runs no search for a day built with it (%s)", async (_, at) => {
     stored.day = await offlineDay();
     searches.count = 0;
-    const { today, tonight } = await frontPage(new Date(at));
+    const { today, tonight, moon } = await frontPage(new Date(at));
     expect(searches.count).toBe(0);
-    expect(today.moon.rise ?? today.moon.set).toBeTruthy();
+    expect(today.moon?.rise ?? today.moon?.set).toBeTruthy();
+    expect(moon.map((l) => l.text)).toEqual([expect.stringMatching(/moonrise/i), expect.stringMatching(/moonset/i)]);
     expect(tonight.every((p) => p.line.startsWith(p.name))).toBe(true);
   });
 
-  it("works it out per request for a day stored before it moved into the build", async () => {
-    const { occasion: _o, planets: _p, ...old } = await offlineDay();
-    stored.day = { ...old, moon: { phase: old.moon.phase, name: old.moon.name } } as unknown as Day;
-    searches.count = 0;
-    const { today } = await frontPage(new Date(`${DATE}T20:00:00Z`));
-    expect(searches.count).toBeGreaterThan(0);
-    expect(today).toMatchObject(astronomy(DATE));
+  it("renders without the moon's lines when its calculation failed", async () => {
+    stored.day = { ...(await offlineDay()), moon: null };
+    const { moon } = await frontPage(new Date(`${DATE}T20:00:00Z`));
+    expect(moon).toEqual([]);
   });
 
   it("is not worked out in the page itself", () => {

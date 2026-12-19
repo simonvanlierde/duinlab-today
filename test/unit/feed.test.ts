@@ -52,7 +52,12 @@ const day = (date: string, title: string): Day =>
   }) as unknown as Day;
 
 describe("the Atom feed", () => {
-  const today = day("2026-12-11", "Rock & <roll>");
+  // today was retried at 06:00 with nothing new; yesterday was stored before changedAt existed
+  const today = {
+    ...day("2026-12-11", "Rock & <roll>"),
+    generatedAt: "2026-12-11T06:00:00.000Z",
+    changedAt: "2026-12-11T00:31:00.000Z",
+  };
   const yesterday = { ...day("2026-12-10", "Plain"), featured: null, pictures: [] } as Day;
   const feed = parse(atomFeed([today, yesterday]));
 
@@ -78,7 +83,7 @@ describe("the Atom feed", () => {
       `tag:${host},2026:${configKey}/2026-12-10`,
     ]);
     expect(entries.map((e) => one(e, "title").text)).toEqual(["Friday 11 December 2026", "Thursday 10 December 2026"]);
-    expect(entries.map((e) => one(e, "updated").text)).toEqual([today.generatedAt, yesterday.generatedAt]);
+    expect(entries.map((e) => one(e, "updated").text)).toEqual([today.changedAt, yesterday.generatedAt]);
     expect(entries.map((e) => one(e, "link").attributes.href)).toEqual([`${site.site.url}/`, `${site.site.url}/`]);
   });
 

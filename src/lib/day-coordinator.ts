@@ -1,7 +1,9 @@
 import { DurableObject, type env } from "cloudflare:workers";
 import { allFailed, buildDay, configured, type Day, incomplete } from "./build";
+import { edgeCache } from "./cache";
 import { configKey } from "./config";
 import { localDay, localMidnight, onRealClock, shift } from "./day";
+import { TLE_RETRY_MS } from "./sources/iss";
 import { httpsUrl, logWarn } from "./util";
 
 const keyFor = (date: string) => `day/v3/${configKey}/${date}`;
@@ -18,17 +20,33 @@ const linksSafe = (value: unknown): boolean =>
           /^url$|Url$/.test(key) && typeof v === "string" ? !!httpsUrl(v) : linksSafe(v),
         );
 
-/** The mirror's copy of `date`, or null when it is for another date, lacks its sections or carries an unsafe link. */
+/**
+ * The mirror's copy of `date`, or null when it is for another date, lacks a part every render
+ * reads (the sun's four times, planets, pictures, Did you know, a quiz's questions and credit
+ * link) or carries an unsafe link. A day adopted here is served until its alarm two days on, so
+ * one that can't render would break the page.
+ */
 const mirrorDay = (value: unknown, date: string): Day | null => {
   const d = value as Day | null;
-  return d?.date === date && Array.isArray(d.pictures) && Array.isArray(d.didYouKnow) && linksSafe(d) ? d : null;
+  return d?.date === date &&
+    (["dawn", "sunrise", "sunset", "dusk"] as const).every((k) => typeof d.sun?.[k] === "string") &&
+    (d.quiz == null || (Array.isArray(d.quiz.questions) && typeof d.quiz.credit?.url === "string")) &&
+    Array.isArray(d.planets) &&
+    Array.isArray(d.pictures) &&
+    Array.isArray(d.didYouKnow) &&
+    linksSafe(d)
+    ? d
+    : null;
 };
 
 /** The same day apart from when it was built. */
 const sameContent = (a: Day, b: Day) =>
-  JSON.stringify({ ...a, generatedAt: "" }) === JSON.stringify({ ...b, generatedAt: "" });
+  JSON.stringify({ ...a, generatedAt: "", changedAt: "" }) === JSON.stringify({ ...b, generatedAt: "", changedAt: "" });
 
-/** One durable owner publishes each day; requests never read the eventually consistent mirror. */
+/**
+ * One durable owner publishes each day. Requests reach the eventually consistent KV mirror only
+ * through it, and only while it has no day stored.
+ */
 export class DayCoordinator extends DurableObject<typeof env> {
   private building?: Promise<Day>;
 
@@ -79,11 +97,25 @@ export class DayCoordinator extends DurableObject<typeof env> {
     const prev = await this.read(date);
     // a request that lost the race to an earlier rebuild gets the same fitted day as a read
     if (prev && !incomplete(prev, !!this.env.NASA_API_KEY)) return configured(prev);
-    const day = await buildDay(date, now, this.env.NASA_API_KEY, prev);
+    // The ISS source spaces its ARISS requests through the edge cache. Where a build finds none,
+    // the last attempt is kept in this object's storage instead. It outlives an all-failed day's
+    // one-minute expiry; the next date's object starts without it and asks again (accepted).
+    const cacheless = !edgeCache();
+    const issAt = cacheless ? await this.ctx.storage.get<number>("issAt") : undefined;
+    const askIss = !(Date.now() - (issAt ?? 0) < TLE_RETRY_MS);
+    if (cacheless && askIss) {
+      // logged with the ARISS request it spaces, so at most 12 times a day
+      if (navigator.userAgent === "Cloudflare-Workers") logWarn("edge cache missing", { date });
+      await this.ctx.storage.put("issAt", Date.now());
+    }
+    const built = await buildDay(date, now, this.env.NASA_API_KEY, prev, { askIss });
+    const changed = !prev || !sameContent(prev, built);
+    // a day stored before changedAt existed falls back to its build time
+    const day = { ...built, changedAt: changed ? built.generatedAt : (prev.changedAt ?? prev.generatedAt) };
     // Persist before returning a quiz, so a restart cannot publish a different one. The new
     // generatedAt is always stored, as it spaces the retries, but a retry that found nothing
     // new skips the KV write: the free plan allows 1,000 a day.
-    await this.save(day, !prev || !sameContent(prev, day));
+    await this.save(day, changed);
     return day;
   }
 
@@ -106,6 +138,9 @@ export class DayCoordinator extends DurableObject<typeof env> {
   }
 
   async alarm(): Promise<void> {
-    await this.ctx.storage.deleteAll();
+    // an all-failed day expires after a minute: keep issAt, or a full outage asks ARISS every minute
+    const day = await this.ctx.storage.get<Day>("day");
+    if (day && allFailed(day)) await this.ctx.storage.delete("day");
+    else await this.ctx.storage.deleteAll();
   }
 }

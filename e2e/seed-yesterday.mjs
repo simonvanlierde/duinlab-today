@@ -25,6 +25,7 @@ const day = {
     dusk: `${date}T17:08:00+01:00`,
   },
   moon: { phase: 0.6, name: "waning gibbous" },
+  planets: [],
   pictures: [
     {
       kind: "met",

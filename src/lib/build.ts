@@ -1,4 +1,5 @@
 import { type SiteConfig, site } from "./config";
+import { localMidnight } from "./day";
 import { moonTimes } from "./moon-times";
 import { occasionLine } from "./occasions";
 import { planetNights } from "./planets";
@@ -12,6 +13,7 @@ import { fetchWikipedia } from "./sources/wikipedia";
 import { fetchWord } from "./sources/wiktionary";
 import { moonAt, sunTimes } from "./sun";
 import type { Today } from "./types";
+import { logWarn } from "./util";
 
 /** The day's sources, fetched in parallel, each failing on its own. Weather, sea, recipes, games, aurora and warnings are added on read. */
 export type Day = Omit<Today, "weather" | "sea" | "recipes" | "games" | "aurora" | "warnings">;
@@ -20,7 +22,8 @@ type Section = "didYouKnow" | "onThisDay" | "featured" | "word" | "quote" | "qui
 
 /**
  * The sections a source supplies, each with the content setting that shows it (null: always
- * shown). `sun` and `moon` are computed and always present.
+ * shown). `sun` is computed and always present; the moon, occasion and planets come from
+ * `astronomy`.
  */
 const SECTIONS: Record<Section, keyof SiteConfig["content"] | null> = {
   didYouKnow: "didYouKnow",
@@ -46,16 +49,18 @@ const hidden = (key: Section) => (key === "didYouKnow" ? [] : null);
 /**
  * A rebuild passes the stored day as `prev`: every section and picture it already has is kept,
  * so the quiz never changes under someone halfway through it, and only the missing ones are
- * fetched, since asking a source again wastes its rate limit.
+ * fetched, since asking a source again wastes its rate limit. `askIss` false leaves the ISS
+ * passes out of this build: the coordinator spaces ARISS requests itself when there is no edge cache.
  */
 export async function buildDay(
   date: string,
   now: Date,
   apiKey: string | undefined,
   prev: Day | null = null,
+  { askIss = true } = {},
 ): Promise<Day> {
   const stored = prev?.date === date ? prev : null;
-  const missing = (key: Section) => shown(key) && !filled(stored?.[key]);
+  const missing = (key: Section) => shown(key) && !filled(stored?.[key]) && (key !== "iss" || askIss);
   const fetchIf = <T>(key: Section, fetch: () => Promise<T>) => (missing(key) ? fetch() : Promise.resolve(null));
   const have = stored?.pictures ?? [];
   // one feed holds all four, so it is asked only while one the page shows is missing
@@ -99,15 +104,33 @@ export async function buildDay(
   });
 }
 
+/** `run()`, or `fallback` with a warning when it throws: a failed search costs its own section, not the day. */
+function part<T>(name: string, date: string, run: () => T, fallback: T): T {
+  try {
+    return run();
+  } catch (error) {
+    logWarn("astronomy failed", { source: name, date, error });
+    return fallback;
+  }
+}
+
 /**
  * The day's moon, occasion line and planet nights. Their astronomy-engine searches take
  * milliseconds warm and up to seconds cold, too much CPU per request, so they run once per day.
+ * A part that fails is not retried: the calculation depends only on the date and place, so it
+ * would fail the same way again. The moon phase is taken at local midnight plus 12 hours, an
+ * hour off noon on the two days the clocks change.
  */
 export function astronomy(date: string): Pick<Day, "moon" | "occasion" | "planets"> {
   return {
-    moon: { ...moonAt(new Date(`${date}T12:00:00Z`)), ...moonTimes(date) },
-    occasion: occasionLine(date),
-    planets: planetNights(date),
+    moon: part(
+      "moon",
+      date,
+      () => ({ ...moonAt(new Date(localMidnight(date) + 12 * 60 * 60 * 1000)), ...moonTimes(date) }),
+      null,
+    ),
+    occasion: part("occasion", date, () => occasionLine(date), null),
+    planets: part("planets", date, () => planetNights(date), []),
   };
 }
 

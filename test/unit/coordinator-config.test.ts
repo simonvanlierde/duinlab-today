@@ -10,6 +10,7 @@ vi.mock("../../src/lib/config", () => ({
   configKey: "sydney",
 }));
 vi.mock("../../src/lib/build", () => ({ allFailed: () => false }));
+vi.mock("../../src/lib/sources/iss", () => ({ TLE_RETRY_MS: 0 }));
 vi.mock("cloudflare:workers", () => ({
   env: {},
   DurableObject: class {
@@ -55,7 +56,24 @@ describe("local retention boundary", () => {
         storage,
         blockConcurrencyWhile: (fn: () => Promise<unknown>) => fn(),
       } as unknown as DurableObjectState,
-      { DAYS: { get: async () => ({ date, pictures: [], didYouKnow: [] }), put: vi.fn() } } as never,
+      {
+        DAYS: {
+          get: async () => ({
+            date,
+            sun: {
+              dawn: `${date}T05:00:00Z`,
+              sunrise: `${date}T06:00:00Z`,
+              sunset: `${date}T18:00:00Z`,
+              dusk: `${date}T19:00:00Z`,
+            },
+            moon: { phase: 0.5 },
+            planets: [],
+            pictures: [],
+            didYouKnow: [],
+          }),
+          put: vi.fn(),
+        },
+      } as never,
     );
     await owner.read(date);
     expect(setAlarm).toHaveBeenCalledWith(Date.parse(boundary));

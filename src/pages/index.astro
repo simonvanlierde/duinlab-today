@@ -14,6 +14,7 @@ import {
   auroraLine,
   clock,
   longDate,
+  moonLines,
   rainLine,
   sunLines,
   temperature,
@@ -60,7 +61,7 @@ const almanac = sunLines(today);
 const planets = planetPositions(now);
 // the day carries the night's planet windows; this only trims them to now
 const tonight = planetsTonight(today.planets, now, planets);
-// a day stored before the passes were added has none
+// iss is null when the orbit fetch failed or its data was too old
 const iss = issLines(today.iss?.passes ?? [], now);
 const bodies = bodiesAt(
   today.sun,
@@ -176,8 +177,7 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 						</div>
 						<div data-almanac-body="moon" data-almanac-name="Moon">
 							<p data-moon-line>{bodies.moon.line}</p>
-							<p>{moon.rise ? <>Moonrise <b>{clock(moon.rise)}</b></> : "No moonrise today"}</p>
-							<p>{moon.set ? <>Moonset <b>{clock(moon.set)}</b></> : "No moonset today"}</p>
+							{moonLines(moon).map((l) => <p>{l.at ? <>{l.text} <b>{l.at}</b></> : l.text}</p>)}
 						</div>
 						<div data-almanac-body="star" data-almanac-name="Star" hidden={!bodies.star.show}>
 							<p data-star-line>{bodies.star.name}, {Math.round(bodies.star.alt)}° above the horizon</p>

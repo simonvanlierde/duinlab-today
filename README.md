@@ -97,10 +97,12 @@ are:
 |---|---|---|
 | `date` | the configured local day, `YYYY-MM-DD` | always present |
 | `generatedAt` | ISO instant (UTC) of the last build or rebuild, which runs while a section is missing | always present |
-| `sun`, `moon` | worked out locally; `moon.rise` and `moon.set` are `null` on a day without one | always present |
+| `changedAt` | ISO instant (UTC) of the last build or rebuild that changed the content | absent on a day stored before it was added |
+| `sun` | worked out locally: dawn, sunrise, sunset and dusk | always present |
+| `moon` | worked out locally; `moon.rise` and `moon.set` are `null` on a day without one | `null` when its calculation failed |
 | `occasion` | the line under the date (`text`, and `sky` for a sky event) | `null` when nothing falls in the next 10 days |
-| `planets` | the night ending this morning, then tonight: `dusk`, `dawn` and each planet above 5 degrees | a night's `planets` is `[]` when none is |
-| `iss` | the space station's visible passes from midnight to the next dawn, and the `epoch` of the orbit they come from | `null`; `passes` is `[]` when none is visible or the orbit is over 3 days old |
+| `planets` | the night ending this morning, then tonight: `dusk`, `dawn` and each planet above 5 degrees | `[]` when the calculation failed; a night's `planets` is `[]` when none is up |
+| `iss` | the space station's visible passes from midnight to the next dawn, and the `epoch` of the orbit they come from; `passes` is `[]` when none is visible | `null` when the orbit fetch failed or the orbit data is over 3 days old |
 | `games` | the daily games | always present |
 | `word`, `quote`, `quiz`, `weather` | objects | `null` |
 | `onThisDay`, `featured`, `tides`, `events`, `sea` | objects | `null`, also when the configuration leaves the section out |

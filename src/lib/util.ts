@@ -52,21 +52,33 @@ export function logWarn(msg: string, { error, ...fields }: { source?: string; da
   });
 }
 
-/** Runs a source; any failure (network, timeout, unexpected shape) becomes null. */
-export async function safe<T>(name: string, run: () => Promise<T | null>): Promise<T | null> {
+/**
+ * Runs a source; any failure (network, timeout, unexpected shape) becomes null. A null answer is
+ * logged as `source empty`, as for most sources it means the page or feed changed shape. A source
+ * whose null is a normal answer (clean air, a quote page not written yet) passes `emptyOk`.
+ */
+export async function safe<T>(name: string, run: () => Promise<T | null>, { emptyOk = false } = {}): Promise<T | null> {
   try {
-    return await run();
+    const value = await run();
+    if (value === null && !emptyOk) logWarn("source empty", { source: name });
+    return value;
   } catch (err) {
     logWarn("source failed", { source: name, error: err });
     return null;
   }
 }
 
-/** `work`'s answer, or null once `ms` have passed; the work itself is not cancelled. */
-export function deadline<T>(work: Promise<T | null>, ms: number): Promise<T | null> {
+/**
+ * `work`'s answer, or null once `ms` have passed; the work itself is not cancelled. With a
+ * `name` the timeout is logged as that source being late; without one it is an expected cut-off.
+ */
+export function deadline<T>(work: Promise<T | null>, ms: number, name?: string): Promise<T | null> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), ms);
+    timer = setTimeout(() => {
+      if (name) logWarn("source late", { source: name });
+      resolve(null);
+    }, ms);
   });
   return Promise.race([work, late]).finally(() => clearTimeout(timer));
 }

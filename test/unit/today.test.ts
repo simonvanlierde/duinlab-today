@@ -5,11 +5,12 @@ import { PICTURE_ORDER } from "../../src/lib/sources/picture";
 
 const store = new Map<string, string>();
 const durable = new Map<string, Day>();
+const readStore = async (key: string) => {
+  const value = store.get(key);
+  return value ? JSON.parse(value) : null;
+};
 const kv = {
-  get: vi.fn(async (key: string) => {
-    const value = store.get(key);
-    return value ? JSON.parse(value) : null;
-  }),
+  get: vi.fn(readStore),
   put: vi.fn(async (key: string, value: string) => {
     store.set(key, value);
   }),
@@ -20,6 +21,7 @@ const storage = {
     durable.set(key, value);
   }),
   setAlarm: vi.fn(async (_at: number) => {}),
+  delete: vi.fn(async (key: string) => durable.delete(key)),
   deleteAll: vi.fn(async () => durable.clear()),
   transaction: vi.fn(
     async (
@@ -44,10 +46,15 @@ vi.mock("cloudflare:workers", () => ({
     ) {}
   },
 }));
-const cached = vi.fn(async (_c: unknown, key: string): Promise<unknown> => (key === "recipes" ? [] : null));
-vi.mock("../../src/lib/cache", () => ({
-  cached: (c: unknown, key: string) => cached(c, key),
-}));
+const noFeeds = async (_c: unknown, key: string, ..._rest: unknown[]): Promise<unknown> =>
+  key === "recipes" ? [] : null;
+const cached = vi.fn(noFeeds);
+const cache = vi.hoisted(() => ({ real: undefined as unknown as typeof import("../../src/lib/cache").cached }));
+vi.mock("../../src/lib/cache", async (original) => {
+  const m = await original<typeof import("../../src/lib/cache")>();
+  cache.real = m.cached;
+  return { ...m, cached: (...args: Parameters<typeof m.cached>) => cached(...args) };
+});
 const buildDay = vi.fn();
 const build = vi.hoisted(() => ({ real: undefined as unknown as typeof import("../../src/lib/build").buildDay }));
 vi.mock("../../src/lib/build", async (importOriginal) => {
@@ -71,9 +78,17 @@ const day = (quiz: string) =>
   ({
     date: "2026-11-10",
     generatedAt: NOW.toISOString(),
+    sun: {
+      dawn: "2026-11-10T07:08:00+01:00",
+      sunrise: "2026-11-10T07:46:00+01:00",
+      sunset: "2026-11-10T16:55:00+01:00",
+      dusk: "2026-11-10T17:33:00+01:00",
+    },
+    moon: { phase: 0.5, name: "Full moon" },
+    planets: [],
     didYouKnow: [],
     pictures: [],
-    quiz: { questions: [], id: quiz },
+    quiz: { questions: [], id: quiz, credit: { name: "Open Trivia DB", url: "https://opentdb.com" } },
   }) as unknown as Day;
 const coordinator = () => {
   let pending = Promise.resolve();
@@ -102,6 +117,9 @@ beforeEach(() => {
   store.clear();
   durable.clear();
   buildDay.mockReset();
+  // a test that makes KV or a feed fail leaves it working for the next
+  kv.get.mockImplementation(readStore);
+  cached.mockImplementation(noFeeds);
   owner = coordinator();
   namespace.getByName.mockImplementation(() => owner);
 });
@@ -131,10 +149,18 @@ describe("canonical day publication", () => {
     ],
     ["another date", { ...day("planted"), date: "2026-11-09" }],
     ["no sections", { date: "2026-11-10", quiz: { id: "planted" } }],
+    ["no sun", { ...day("planted"), sun: undefined }],
+    ["a sun without its sunrise", { ...day("planted"), sun: { ...day("planted").sun, sunrise: undefined } }],
+    ["a quiz without questions", { ...day("planted"), quiz: {} }],
+    ["a quiz without a credit link", { ...day("planted"), quiz: { questions: [], id: "planted" } }],
+    ["no planets", { ...day("planted"), planets: undefined }],
   ])("rebuilds instead of adopting a KV mirror day with %s", async (_, planted) => {
     store.set(KEY, JSON.stringify(planted));
     buildDay.mockResolvedValue(day("replacement"));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     expect((await refreshDay(NOW)).quiz).toEqual(day("replacement").quiz);
+    expect(warn).toHaveBeenCalledWith({ msg: "kv mirror rejected", date: "2026-11-10" });
+    warn.mockRestore();
     expect(durable.get("day")).toMatchObject({ date: "2026-11-10", quiz: day("replacement").quiz });
     expect(storage.put).not.toHaveBeenCalledWith("day", planted);
   });
@@ -154,17 +180,24 @@ describe("canonical day publication", () => {
     expect(kv.put).not.toHaveBeenCalled();
   });
 
-  it("stores a retry that found nothing new without writing KV again", async () => {
+  it("stores a retry that found nothing new without writing KV again or moving changedAt", async () => {
+    // stored before changedAt existed: its build time stands in
     durable.set("day", day("same"));
     const later = new Date(NOW.getTime() + 15 * 60_000);
     buildDay.mockResolvedValue({ ...day("same"), generatedAt: later.toISOString() });
     await owner.refresh(later.toISOString());
-    expect(durable.get("day")?.generatedAt).toBe(later.toISOString());
+    expect(durable.get("day")).toMatchObject({ generatedAt: later.toISOString(), changedAt: NOW.toISOString() });
     expect(kv.put).not.toHaveBeenCalled();
-    // a retry that filled something is mirrored
-    buildDay.mockResolvedValue({ ...day("same"), generatedAt: later.toISOString(), word: {} });
-    await owner.refresh(later.toISOString());
+    // a retry that filled something is mirrored, and moves changedAt
+    const last = new Date(NOW.getTime() + 30 * 60_000);
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: last.toISOString(), word: {} });
+    await owner.refresh(last.toISOString());
     expect(kv.put).toHaveBeenCalledTimes(1);
+    expect(durable.get("day")).toMatchObject({ generatedAt: last.toISOString(), changedAt: last.toISOString() });
+    // and a later empty retry keeps it
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: NOW.toISOString(), word: {} });
+    await owner.refresh(NOW.toISOString());
+    expect(durable.get("day")?.changedAt).toBe(last.toISOString());
   });
 
   it("fits a complete stored day to the configuration when a refresh finds it", async () => {
@@ -228,8 +261,14 @@ describe("canonical day publication", () => {
   it("keeps an all-failed day out of the KV mirror, so a read after its alarm rebuilds", async () => {
     const failed = { ...day("none"), quiz: null } as Day;
     buildDay.mockResolvedValue(failed);
-    await getToday(NOW);
-    expect(storage.setAlarm).toHaveBeenCalledWith(expect.any(Number));
+    // the retry minute runs on the real clock: pin it to NOW
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      await getToday(NOW);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(storage.setAlarm).toHaveBeenCalledWith(NOW.getTime() + 60_000);
     expect(kv.put).not.toHaveBeenCalled();
     await owner.alarm();
     buildDay.mockResolvedValue(day("rebuilt"));
@@ -267,6 +306,48 @@ describe("canonical day publication", () => {
     expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
     expect(refill).not.toHaveBeenCalled();
     expect(buildDay).not.toHaveBeenCalled();
+  });
+
+  it("asks ARISS once in 2 hours when the build finds no edge cache, and says so with each request", async () => {
+    vi.stubGlobal("caches", undefined);
+    vi.stubGlobal("navigator", { userAgent: "Cloudflare-Workers" });
+    let asked = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      if (new URL(url).hostname === "live.ariss.org") asked++;
+      return new Response("", { status: 503 });
+    });
+    buildDay.mockImplementation(build.real);
+    cached.mockImplementation(cache.real as typeof noFeeds);
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const at = (minutes: number) => new Date(NOW.getTime() + minutes * 60_000);
+    vi.useFakeTimers({ now: NOW, toFake: ["Date"] });
+    try {
+      await owner.refresh(NOW.toISOString());
+      // every source is down, so the day is all-failed and expires after a minute
+      vi.setSystemTime(at(1));
+      await owner.alarm();
+      expect(durable.has("day")).toBe(false);
+      vi.setSystemTime(at(10));
+      await owner.refresh(at(10).toISOString());
+      expect(asked).toBe(1);
+      vi.setSystemTime(at(121));
+      await owner.refresh(at(121).toISOString());
+      expect(asked).toBe(2);
+    } finally {
+      vi.useRealTimers();
+    }
+    // once per ARISS request, not once per rebuild
+    expect(warn.mock.calls.filter(([line]) => line.msg === "edge cache missing")).toHaveLength(2);
+    warn.mockRestore();
+  });
+
+  it("refills an incomplete day built 11 minutes ago", async () => {
+    durable.set("day", { ...day("published"), generatedAt: "2026-11-10T07:49:00Z" });
+    buildOffline();
+    expect((await owner.day(NOW.toISOString())).quiz).toEqual(day("published").quiz);
+    expect(refill).toHaveBeenCalledTimes(1);
+    await refill.mock.calls[0]?.[0];
+    expect(durable.get("day")?.generatedAt).toBe(NOW.toISOString());
   });
 
   it("refills an incomplete day whose build time can't be read", async () => {
@@ -344,20 +425,15 @@ describe("canonical day publication", () => {
     expect(later.weather?.rainNext2h).toEqual([]);
     expect(later.weather?.rainCredit.name).toBe("Buienradar");
 
-    kv.get.mockImplementationOnce(async (key: string) => {
-      if (key === "rain/v1") throw new Error("KV timeout");
-      const value = store.get(key);
-      return value ? JSON.parse(value) : null;
-    });
-    // getToday reads kv.get("agenda/v1") first, then kv.get("rain/v1")
     kv.get.mockImplementation(async (key: string) => {
       if (key === "rain/v1") throw new Error("KV timeout");
-      const value = store.get(key);
-      return value ? JSON.parse(value) : null;
+      return readStore(key);
     });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fallback = await getToday(NOW);
     expect(fallback.weather?.rainCredit.name).toBe("Buienradar");
-    cached.mockImplementation(async (_c: unknown, key: string) => (key === "recipes" ? [] : null));
+    expect(warn).toHaveBeenCalledWith({ msg: "kv read failed", source: "rain/v1", error: "KV timeout" });
+    warn.mockRestore();
   });
 });
 

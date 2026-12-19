@@ -211,7 +211,8 @@ export async function fetchWeather(now: Date): Promise<Weather | null> {
           return steps;
         })
       : Promise.resolve(null),
-    safe("open-meteo air", async () => airLine(await getJson<AirRaw>(AIR))),
+    // null when pollen and air are fine, the usual answer
+    safe("open-meteo air", async () => airLine(await getJson<AirRaw>(AIR)), { emptyOk: true }),
   ]);
   if (!weather) return null;
   return radar ? { ...weather, rainNext2h: radar, rainCredit: BUIENRADAR, rainStepMin: 5, air } : { ...weather, air };
