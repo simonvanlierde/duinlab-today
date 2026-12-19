@@ -944,6 +944,25 @@ describe("pictures", () => {
     expect(asked).toHaveLength(1);
   });
 
+  it.each([
+    ["met", fetchMet, (u: URL) => u.pathname.includes("/objects/")],
+    ["rijks", fetchRijks, (u: URL) => u.host === "id.rijksmuseum.nl"],
+  ] as const)("moves on when one %s object answers unusable and the rest fail", async (kind, fetchOne, isObject) => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const asked: string[] = [];
+    let objects = 0;
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = new URL(url);
+      if (windows[kind][0](u)) asked.push(url);
+      if (!isObject(u)) return fixture(url);
+      // the source answered once, with an object that is no picture: a window with nothing usable
+      return objects++ === 0 ? json({}) : new Response("", { status: 500 });
+    });
+    expect(await fetchOne("2026-11-06")).toBeNull();
+    expect(asked).toHaveLength(2); // then a window where every object fails ends the search
+  });
+
   it("asks the Met for one object at a time until one is usable", async () => {
     stubFetch();
     const fixture = globalThis.fetch;
