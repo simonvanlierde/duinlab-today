@@ -1,5 +1,5 @@
 import type { Picture } from "../../types";
-import { deadline, decodeEntities, getJson, getText, httpsUrl, safe, stripTags } from "../../util";
+import { deadline, decodeEntities, getText, httpsUrl, safe, stripTags, UA, upstreamFetch } from "../../util";
 
 interface Apod {
   title?: string;
@@ -76,8 +76,13 @@ export async function fetchApod(date: string, apiKey: string | undefined): Promi
     parseApodFeed(await getText("https://science.nasa.gov/feed/apod-basic/", "application/rss+xml"), date),
   );
   const picture = await safe("apod", async () => {
-    const url = `https://api.nasa.gov/planetary/apod?thumbs=true&date=${date}&api_key=${encodeURIComponent(apiKey)}`;
-    return parseApod(await getJson<Apod>(url), date);
+    // the key goes in a header: Worker traces record a fetch's full URL
+    const res = await upstreamFetch(`https://api.nasa.gov/planetary/apod?thumbs=true&date=${date}`, {
+      headers: { "user-agent": UA, accept: "application/json", "x-api-key": apiKey },
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) throw new Error(`api.nasa.gov/planetary/apod: HTTP ${res.status}`);
+    return parseApod((await res.json()) as Apod, date);
   });
   if (!picture) return feed;
   // The feed is optional once the API has a picture. Give it 250 ms to supply the dated link.

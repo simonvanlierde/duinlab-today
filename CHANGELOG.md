@@ -92,6 +92,7 @@ Before you upgrade:
 - A day read back from the KV mirror is rebuilt instead of shown when it is for another date or carries a link that isn't https ([assurance case](docs/assurance-case.md#trust-boundaries)).
 - The `Permissions-Policy` header also turns off payments, USB and the Topics API.
 - A production build no longer contains the test-only code that redirects upstream requests to a fixture server.
+- The NASA API key goes in the `X-Api-Key` header instead of the URL, so Worker traces no longer record it.
 
 ## [0.2.0] - 2026-11-26
 

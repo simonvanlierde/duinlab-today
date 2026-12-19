@@ -631,6 +631,18 @@ describe("pictures", () => {
     expect(parseApodFeed(nasaFeed.replace("moon.jpg", "nasa-logo.png"), "2026-11-06")).toBeNull();
   });
 
+  it("sends the NASA key in a header, never in the URL a trace records", async () => {
+    const calls: [string, RequestInit][] = [];
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => {
+      calls.push([url, init]);
+      return new URL(url).host === "api.nasa.gov" ? Response.json(goodApod) : new Response("", { status: 404 });
+    });
+    expect(await fetchApod("2026-11-06", "SECRET")).toMatchObject({ title: "Moon" });
+    const [url, init] = calls.find(([u]) => new URL(u).host === "api.nasa.gov") ?? [];
+    expect(url).not.toContain("SECRET");
+    expect(init?.headers).toMatchObject({ "x-api-key": "SECRET" });
+  });
+
   it("drops the feed's Explanation label and tomorrow's teaser from the text", () => {
     const wrapped = nasaFeed.replace(
       "<p>The <b>Moon</b> &amp; stars.</p>",
