@@ -90,5 +90,7 @@
     // and deploys through the `cf` CLI: a migration, not an update. Lift this hold in the
     // pull request that does that migration.
     { matchManagers: ['npm'], matchPackageNames: ['@astrojs/cloudflare'], allowedVersions: '<15' },
+    // A pure-computation library with no runtime API to go stale: a quiet release history is not abandonment.
+    { matchManagers: ['npm'], matchPackageNames: ['astronomy-engine'], abandonmentThreshold: null },
   ],
 }
