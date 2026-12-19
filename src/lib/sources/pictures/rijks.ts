@@ -89,6 +89,8 @@ export const fetchRijks = (date: string) =>
           );
         }),
       );
+      // every object failing is an outage, not an empty window
+      if (objects.every((o) => o == null)) throw new Error("rijks: no object answered");
       return firstPicture(objects, parseRijks);
     }),
   );

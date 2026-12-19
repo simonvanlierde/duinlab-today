@@ -861,6 +861,22 @@ describe("pictures", () => {
     expect([...agents].filter(([, ua]) => ua !== UA)).toEqual([]);
   });
 
+  it.each([
+    ["met", fetchMet, (u: URL) => u.pathname.includes("/objects/")],
+    ["rijks", fetchRijks, (u: URL) => u.host === "id.rijksmuseum.nl"],
+  ] as const)("stops at the first window when every %s object request fails", async (kind, fetchOne, isObject) => {
+    stubFetch();
+    const fixture = globalThis.fetch;
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      const u = new URL(url);
+      if (windows[kind][0](u)) asked.push(url);
+      return isObject(u) ? new Response("", { status: 500 }) : fixture(url);
+    });
+    expect(await fetchOne("2026-11-06")).toBeNull();
+    expect(asked).toHaveLength(1);
+  });
+
   it("asks the Met for one object at a time until one is usable", async () => {
     stubFetch();
     const fixture = globalThis.fetch;

@@ -52,11 +52,15 @@ export const fetchMet = (date: string) =>
         `${MET_SEARCH}&offset=${Math.floor(rand() * total)}&limit=${MET_TRIES}`,
       );
       // one at a time: the first object is usually the picture, and each fetch is a subrequest
+      let answered = false;
       for (const id of objectIDs ?? []) {
         const object = await safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`));
+        answered ||= object != null;
         const picture = firstPicture([object], parseMet);
         if (picture) return picture;
       }
+      // every object failing is an outage (the Met answers 403 to bursts), not an empty window
+      if (objectIDs?.length && !answered) throw new Error("met: no object answered");
       return null;
     });
   });
