@@ -826,6 +826,24 @@ test.describe("at 320px wide", () => {
       expect(wide).toBe(false);
     });
   }
+  test("the quiz credit leaves the top of Review answers to the summary", async ({ page }) => {
+    await page.goto("/");
+    const quiz = page.locator(".quiz-live");
+    await page.locator("astro-island:not([ssr]) .quiz-live").waitFor();
+    const { questions }: Quiz = (await (await page.request.get("/today.json")).json()).quiz;
+    for (const question of questions) {
+      await quiz.locator(".answer").nth(question.correct).click();
+      await quiz.locator(".next").click();
+    }
+    const summary = quiz.locator(".review summary");
+    await summary.scrollIntoViewIfNeeded();
+    // at 320px the credit wraps under the streak line, and its padding reaches into the summary
+    const hit = await summary.evaluate((s) => {
+      const b = s.getBoundingClientRect();
+      return document.elementFromPoint(b.x + 4, b.top + 4) === s;
+    });
+    expect(hit).toBe(true);
+  });
 });
 
 test("the sky follows the browser clock from night to day", async ({ page }) => {
