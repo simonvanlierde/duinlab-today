@@ -55,7 +55,19 @@ describe("local retention boundary", () => {
         storage,
         blockConcurrencyWhile: (fn: () => Promise<unknown>) => fn(),
       } as unknown as DurableObjectState,
-      { DAYS: { get: async () => ({ date, pictures: [], didYouKnow: [] }), put: vi.fn() } } as never,
+      {
+        DAYS: {
+          get: async () => ({
+            date,
+            sun: { sunset: `${date}T18:00:00Z` },
+            moon: { phase: 0.5 },
+            planets: [],
+            pictures: [],
+            didYouKnow: [],
+          }),
+          put: vi.fn(),
+        },
+      } as never,
     );
     await owner.read(date);
     expect(setAlarm).toHaveBeenCalledWith(Date.parse(boundary));

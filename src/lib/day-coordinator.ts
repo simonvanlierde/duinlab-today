@@ -18,10 +18,22 @@ const linksSafe = (value: unknown): boolean =>
           /^url$|Url$/.test(key) && typeof v === "string" ? !!httpsUrl(v) : linksSafe(v),
         );
 
-/** The mirror's copy of `date`, or null when it is for another date, lacks its sections or carries an unsafe link. */
+/**
+ * The mirror's copy of `date`, or null when it is for another date, lacks a part every render
+ * reads (sun, moon, planets, pictures, Did you know) or carries an unsafe link. A day adopted
+ * here is served until its alarm two days on, so one that can't render would break the page.
+ */
 const mirrorDay = (value: unknown, date: string): Day | null => {
   const d = value as Day | null;
-  return d?.date === date && Array.isArray(d.pictures) && Array.isArray(d.didYouKnow) && linksSafe(d) ? d : null;
+  return d?.date === date &&
+    typeof d.sun?.sunset === "string" &&
+    typeof d.moon?.phase === "number" &&
+    Array.isArray(d.planets) &&
+    Array.isArray(d.pictures) &&
+    Array.isArray(d.didYouKnow) &&
+    linksSafe(d)
+    ? d
+    : null;
 };
 
 /** The same day apart from when it was built. */
