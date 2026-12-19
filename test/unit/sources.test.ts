@@ -414,6 +414,14 @@ describe("parsers", () => {
     expect(parseWikiquote(body, "2026-12-10")?.text ?? null).toBe(text);
   });
 
+  // the author field of Wikiquote's page for 2026-12-14
+  it.each([
+    ["Mike Scott (Scottish musician)", "Mike Scott"],
+    ["Emily Dickinson", "Emily Dickinson"],
+  ])("shows the Wikiquote author %s as %s", (by, author) => {
+    expect(parseWikiquote(wikitext("I have heard the big music", by), "2026-12-14")?.author).toBe(author);
+  });
+
   describe("the quote's sources", () => {
     const answer = (wiki: Response | null) => {
       const asked: string[] = [];
