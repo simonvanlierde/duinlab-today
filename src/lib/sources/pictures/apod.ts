@@ -1,5 +1,6 @@
 import type { Picture } from "../../types";
 import { deadline, decodeEntities, getText, httpsUrl, safe, stripTags, UA, upstreamFetch } from "../../util";
+import { NONE, type PictureAnswer } from "./kit";
 
 interface Apod {
   title?: string;
@@ -68,7 +69,7 @@ export function parseApodFeed(xml: string, date: string): Picture | null {
   return null;
 }
 
-export async function fetchApod(date: string, apiKey: string | undefined): Promise<Picture | null> {
+export async function fetchApod(date: string, apiKey: string | undefined): Promise<PictureAnswer> {
   if (!apiKey) return null;
   // Start both within the source deadline; a slow API must not leave the feed only a second.
   // null while the feed lacks the date's entry; the API's picture stands without it
@@ -84,8 +85,12 @@ export async function fetchApod(date: string, apiKey: string | undefined): Promi
       signal: AbortSignal.timeout(4000),
     });
     if (!res.ok) throw new Error(`api.nasa.gov/planetary/apod: HTTP ${res.status}`);
-    return parseApod((await res.json()) as Apod, date);
+    const a = (await res.json()) as Apod;
+    // today's entry is a video without a thumbnail, or neither image nor video: nothing to show
+    const imageless = a.date === date && a.media_type !== "image" && !httpsUrl(a.thumbnail_url);
+    return parseApod(a, date) ?? (imageless ? NONE : null);
   });
+  if (picture === NONE) return (await feed) ?? NONE;
   if (!picture) return feed;
   // The feed is optional once the API has a picture. Give it 250 ms to supply the dated link.
   const entry = await deadline(feed, 250);

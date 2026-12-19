@@ -63,6 +63,7 @@ export async function buildDay(
   const missing = (key: Section) => shown(key) && !filled(stored?.[key]) && (key !== "iss" || askIss);
   const fetchIf = <T>(key: Section, fetch: () => Promise<T>) => (missing(key) ? fetch() : Promise.resolve(null));
   const have = stored?.pictures ?? [];
+  const noPicture = [...(stored?.noPicture ?? [])];
   // one feed holds all four, so it is asked only while one the page shows is missing
   const wikiNeeded =
     missing("didYouKnow") ||
@@ -71,11 +72,7 @@ export async function buildDay(
     (PICTURE_ORDER.includes("wikipedia") && !have.some((p) => p.kind === "wikipedia"));
   const [wiki, pictures, word, quote, quiz, tides, events, iss] = await Promise.all([
     wikiNeeded ? fetchWikipedia(date, now) : Promise.resolve(null),
-    fetchPictures(
-      date,
-      apiKey,
-      have.map((p) => p.kind),
-    ),
+    fetchPictures(date, apiKey, [...have.map((p) => p.kind), ...noPicture], undefined, noPicture),
     fetchIf("word", () => fetchWord(date)),
     fetchIf("quote", () => fetchQuote(date, now)),
     fetchIf("quiz", () => fetchQuiz(date)),
@@ -91,6 +88,8 @@ export async function buildDay(
     // a rebuild keeps the stored astronomy: the searches cost up to seconds of CPU in a fresh isolate
     ...(stored?.planets ? { moon: stored.moon, occasion: stored.occasion, planets: stored.planets } : astronomy(date)),
     pictures: mergePictures(have, pictures, wiki?.image ? [wiki.image] : []),
+    // absent on most days, so /today.json carries it only when it explains a missing picture
+    ...(noPicture.length > 0 && { noPicture }),
     didYouKnow: wiki?.didYouKnow ?? [],
     onThisDay: wiki?.onThisDay ?? null,
     featured: wiki?.featured ?? null,
@@ -145,10 +144,13 @@ export function configured(d: Day): Day {
 
 export const allFailed = (d: Day) => d.pictures.length === 0 && shownKeys().every((key) => !filled(d[key]));
 
-/** Not final yet: a section or an enabled picture source is missing. */
+/** Not final yet: a section or an enabled picture source is missing, and that source has not answered "nothing today". */
 export function incomplete(d: Day, hasApodKey: boolean): boolean {
   return (
     shownKeys().some((key) => !filled(d[key])) ||
-    PICTURE_ORDER.some((kind) => (kind !== "apod" || hasApodKey) && !d.pictures.some((p) => p.kind === kind))
+    PICTURE_ORDER.some(
+      (kind) =>
+        (kind !== "apod" || hasApodKey) && !d.noPicture?.includes(kind) && !d.pictures.some((p) => p.kind === kind),
+    )
   );
 }

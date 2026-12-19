@@ -1,20 +1,22 @@
 import { site } from "../config";
 import type { PictureKind } from "../picture-sources";
 import type { Picture } from "../types";
-import { deadline, safe, UA, upstreamFetch } from "../util";
+import { deadline, logWarn, safe, UA, upstreamFetch } from "../util";
 import { fetchAic } from "./pictures/aic";
 import { fetchApod } from "./pictures/apod";
 import { fetchCleveland } from "./pictures/cleveland";
+import { NONE, type PictureAnswer } from "./pictures/kit";
 import { fetchMet } from "./pictures/met";
 import { fetchRijks } from "./pictures/rijks";
 import { fetchSmk } from "./pictures/smk";
 import { fetchWellcome } from "./pictures/wellcome";
 
 /**
- * Each source's picture for a date, or null. Wikipedia's picture comes with its feed
- * (./wikipedia.ts), so it has none here. A new source also needs an entry in ../picture-sources.ts.
+ * Each source's picture for a date, NONE when it has nothing usable that day, or null when it
+ * failed. Wikipedia's picture comes with its feed (./wikipedia.ts), so it has none here. A new
+ * source also needs an entry in ../picture-sources.ts.
  */
-const SOURCES: Record<Exclude<PictureKind, "wikipedia">, (date: string, apiKey?: string) => Promise<Picture | null>> = {
+const SOURCES: Record<Exclude<PictureKind, "wikipedia">, (date: string, apiKey?: string) => Promise<PictureAnswer>> = {
   apod: fetchApod,
   met: fetchMet,
   aic: fetchAic,
@@ -108,19 +110,29 @@ const SOURCE_DEADLINE_MS = 5000;
 /**
  * The sources `have` lacks, each failing or timing out on its own. Wikipedia's picture comes
  * with its feed, not from here. A size lets the page hold the space before an image loads.
+ * A source that answered with nothing usable is added to `none`, and logged once, here.
  */
 export async function fetchPictures(
   date: string,
   apiKey: string | undefined,
   have: Picture["kind"][] = [],
   deadlineMs = SOURCE_DEADLINE_MS,
+  none: Picture["kind"][] = [],
 ): Promise<Picture[]> {
+  const kinds = PICTURE_ORDER.filter((kind) => kind !== "wikipedia" && !have.includes(kind));
   const got = await Promise.all(
-    PICTURE_ORDER.filter((kind) => kind !== "wikipedia" && !have.includes(kind)).map((kind) =>
-      deadline(SOURCES[kind as keyof typeof SOURCES](date, apiKey), deadlineMs, kind),
-    ),
+    kinds.map((kind) => deadline(SOURCES[kind as keyof typeof SOURCES](date, apiKey), deadlineMs, kind)),
   );
-  return Promise.all(got.flatMap((p) => (p ? [p] : [])).map(sized));
+  return Promise.all(
+    got.flatMap((p, i) => {
+      if (p !== NONE) return p ? [sized(p)] : [];
+      const kind = kinds[i] as Picture["kind"];
+      // still worth a line: a parser broken by a changed API looks the same
+      logWarn("source empty", { source: kind });
+      none.push(kind);
+      return [];
+    }),
+  );
 }
 
 async function sized(p: Picture): Promise<Picture> {

@@ -173,6 +173,16 @@ describe("canonical day publication", () => {
     expect(durable.get("day")?.quiz).toEqual(result.quiz);
   });
 
+  it("adopts a KV mirror day with a noPicture list, and rejects one whose noPicture is not a list", async () => {
+    store.set(KEY, JSON.stringify({ ...day("settled"), noPicture: ["met"] }));
+    expect((await owner.read("2026-11-10"))?.noPicture).toEqual(["met"]);
+    durable.clear();
+    store.set(KEY, JSON.stringify({ ...day("planted"), noPicture: 5 }));
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await owner.read("2026-11-10")).toBeNull();
+    warn.mockRestore();
+  });
+
   it("does not write a day read back from KV to KV again", async () => {
     store.set(KEY, JSON.stringify(day("published")));
     expect((await owner.read("2026-11-10"))?.quiz).toEqual(day("published").quiz);

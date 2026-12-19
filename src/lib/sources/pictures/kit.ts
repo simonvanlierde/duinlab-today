@@ -42,11 +42,20 @@ const WINDOWS = 3;
 const WINDOWS_MS = 4000;
 
 /**
+ * A source's answer when it answered and has nothing usable for the date. A retry would ask the
+ * same seeded windows and get the same answer, so the day stops asking it; null means it failed.
+ */
+export const NONE = "none";
+export type PictureAnswer = Picture | typeof NONE | null;
+
+/**
  * The day's picture from the first seeded window with a usable one. Each window starts at a
  * whole number in [0, n), seeded by source, date and attempt, so every visitor and every retry
  * gets the same picture; `window` may draw more from `rand`. A start already tried is skipped.
  * A throw ends the search: the source failed, its window was not empty. `began` is when the
  * source started, before any count request, since the source's deadline runs from then.
+ * NONE once every window held nothing usable; null when time ran out first, as a retry may
+ * reach the windows left.
  */
 export async function dayPick(
   kind: string,
@@ -54,9 +63,10 @@ export async function dayPick(
   n: number,
   began: number,
   window: (start: number, rand: () => number) => Promise<Picture | null>,
-): Promise<Picture | null> {
+): Promise<PictureAnswer> {
   const tried = new Set<number>();
-  for (let i = 0; i < WINDOWS && Date.now() - began < WINDOWS_MS; i++) {
+  for (let i = 0; i < WINDOWS; i++) {
+    if (Date.now() - began >= WINDOWS_MS) return null;
     const rand = seededRandom(`${kind}:${date}${i ? `:${i}` : ""}`);
     const start = Math.floor(rand() * n);
     if (tried.has(start)) continue;
@@ -64,7 +74,7 @@ export async function dayPick(
     const p = await window(start, rand);
     if (p) return p;
   }
-  return null;
+  return NONE;
 }
 
 /** A number from an API that sends sizes as text ("900"); null when absent or not positive. */

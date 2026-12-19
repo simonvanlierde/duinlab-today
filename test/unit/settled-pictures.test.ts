@@ -1,0 +1,88 @@
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { buildDay, type Day, incomplete } from "../../src/lib/build";
+import { localDay } from "../../src/lib/day";
+import { fixtureResponse } from "../../src/lib/preview-fixtures";
+import { fetchApod } from "../../src/lib/sources/pictures/apod";
+
+// noon UTC: just after local midnight the did-you-know hooks are held back on purpose
+const NOW = new Date(`${localDay(new Date())}T12:00:00Z`);
+const DATE = localDay(NOW);
+const CLEVELAND = "openaccess-api.clevelandart.org";
+
+/** Fixtures for every host, with Cleveland's windows answered by `windows`; counts Cleveland's requests. */
+function answer(windows: () => Response) {
+  const asked = { cleveland: 0 };
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    const u = new URL(url);
+    if (u.host !== CLEVELAND) return fixtureResponse(url);
+    asked.cleveland++;
+    return u.searchParams.has("skip") ? windows() : fixtureResponse(url);
+  });
+  return asked;
+}
+const noneUsable = () => Response.json({ data: [] });
+const down = () => new Response("", { status: 503 });
+const empties = (warn: { mock: { calls: unknown[][] } }) =>
+  warn.mock.calls.map(([line]) => line).filter((line) => (line as { msg: string }).msg === "source empty");
+
+let warn: ReturnType<typeof vi.spyOn>;
+beforeEach(() => {
+  warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+it("settles a source that answered with nothing usable: logged once, never asked again that day", async () => {
+  const asked = answer(noneUsable);
+  const first = await buildDay(DATE, NOW, "fixture");
+  expect(first.noPicture).toEqual(["cleveland"]);
+  expect(asked.cleveland).toBe(4); // the count, then three windows
+  expect(incomplete(first, true)).toBe(false);
+  asked.cleveland = 0;
+  const second = await buildDay(DATE, NOW, "fixture", first);
+  expect(asked.cleveland).toBe(0);
+  expect(second.noPicture).toEqual(["cleveland"]);
+  expect(empties(warn)).toEqual([{ msg: "source empty", source: "cleveland" }]);
+});
+
+it("keeps retrying a source that failed", async () => {
+  const asked = answer(down);
+  const first = await buildDay(DATE, NOW, "fixture");
+  expect(first.noPicture).toBeUndefined();
+  expect(incomplete(first, true)).toBe(true);
+  asked.cleveland = 0;
+  await buildDay(DATE, NOW, "fixture", first);
+  expect(asked.cleveland).toBe(2); // the count, then the first window, which fails again
+});
+
+it("treats a day stored before noPicture existed as before: its missing source is asked again", async () => {
+  answer(noneUsable);
+  const { noPicture: _, ...stored } = await buildDay(DATE, NOW, "fixture");
+  expect(incomplete(stored as Day, true)).toBe(true);
+  const asked = answer(() => fixtureResponse(`https://${CLEVELAND}/api/artworks/?skip=0`));
+  const rebuilt = await buildDay(DATE, NOW, "fixture", stored as Day);
+  expect(asked.cleveland).toBeGreaterThan(0);
+  expect(rebuilt.pictures.map((p) => p.kind)).toContain("cleveland");
+});
+
+const apodAnswer = (body: object) =>
+  vi.stubGlobal("fetch", async (url: string) =>
+    new URL(url).host === "api.nasa.gov" ? Response.json(body) : new Response("", { status: 404 }),
+  );
+
+it("settles APOD when today's entry is a video without a thumbnail, not before NASA publishes it", async () => {
+  const video = { title: "A film", media_type: "video", url: "https://www.youtube.com/embed/x", date: DATE };
+  apodAnswer(video);
+  expect(await fetchApod(DATE, "k")).toBe("none");
+  apodAnswer({ ...video, media_type: "other", url: undefined });
+  expect(await fetchApod(DATE, "k")).toBe("none");
+  // yesterday's entry: today's is not out yet
+  apodAnswer({ ...video, date: "2000-01-01" });
+  expect(await fetchApod(DATE, "k")).toBeNull();
+  // the site logo in place of the picture is a fault the feed may cover later
+  apodAnswer({ ...video, media_type: "image", url: "https://apod.nasa.gov/nasa-logo.svg" });
+  expect(await fetchApod(DATE, "k")).toBeNull();
+});
