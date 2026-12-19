@@ -12,8 +12,8 @@ const answer = (bodies: Record<string, string>) =>
     const body = bodies[new URL(url).host];
     return body === undefined ? new Response("", { status: 503 }) : new Response(body);
   });
-const empties = (warn: ReturnType<typeof vi.spyOn>) =>
-  warn.mock.calls.flatMap(([line]) => ((line as { msg: string }).msg === "source empty" ? [line] : []));
+const empties = (warn: { mock: { calls: unknown[][] } }) =>
+  warn.mock.calls.map(([line]) => line).filter((line) => (line as { msg: string }).msg === "source empty");
 
 afterEach(() => {
   vi.restoreAllMocks();
