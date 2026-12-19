@@ -55,7 +55,6 @@ Before you upgrade:
 - NASA's picture loads at 960 px instead of its original of several MB, with 640 and 1600 px copies for other screens; the viewer still opens the original. IIIF and Wikimedia pictures offer a smaller copy too, and pictures after the first load at low priority.
 - Literata ships only the weights (400-600) and optical sizes (12-72) the page uses, about 55 KB less. Until it loads, the text shows in Georgia or Noto Serif scaled to Literata's size, so the swap doesn't move it.
 - Icons and the web app manifest are cached for a day, and the social card for a year.
-- The default Hague configuration names its daily store like every other configuration.
 - Yesterday's page is laid out like today's: the same section labels and spacing, and from 1100 px the pictures, reading and quiz answers sit in three columns.
 - A wrong quiz answer is struck through, but its "not this" label no longer is.
 - On touch screens "Look closer" no longer covers the picture.
@@ -88,7 +87,7 @@ Before you upgrade:
 - The occasion line under the date and the quiz's source credit are 44 px touch targets, up from 22 to 24 px. The text stays where it was.
 - A solar eclipse that covers less than a tenth of the sun no longer gets an occasion line asking for eclipse glasses, such as the barely-there one in The Hague on 20 March 2034.
 - An eclipse on a holiday joins the holiday's line instead of being left out, so the total lunar eclipse on New Year's Eve 2028 shows. The countdown before an eclipse names the eclipse, not the full moon or meteor peak on the same day.
-- A museum picture source whose day's pick held no usable picture, such as five slim folio pages, left its picture out all day. It now tries up to two more of the day's picks.
+- A museum picture source whose day's pick held no usable picture, such as five slim folio pages, left its picture out all day. It now tries up to two more sets of candidates for the day.
 - "About this picture" for NASA's picture no longer starts with "Explanation:" or ends with the feed's trailers, such as tomorrow's picture or a gallery link.
 - A failed moon, occasion or planet calculation now costs only that part of the day, not the whole page. `moon` in `/today.json` is null when its calculation failed.
 - `moon.phase` in `/today.json` is taken at noon on the configured clock, not at 12:00 UTC, which far from Greenwich fell on another part of the day or the next day.
