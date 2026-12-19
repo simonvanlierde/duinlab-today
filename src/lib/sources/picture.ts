@@ -117,7 +117,7 @@ export async function fetchPictures(
 ): Promise<Picture[]> {
   const got = await Promise.all(
     PICTURE_ORDER.filter((kind) => kind !== "wikipedia" && !have.includes(kind)).map((kind) =>
-      deadline(SOURCES[kind as keyof typeof SOURCES](date, apiKey), deadlineMs),
+      deadline(SOURCES[kind as keyof typeof SOURCES](date, apiKey), deadlineMs, kind),
     ),
   );
   return Promise.all(got.flatMap((p) => (p ? [p] : [])).map(sized));

@@ -49,7 +49,8 @@ export async function getDays(now: Date = clockNow()): Promise<Day[]> {
 async function readKv<T>(key: string, cacheTtl: number): Promise<T | null> {
   try {
     return await env.DAYS.get<T>(key, { type: "json", cacheTtl });
-  } catch {
+  } catch (error) {
+    logWarn("kv read failed", { source: key, error });
     return null;
   }
 }

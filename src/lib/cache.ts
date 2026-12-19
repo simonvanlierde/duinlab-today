@@ -90,8 +90,9 @@ export async function cached<T>(
       }
       if (state !== "expired") return entry.value;
     }
-  } catch {
+  } catch (err) {
     // a cache error or a corrupt entry: rebuild below
+    logWarn("cache read failed", { source: name, error: err });
   }
   const value = await build();
   const next = life(value);

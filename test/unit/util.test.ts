@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { decodeEntities, stripTags } from "../../src/lib/util";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { deadline, decodeEntities, safe, stripTags } from "../../src/lib/util";
 
 describe("decodeEntities", () => {
   it.each(["Beyoncé ©", "Beyonc&eacute; &copy;", "Beyonc&#233; &#169;", "Beyonc&#xE9; &#xA9;"])(
@@ -30,5 +30,39 @@ describe("stripTags", () => {
   it("decodes text after removing markup and normalizes whitespace", () => {
     expect(stripTags("<p>Caf&eacute;&nbsp; &amp; &#x1F30A;</p>")).toBe("Café & 🌊");
     expect(stripTags("&lt;img src=x onerror=alert(1)&gt;")).toBe("<img src=x onerror=alert(1)>");
+  });
+});
+
+describe("source logging", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  it.each([
+    ["an answer", { n: 1 }, []],
+    ["nothing", null, [{ msg: "source empty", source: "wiktionary" }]],
+  ])("logs a source that answers with %s only when it is empty", async (_, value, logged) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await safe("wiktionary", async () => value)).toEqual(value);
+    expect(warn.mock.calls.map(([line]) => line)).toEqual(logged);
+  });
+
+  it.each([
+    ["a named source", "met", [{ msg: "source late", source: "met" }]],
+    ["an unnamed cut-off", undefined, []],
+  ])("logs a timeout for %s", async (_, name, logged) => {
+    vi.useFakeTimers();
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const result = deadline(new Promise<null>(() => {}), 50, name);
+    await vi.advanceTimersByTimeAsync(50);
+    expect(await result).toBeNull();
+    expect(warn.mock.calls.map(([line]) => line)).toEqual(logged);
+  });
+
+  it("does not log a source that answers within its deadline", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    expect(await deadline(Promise.resolve(1), 50, "met")).toBe(1);
+    expect(warn).not.toHaveBeenCalled();
   });
 });

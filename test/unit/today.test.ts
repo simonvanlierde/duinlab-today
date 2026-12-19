@@ -360,8 +360,11 @@ describe("canonical day publication", () => {
       const value = store.get(key);
       return value ? JSON.parse(value) : null;
     });
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     const fallback = await getToday(NOW);
     expect(fallback.weather?.rainCredit.name).toBe("Buienradar");
+    expect(warn).toHaveBeenCalledWith({ msg: "kv read failed", source: "rain/v1", error: "KV timeout" });
+    warn.mockRestore();
     cached.mockImplementation(async (_c: unknown, key: string) => (key === "recipes" ? [] : null));
   });
 });

@@ -1135,6 +1135,27 @@ describe("day assembly and cache", () => {
     }
   });
 
+  it("logs a cache that can't be read and builds the value instead", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const cache = {
+      match: async () => {
+        throw new Error("cache down");
+      },
+      put: async () => {},
+    } as unknown as Cache;
+    expect(
+      await cached(
+        cache,
+        "c",
+        async () => 1,
+        () => null,
+        vi.fn(),
+      ),
+    ).toBe(1);
+    expect(warn.mock.calls[0]).toEqual([{ msg: "cache read failed", source: "c", error: "cache down" }]);
+    warn.mockRestore();
+  });
+
   it("decides fresh, stale and expired from the age", () => {
     const life = { ttl: 60, stale: 120 };
     expect(freshness(59_000, life)).toBe("fresh");
