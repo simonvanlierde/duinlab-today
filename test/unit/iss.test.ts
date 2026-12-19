@@ -105,12 +105,13 @@ describe("TLE requests", () => {
 
   // a day that stays incomplete rebuilds every 10 minutes; the TLE host is asked once in 2 hours
   it.each([
-    ["fails", () => new Response("", { status: 403 }), 1],
-    ["answers", () => new Response(TLE), 0],
-    ["answers with old elements", () => new Response(TLE), 1, "2026-12-27"],
+    ["fails", () => new Response("", { status: 403 }), /HTTP 403/],
+    ["answers", () => new Response(TLE), null],
+    ["answers with old elements", () => new Response(TLE), /over 3 days old/, "2026-12-27"],
+    ["answers a page without elements", () => new Response("<html>blocked</html>"), /no element lines/],
   ])(
     "asks once in 2 hours when it %s, however often the day is rebuilt",
-    async (_, answer, failures, date = "2026-12-17") => {
+    async (_, answer, reason, date = "2026-12-17") => {
       const store = new Map<string, Response>();
       vi.stubGlobal("caches", {
         default: {
@@ -131,7 +132,8 @@ describe("TLE requests", () => {
       expect(asked).toBe(1);
       // a failure is logged once, when ARISS is asked, not again when the cache answers with it
       const lines = warn.mock.calls.map(([line]) => line).filter((line) => line.source === "ariss");
-      expect(lines).toHaveLength(failures);
+      expect(lines).toHaveLength(reason ? 1 : 0);
+      if (reason) expect(lines[0].error).toMatch(reason);
       expect(lines.every((line) => line.msg === "source failed")).toBe(true);
       warn.mockRestore();
     },
