@@ -210,6 +210,16 @@ describe("canonical day publication", () => {
     expect(durable.get("day")?.changedAt).toBe(last.toISOString());
   });
 
+  it("stores and mirrors a newly settled source without moving changedAt", async () => {
+    durable.set("day", { ...day("same"), changedAt: NOW.toISOString() });
+    const later = new Date(NOW.getTime() + 15 * 60_000);
+    buildDay.mockResolvedValue({ ...day("same"), generatedAt: later.toISOString(), noPicture: ["met"] });
+    await owner.refresh(later.toISOString());
+    expect(durable.get("day")).toMatchObject({ changedAt: NOW.toISOString(), noPicture: ["met"] });
+    expect(kv.put).toHaveBeenCalledTimes(1);
+    expect(JSON.parse(store.get(KEY) ?? "{}").noPicture).toEqual(["met"]);
+  });
+
   it("fits a complete stored day to the configuration when a refresh finds it", async () => {
     const pictures = [...PICTURE_ORDER].reverse().map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` }));
     durable.set("day", {
