@@ -72,7 +72,7 @@ const LD = "application/ld+json";
 
 export const fetchRijks = (date: string) =>
   safe("rijks", () =>
-    dayPick("rijks", date, RIJKS_YEARS[1] - RIJKS_YEARS[0] + 1, Date.now(), async (y, rand) => {
+    dayPick("rijks", date, RIJKS_YEARS[1] - RIJKS_YEARS[0] + 1, Date.now(), async (y, rand, failed) => {
       const year = RIJKS_YEARS[0] + y;
       const { orderedItems } = await getJson<{ orderedItems?: { id: string }[] }>(
         `${RIJKS_SEARCH}&creationDate=${year}`,
@@ -91,6 +91,7 @@ export const fetchRijks = (date: string) =>
       );
       // every object failing is an outage, not an empty window
       if (objects.every((o) => o == null)) throw new Error("rijks: no object answered");
+      if (objects.includes(null)) failed();
       return firstPicture(objects, parseRijks);
     }),
   );

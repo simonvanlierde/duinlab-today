@@ -48,7 +48,7 @@ export const fetchMet = (date: string) =>
     const began = Date.now();
     const { total } = await getJson<{ total: number }>(`${MET_SEARCH}&limit=1`);
     if (!total) return null;
-    return dayPick("met", date, total, began, async (offset) => {
+    return dayPick("met", date, total, began, async (offset, _, failed) => {
       const { objectIDs } = await getJson<{ objectIDs: number[] | null }>(
         `${MET_SEARCH}&offset=${offset}&limit=${MET_TRIES}`,
       );
@@ -56,6 +56,7 @@ export const fetchMet = (date: string) =>
       let answered = false;
       for (const id of objectIDs ?? []) {
         const object = await safe("met-object", () => getJson<MetObject>(`${MET}/objects/${id}`));
+        if (object == null) failed();
         answered ||= object != null;
         const picture = firstPicture([object], parseMet);
         if (picture) return picture;

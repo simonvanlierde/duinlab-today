@@ -22,8 +22,9 @@ returns one picture, the same for every visitor.
    - `fetch<Id>(date)` asks for the result count, then calls `dayPick()`, which tries up to three
      seeded windows of results. Return `firstPicture()` over each window, so one unusable work
      doesn't empty the day. Throw when the source fails, such as when no object request in a
-     window answered: `dayPick()` returns `NONE` when every window answered with nothing usable,
-     and the day doesn't ask that source again until tomorrow.
+     window answered. An adapter that fetches objects one by one calls the window's `failed()` for
+     each object that didn't answer. `dayPick()` returns `NONE` only when every request in every
+     window answered with nothing usable, and the day doesn't ask that source again until tomorrow.
      Wrap it in `safe()`: a failing source must not affect the others.
    - Give the picture's `width` and `height` when the API has them. Otherwise the Worker reads
      them from the image header.

@@ -3,6 +3,8 @@ import { buildDay, type Day, incomplete } from "../../src/lib/build";
 import { localDay } from "../../src/lib/day";
 import { fixtureResponse } from "../../src/lib/preview-fixtures";
 import { fetchApod } from "../../src/lib/sources/pictures/apod";
+import { fetchMet } from "../../src/lib/sources/pictures/met";
+import { fetchRijks } from "../../src/lib/sources/pictures/rijks";
 
 // noon UTC: just after local midnight the did-you-know hooks are held back on purpose
 const NOW = new Date(`${localDay(new Date())}T12:00:00Z`);
@@ -85,4 +87,48 @@ it("settles APOD when today's entry is a video without a thumbnail, not before N
   // the site logo in place of the picture is a fault the feed may cover later
   apodAnswer({ ...video, media_type: "image", url: "https://apod.nasa.gov/nasa-logo.svg" });
   expect(await fetchApod(DATE, "k")).toBeNull();
+});
+
+/**
+ * Fixtures, with every object request of a one-by-one picker answered unusable, the first one
+ * failing when `failFirst`; the Met's search lists two objects per window. Counts object requests.
+ */
+function objectsUnusable(isObject: (u: URL) => boolean, failFirst: boolean) {
+  const asked = { objects: 0 };
+  vi.stubGlobal("fetch", async (input: RequestInfo | URL) => {
+    const url = String(input instanceof Request ? input.url : input);
+    const u = new URL(url);
+    if (u.host === "collectionapi.metmuseum.org" && u.pathname.includes("/search"))
+      return Response.json({ total: 1000, objectIDs: [1, 2] });
+    if (!isObject(u)) return fixtureResponse(url);
+    asked.objects++;
+    return failFirst && asked.objects === 1 ? new Response("", { status: 403 }) : Response.json({});
+  });
+  return asked;
+}
+const isMetObject = (u: URL) => u.pathname.includes("/objects/");
+const isRijksObject = (u: URL) => u.host === "id.rijksmuseum.nl";
+
+it.each([
+  ["met", fetchMet, isMetObject],
+  ["rijks", fetchRijks, isRijksObject],
+] as const)(
+  "does not settle %s when one object request failed among unusable answers",
+  async (_, fetchOne, isObject) => {
+    objectsUnusable(isObject, false);
+    expect(await fetchOne(DATE)).toBe("none");
+    objectsUnusable(isObject, true);
+    expect(await fetchOne(DATE)).toBeNull();
+  },
+);
+
+it("asks the Met again on the next build after a window with a failed object request", async () => {
+  objectsUnusable(isMetObject, true);
+  const first = await buildDay(DATE, NOW, "fixture");
+  expect(first.noPicture).toBeUndefined();
+  expect(incomplete(first, true)).toBe(true);
+  const asked = objectsUnusable(isMetObject, false);
+  const second = await buildDay(DATE, NOW, "fixture", first);
+  expect(asked.objects).toBeGreaterThan(0);
+  expect(second.noPicture).toEqual(["met"]);
 });
