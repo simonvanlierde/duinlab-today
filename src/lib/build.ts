@@ -1,4 +1,5 @@
 import { type SiteConfig, site } from "./config";
+import { localMidnight } from "./day";
 import { moonTimes } from "./moon-times";
 import { occasionLine } from "./occasions";
 import { planetNights } from "./planets";
@@ -116,7 +117,12 @@ function part<T>(name: string, date: string, run: () => T, fallback: T): T {
  */
 export function astronomy(date: string): Pick<Day, "moon" | "occasion" | "planets"> {
   return {
-    moon: part("moon", date, () => ({ ...moonAt(new Date(`${date}T12:00:00Z`)), ...moonTimes(date) }), null),
+    moon: part(
+      "moon",
+      date,
+      () => ({ ...moonAt(new Date(localMidnight(date) + 12 * 60 * 60 * 1000)), ...moonTimes(date) }),
+      null,
+    ),
     occasion: part("occasion", date, () => occasionLine(date), null),
     planets: part("planets", date, () => planetNights(date), []),
   };

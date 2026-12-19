@@ -88,6 +88,7 @@ Before you upgrade:
 - A failed moon, occasion or planet calculation now costs only that part of the day, not the whole page. `moon` in `/today.json` is null when its calculation failed.
 - When the space station's orbit data is more than 3 days old, the day tries again later instead of keeping "no passes" all day. `iss` in `/today.json` is null until then.
 - A `/feed.xml` entry's `updated` time moves only when the day's content changes, not on every retry that finds nothing new, so feed readers stop showing an unchanged day as updated. `/today.json` adds `changedAt`, the time of that last change.
+- `moon.phase` in `/today.json` is taken at noon on the configured clock, not at 12:00 UTC, which far from Greenwich fell on another part of the day or the next day.
 
 ### Security
 
