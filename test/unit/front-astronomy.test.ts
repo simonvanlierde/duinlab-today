@@ -1,6 +1,5 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Day } from "../../src/lib/build";
 
 // Every astronomy-engine search the day's astronomy uses (moon-times.ts, sky-events.ts), counted.
 const SEARCHES = [
@@ -37,7 +36,7 @@ vi.mock("cloudflare:workers", () => ({
 }));
 vi.mock("../../src/lib/cache", () => ({ cached: async (_c: unknown, key: string) => (key === "recipes" ? [] : null) }));
 
-const { astronomy, buildDay } = await import("../../src/lib/build");
+const { buildDay } = await import("../../src/lib/build");
 const { getToday } = await import("../../src/lib/today");
 const { planetPositions, planetsTonight } = await import("../../src/lib/planets");
 
@@ -73,15 +72,6 @@ describe("the front page's astronomy", () => {
     expect(searches.count).toBe(0);
     expect(today.moon.rise ?? today.moon.set).toBeTruthy();
     expect(tonight.every((p) => p.line.startsWith(p.name))).toBe(true);
-  });
-
-  it("works it out per request for a day stored before it moved into the build", async () => {
-    const { occasion: _o, planets: _p, ...old } = await offlineDay();
-    stored.day = { ...old, moon: { phase: old.moon.phase, name: old.moon.name } } as unknown as Day;
-    searches.count = 0;
-    const { today } = await frontPage(new Date(`${DATE}T20:00:00Z`));
-    expect(searches.count).toBeGreaterThan(0);
-    expect(today).toMatchObject(astronomy(DATE));
   });
 
   it("is not worked out in the page itself", () => {

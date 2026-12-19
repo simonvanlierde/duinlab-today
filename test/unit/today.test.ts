@@ -71,6 +71,9 @@ const day = (quiz: string) =>
   ({
     date: "2026-11-10",
     generatedAt: NOW.toISOString(),
+    sun: { sunrise: "2026-11-10T07:46:00+01:00", sunset: "2026-11-10T16:55:00+01:00" },
+    moon: { phase: 0.5, name: "Full moon" },
+    planets: [],
     didYouKnow: [],
     pictures: [],
     quiz: { questions: [], id: quiz },
