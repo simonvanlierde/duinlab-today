@@ -116,6 +116,11 @@ export interface Weather {
   rainCredit: Credit;
   /** Minutes per `rainNext2h` interval: 5 for KNMI and Buienradar, 15 for Open-Meteo. */
   rainStepMin: 5 | 15;
+  /**
+   * Open-Meteo's chance of rain (more than 0.1 mm) per hour, from the hour of the fetch to local
+   * midnight. `start` is an ISO instant in UTC, `percent` 0-100. Empty when the feed leaves it out.
+   */
+  rainChanceHourly: { start: string; percent: number }[];
   /** "Air quality poor (AQI 64)" or "Grass pollen high today"; null when both are fine or the air feed failed. */
   air: string | null;
   /** ISO instant the forecast was fetched; weather is cached for 15 minutes. */

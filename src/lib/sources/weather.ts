@@ -1,4 +1,5 @@
 import { site } from "../config";
+import { localDay, localMidnight, shift } from "../day";
 import type { Credit, Weather } from "../types";
 import { getJson, getText, safe } from "../util";
 
@@ -38,6 +39,8 @@ const URL =
   `https://api.open-meteo.com/v1/forecast?latitude=${site.location.latitude}&longitude=${site.location.longitude}` +
   "&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m" +
   "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max" +
+  // 26 hours from the current one reach midnight on the longest day, when the clocks go back
+  "&hourly=precipitation_probability&forecast_hours=26" +
   `&minutely_15=precipitation&forecast_minutely_15=8&timezone=${encodeURIComponent(site.location.timezone)}&forecast_days=1`;
 
 const AIR =
@@ -112,6 +115,24 @@ interface Raw {
     uv_index_max?: (number | null)[];
   };
   minutely_15: { time: string[]; precipitation: number[] };
+  /** Open-Meteo stamps each probability with the end of its hour. */
+  hourly?: { time: string[]; precipitation_probability: (number | null)[] };
+  /** The one offset every time in the answer uses, also across a clock change. */
+  utc_offset_seconds: number;
+}
+
+const HOUR_MS = 3_600_000;
+
+/** The chance of rain per hour, from the running one to the end of the local day; an hour without a number is left out. */
+function rainChances({ hourly, utc_offset_seconds: offset }: Raw, fetchedAt: Date): Weather["rainChanceHourly"] {
+  if (!hourly?.time) return [];
+  const midnight = localMidnight(shift(localDay(fetchedAt), 1));
+  return hourly.time.flatMap((time, i) => {
+    const start = Date.parse(`${time}Z`) - offset * 1000 - HOUR_MS;
+    const percent = hourly.precipitation_probability?.[i];
+    const today = start + HOUR_MS > fetchedAt.getTime() && start < midnight;
+    return today && typeof percent === "number" ? [{ start: new Date(start).toISOString(), percent }] : [];
+  });
 }
 
 export function parseWeather(r: Raw, fetchedAt: Date): Weather {
@@ -157,6 +178,7 @@ export function parseWeather(r: Raw, fetchedAt: Date): Weather {
     })),
     rainCredit: OPEN_METEO,
     rainStepMin: 15,
+    rainChanceHourly: rainChances(r, fetchedAt),
     air: null,
     fetchedAt: fetchedAt.toISOString(),
     credit: OPEN_METEO,

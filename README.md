@@ -123,6 +123,8 @@ A Wikiquote `quote` has a `license`, and its `text` keeps a poem's line breaks a
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the
 local clock, and `mm` is mm per hour: 5-minute steps from KNMI's radar nowcast (`rain/v1` in KV)
 or Buienradar's radar, or 15-minute steps from Open-Meteo when both are unavailable (`weather.rainCredit` says which, `weather.rainStepMin` the step in minutes).
+`weather.rainChanceHourly` is Open-Meteo's chance of rain for each hour until local midnight: `start` is an ISO instant (UTC) and
+`percent` runs from 0 to 100. It is `[]` when Open-Meteo leaves it out.
 `weather.today.uvMax` is the day's highest UV index, or `null` when Open-Meteo leaves it out.
 The JSON API keeps metric weather values (including Celsius and km/h) regardless of display units.
 Elapsed intervals are removed on each request, so the remaining forecast can cover less than two hours.

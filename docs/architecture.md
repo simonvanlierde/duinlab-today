@@ -153,7 +153,7 @@ midnight to the next dawn. The passes are fixed then: later runs don't work them
 | KV `DAYS` mirror | `day/v3/<configKey>/<date>` | Same expiry as the stored day. A day with every source failed is not mirrored | `DayCoordinator.save` | `DayCoordinator.read`, only when the object has no day stored |
 | KV `DAYS` feed | `rain/v1` | Set by the job; ignored once 45 minutes old | A scheduled job outside this repository | `getToday`, edge copy up to 5 minutes old, when `radar = "knmi"` |
 | KV `DAYS` feed | `agenda/v1` | Set by the job | A scheduled job outside this repository | `getToday`, edge copy up to 1 hour old, when `events = true` |
-| Cache API | `<site url>/__cache/<configKey>/weather/v3/<date>` | Fresh 15 minutes, then served stale for 2 hours | `cached` in `readWeather` | Every page: the front page, and the sky's colour on the others |
+| Cache API | `<site url>/__cache/<configKey>/weather/v4/<date>` | Fresh 15 minutes, then served stale for 2 hours | `cached` in `readWeather` | Every page: the front page, and the sky's colour on the others |
 | Cache API | `<site url>/__cache/<configKey>/sea` | Fresh 1 hour, then stale for 6 hours | `cached` in `getToday` | `getToday`, when `sea = true` |
 | Cache API | `<site url>/__cache/<configKey>/recipes` | Fresh 3 hours, then stale for 6 hours | `cached` in `getToday` | `getToday` |
 | Cache API | `<site url>/__cache/<configKey>/kp` | Fresh 3 hours, then stale for 6 hours | `cached` in `getToday` | `getToday`, unless the latitude never sees aurora |

@@ -13,6 +13,7 @@ import { now as clockNow } from "../lib/day";
 import {
   auroraLine,
   clock,
+  laterRainLine,
   longDate,
   moonLines,
   rainLine,
@@ -50,6 +51,7 @@ const tideTimes = (kind: "high" | "low") =>
     .map((e) => e.at)
     .join(" and ");
 const rain = weather ? rainLine(weather.rainNext2h, now, weather.rainStepMin) : "";
+const laterRain = weather && laterRainLine(weather, now);
 const uv = weather ? uvLine(weather.today.uvMax, today.sun.sunset, now) : null;
 const warning = today.warnings[0];
 const moreWarnings = today.warnings.length - 1;
@@ -120,6 +122,12 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 									{rain.toLowerCase()}
 									<span class="sr"> (rain radar: {weather.rainCredit.name})</span>
 								</a>
+							</>
+						)}
+						{laterRain && (
+							<>
+								{" · "}
+								<a href={weather.credit.url} title={`Chance of rain: ${weather.credit.name}`}>{laterRain.toLowerCase()}<span class="sr"> ({weather.credit.name})</span></a>
 							</>
 						)}
 						{weather.air && (

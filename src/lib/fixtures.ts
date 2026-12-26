@@ -88,6 +88,9 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
     const raw = JSON.parse(text("open-meteo.json"));
     const start = Math.floor(now() / 900_000) * 900_000;
     raw.minutely_15.time = raw.minutely_15.time.map((_: string, i: number) => isoLocal(new Date(start + i * 900_000)));
+    const hour = Math.floor(now() / 3_600_000) * 3_600_000;
+    raw.hourly.time = raw.hourly.time.map((_: string, i: number) => isoLocal(new Date(hour + i * 3_600_000)));
+    raw.utc_offset_seconds = (Date.parse(`${isoLocal(new Date(hour))}Z`) - hour) / 1000;
     return JSON.stringify(raw);
   };
 

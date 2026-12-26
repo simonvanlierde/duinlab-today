@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clock, rainLine, sunLines, weekday } from "../../src/lib/format";
+import { clock, laterRainLine, rainLine, sunLines, weekday } from "../../src/lib/format";
 import { sunTimes } from "../../src/lib/sun";
 
 it("describes only the remaining rain horizon and distinguishes future rain", () => {
@@ -56,6 +56,74 @@ describe("dry from", () => {
   ])("gives the local clock %s", (_, at, rain, line) => {
     const now = new Date(at);
     expect(rainLine(nowcast(rain, now, 5), now)).toBe(line);
+  });
+});
+
+describe("rain later today", () => {
+  const DRY = "0".repeat(24);
+  const line = (now: string, rain: string, chances: Record<string, number>, interval: 5 | 15 = 5) =>
+    laterRainLine(
+      {
+        rainNext2h: nowcast(rain, new Date(now), interval),
+        rainStepMin: interval,
+        rainChanceHourly: Object.entries(chances).map(([start, percent]) => ({ start, percent })),
+      },
+      new Date(now),
+    );
+  // the clock in The Hague is one hour ahead of these UTC instants in November
+  const NOW = "2026-11-06T09:00:00Z";
+  const H = (hour: number) => `2026-11-06T${String(hour).padStart(2, "0")}:00:00.000Z`;
+
+  it.each([
+    ["exactly 60%", DRY, { [H(15)]: 60 }, "Rain likely from about 16:00"],
+    ["59%", DRY, { [H(15)]: 59 }, null],
+    [
+      "the first of several likely hours",
+      DRY,
+      { [H(12)]: 30, [H(15)]: 70, [H(18)]: 90 },
+      "Rain likely from about 16:00",
+    ],
+    ["no hours at all", DRY, {}, null],
+    ["a likely hour the nowcast covers", DRY, { [H(10)]: 90 }, null],
+    ["the hour right after the nowcast", DRY, { [H(11)]: 90 }, "Rain likely from about 12:00"],
+    ["no nowcast", "", { [H(9)]: 90 }, "Rain likely from about 10:00"],
+    ["rain now", `1${DRY}`, { [H(15)]: 90 }, null],
+    ["rain in the nowcast", "0001", { [H(15)]: 90 }, null],
+  ])("%s", (_, rain, chances, expected) => {
+    expect(line(NOW, rain, chances)).toBe(expected);
+  });
+
+  // the nowcast ends inside the likely hour, 12:00 to 13:00
+  it.each([
+    ["09:05", 5, "Rain likely from about 12:05"],
+    ["09:30", 5, "Rain likely from about 12:30"],
+    ["09:35", 5, null],
+    ["09:15", 15, "Rain likely from about 12:15"],
+    ["09:45", 15, null],
+  ] as const)("splits an hour with a nowcast from %sZ in steps of %i minutes", (at, interval, expected) => {
+    expect(line(`2026-11-06T${at}:00Z`, "0".repeat(120 / interval), { [H(11)]: 80 }, interval)).toBe(expected);
+  });
+
+  it("counts from the running step's start, not from the minute of the visit", () => {
+    const steps = nowcast(DRY, new Date(NOW), 5);
+    const weather = { rainNext2h: steps, rainStepMin: 5 as const, rainChanceHourly: [{ start: H(11), percent: 80 }] };
+    expect(laterRainLine(weather, new Date("2026-11-06T09:04:30Z"))).toBe("Rain likely from about 12:00");
+  });
+
+  // the day's last hour, 23:00 to 24:00
+  it.each([
+    ["20:30", "Rain likely from about 23:30"],
+    ["20:35", null],
+    ["22:30", null],
+  ])("stops half an hour before midnight, seen from %sZ", (at, expected) => {
+    expect(line(`2026-11-06T${at}:00Z`, DRY, { [H(22)]: 90 })).toBe(expected);
+  });
+
+  it.each([
+    ["spring", "2026-03-29T00:00:00Z", "2026-03-29T02:00:00.000Z", "Rain likely from about 04:00"],
+    ["autumn", "2026-10-25T01:00:00Z", "2026-10-25T03:00:00.000Z", "Rain likely from about 04:00"],
+  ])("keeps the right hour over the %s clock change", (_, now, start, expected) => {
+    expect(line(now, DRY, { [start]: 80 })).toBe(expected);
   });
 });
 

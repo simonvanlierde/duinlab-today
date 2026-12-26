@@ -38,6 +38,11 @@
     ],
     "precipitation": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
   },
+  "hourly_units": { "time": "iso8601", "precipitation_probability": "%" },
+  "hourly": {
+    "time": ["2026-11-06T21:00", "2026-11-06T22:00", "2026-11-06T23:00", "2026-11-07T00:00", "2026-11-07T01:00"],
+    "precipitation_probability": [0, 3, 10, 65, 80]
+  },
   "daily_units": {
     "time": "iso8601",
     "temperature_2m_max": "°C",

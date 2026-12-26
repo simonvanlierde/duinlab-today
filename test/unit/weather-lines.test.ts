@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { localDay } from "../../src/lib/day";
 import { uvLine, warningLine } from "../../src/lib/format";
 import { auroraTonight, geomagneticLatitude, type KpBin, kpNeeded, parseKp } from "../../src/lib/sources/aurora";
 import { activeWarnings, parseNwsAlerts } from "../../src/lib/sources/warnings";
-import { parseWeather } from "../../src/lib/sources/weather";
+import { fetchWeather, parseWeather } from "../../src/lib/sources/weather";
 import type { PlanetNight, Warning } from "../../src/lib/types";
 import meteo from "./fixtures/open-meteo.json";
 
@@ -30,6 +31,57 @@ describe("UV line", () => {
     const without = structuredClone(meteo);
     without.daily.uv_index_max = [];
     expect(parseWeather(without, new Date()).today.uvMax).toBeNull();
+  });
+});
+
+describe("chance of rain per hour", () => {
+  it("starts each hour before its stamp, from the running hour, and stops at local midnight", () => {
+    // the fixture's stamps run from 21:00 to 01:00 in The Hague, each at the end of its hour
+    expect(parseWeather(meteo, new Date("2026-11-06T20:20:00Z")).rainChanceHourly).toEqual([
+      { start: "2026-11-06T20:00:00.000Z", percent: 3 },
+      { start: "2026-11-06T21:00:00.000Z", percent: 10 },
+      { start: "2026-11-06T22:00:00.000Z", percent: 65 },
+    ]);
+  });
+
+  // Open-Meteo gives all times of an answer one offset, so on these days its clock and the wall clock differ
+  it.each([
+    ["spring", "2026-03-28T23:05:00Z", 3600, 23],
+    ["autumn", "2026-10-24T22:05:00Z", 7200, 25],
+  ])("covers the whole day when the clocks change in %s", (_, now, offset, hours) => {
+    const first = Math.floor(Date.parse(now) / 3_600_000) * 3_600_000 + offset * 1000;
+    const time = Array.from({ length: 26 }, (_, i) => new Date(first + i * 3_600_000).toISOString().slice(0, 16));
+    const day = parseWeather(
+      { ...meteo, utc_offset_seconds: offset, hourly: { time, precipitation_probability: time.map(() => 50) } },
+      new Date(now),
+    ).rainChanceHourly;
+    expect(day).toHaveLength(hours);
+    expect(localDay(new Date(day.at(-1)?.start ?? 0))).toBe(localDay(new Date(now)));
+  });
+
+  it.each([
+    ["no hourly part", { hourly: undefined }, 0],
+    ["an unreadable offset", { utc_offset_seconds: Number.NaN }, 0],
+    ["an hour without a number", { hourly: { ...meteo.hourly, precipitation_probability: [0, null, 10] } }, 1],
+  ])("keeps the weather with %s", (_, change, hours) => {
+    const weather = parseWeather({ ...meteo, ...change }, new Date("2026-11-06T20:20:00Z"));
+    expect(weather.now.temperatureC).toBe(4.6);
+    expect(weather.rainChanceHourly).toHaveLength(hours);
+  });
+
+  it("asks for the chances in the forecast request itself", async () => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(url);
+      return Response.json(meteo);
+    });
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    await fetchWeather(new Date("2026-11-06T20:20:00Z"));
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    const forecast = asked.filter((url) => url.startsWith("https://api.open-meteo.com/"));
+    expect(forecast).toHaveLength(1);
+    expect(new URL(forecast[0] as string).searchParams.get("hourly")).toBe("precipitation_probability");
   });
 });
 

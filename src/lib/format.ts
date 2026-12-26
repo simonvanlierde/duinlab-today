@@ -63,6 +63,8 @@ export function windLine(w: Weather["now"]): string {
   return `Wind from the ${from}, force ${w.windBeaufort} (${name}), ${Math.round(site.units.wind === "mph" ? w.windKmh / 1.609344 : w.windKmh)} ${site.units.wind === "mph" ? "mph" : "km/h"}`;
 }
 
+const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+
 /** Minutes without rain that count as dry: a shorter break is not worth going out for. */
 const DRY_MIN = 15;
 
@@ -73,7 +75,6 @@ const DRY_MIN = 15;
 export function rainLine(steps: Weather["rainNext2h"], now: Date, interval = 5): string {
   const last = steps.at(-1);
   if (!last) return "";
-  const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
   const first = steps[0];
   const age = first ? (minutes(clock(now)) - minutes(first.time) + 1440) % 1440 : interval;
   if ((first?.mm ?? 0) > 0 && age < interval) {
@@ -85,6 +86,30 @@ export function rainLine(steps: Weather["rainNext2h"], now: Date, interval = 5):
   if (wet) return `Rain expected around ${wet.time}`;
   const end = (minutes(last.time) + interval) % 1440;
   return `No rain expected through ${String(Math.floor(end / 60)).padStart(2, "0")}:${String(end % 60).padStart(2, "0")}`;
+}
+
+/** Percent from which rain counts as likely. */
+const RAIN_LIKELY = 60;
+
+/**
+ * "Rain likely from about 16:00": the first likely hour today after the nowcast. Null when no
+ * hour is likely, and when the nowcast has rain in it, as rainLine then speaks of that rain. An
+ * hour the nowcast covers for more than half is left to the nowcast.
+ */
+export function laterRainLine(
+  {
+    rainNext2h: steps,
+    rainStepMin,
+    rainChanceHourly,
+  }: Pick<Weather, "rainNext2h" | "rainStepMin" | "rainChanceHourly">,
+  now: Date,
+): string | null {
+  if (steps.some((s) => s.mm > 0)) return null;
+  // minutes from now to the first step, negative once it runs, also across midnight
+  const wait = steps[0] ? ((minutes(steps[0].time) - minutes(clock(now)) + 2160) % 1440) - 720 : 0;
+  const end = Math.floor(now.getTime() / 60_000) * 60_000 + (wait + steps.length * rainStepMin) * 60_000;
+  const hour = rainChanceHourly.find((h) => h.percent >= RAIN_LIKELY && Date.parse(h.start) + 30 * 60_000 >= end);
+  return hour ? `Rain likely from about ${clock(new Date(Math.max(Date.parse(hour.start), end)))}` : null;
 }
 
 /** "9 h 18 min of daylight, 3 min less than yesterday": the day's length and its change. */

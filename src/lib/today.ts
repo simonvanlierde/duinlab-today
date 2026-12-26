@@ -75,8 +75,8 @@ export async function todayOrUnavailable(now: Date, timing?: Timing): Promise<To
 export function readWeather(now: Date) {
   return cached(
     edgeCache(),
-    // v3: forecasts carry uvMax
-    `weather/v3/${localDay(now)}`,
+    // v4: forecasts carry rainChanceHourly
+    `weather/v4/${localDay(now)}`,
     () => fetchWeather(now),
     (w) => (w ? WEATHER_LIFE : FAILED),
     waitUntil,

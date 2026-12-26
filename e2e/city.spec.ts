@@ -36,6 +36,11 @@ test("configured paper uses its city, clock, units, sources and identity", async
     );
     expect(day.warnings).toHaveLength(1);
   } else expect(day.warnings).toEqual([]);
+  // the radar fixture has rain in the nowcast; without radar the nowcast is dry and the fixture's likely hour shows
+  const laterRain = page
+    .locator(".strip")
+    .getByRole("link", { name: /^rain likely from about \d{2}:\d{2} \(Open-Meteo\)$/ });
+  await expect(laterRain).toHaveCount(site.content.radar === "none" ? 1 : 0);
   if (!site.content.tides) expect(day.tides).toBeNull();
   if (!site.content.sea) expect(day.sea).toBeNull();
   if (!site.content.events) expect(day.events).toBeNull();
