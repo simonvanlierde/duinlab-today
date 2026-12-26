@@ -84,9 +84,7 @@ async function unfold() {
 				</span>
 			{/if}
 			{#if live && n > 0}
-				<span class="streak" title={`${n} day streak`}>
-					<span class="figure">{n}</span><span class="sr"> day streak</span>
-				</span>
+				<span class="streak"><span class="figure">{n}</span> {n === 1 ? "day" : "days"}<span class="sr"> in a row</span></span>
 			{/if}
 		</li>
 	{/each}
@@ -122,7 +120,7 @@ async function unfold() {
 	}
 	@media (min-width: 700px) and (max-width: 1099px) {
 		.games {
-			grid-template-columns: repeat(5, minmax(0, 1fr));
+			grid-template-columns: repeat(4, minmax(0, 1fr));
 		}
 	}
 	@media (min-width: 1100px) {
@@ -184,10 +182,23 @@ async function unfold() {
 	}
 	.streak {
 		flex: none;
-		min-width: 1.5ch;
-		text-align: right;
-		font-size: 1.0625rem;
+		font-family: "Barlow Semi Condensed", "Arial Narrow", sans-serif;
+		font-size: 0.9375rem;
 		color: var(--mute);
+	}
+	/* a board column is too narrow for both, so the streak goes under the name, inside its link's target */
+	@media (max-width: 1099px) {
+		.streak {
+			position: absolute;
+			left: 24px;
+			bottom: 4px;
+			font-size: 0.8125rem;
+			line-height: 1.2;
+			pointer-events: none;
+		}
+		.game:has(.streak) .name {
+			padding-bottom: 20px;
+		}
 	}
 	.played .streak {
 		color: var(--lit-text);
@@ -202,7 +213,7 @@ async function unfold() {
 		height: 12px;
 		background: var(--lit);
 	}
-	/* the last two weeks, under a game's name on hover */
+	/* the last two weeks, under a game's name on hover; on the board the streak has that place */
 	.game {
 		position: relative;
 	}
@@ -227,7 +238,7 @@ async function unfold() {
 	.hover-ticks .tick.on {
 		height: 6px;
 	}
-	@media (hover: hover) {
+	@media (hover: hover) and (min-width: 1100px) {
 		.game:hover .hover-ticks,
 		.game:focus-within .hover-ticks {
 			opacity: 1;

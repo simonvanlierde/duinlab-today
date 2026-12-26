@@ -787,6 +787,45 @@ test("on a phone the masthead counts the games left and jumps to them", async ({
   await expect(left).toBeHidden();
 });
 
+test("a streak shows its unit and stays clear of the game's name at every width", async ({ page }) => {
+  // five page loads: past the default timeout on a loaded machine
+  test.slow();
+  const history = Array.from({ length: 365 }, (_, i) => shift(FIXTURE_DAY, i - 365));
+  await page.addInitScript(
+    ({ history, key }) =>
+      localStorage.setItem(
+        key,
+        JSON.stringify({ connections: history, shikaku: history, catfishing: history.slice(-1) }),
+      ),
+    { history, key: KEY },
+  );
+  for (const width of [320, 390, 700, 1100, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await page.locator("astro-island:not([ssr]) .games:not(.off)").waitFor();
+    const rows = await page.locator(".game:has(.streak)").evaluateAll((rows) =>
+      rows.map((row) => {
+        const streak = row.querySelector(".streak") as HTMLElement;
+        const seen = streak.cloneNode(true) as HTMLElement;
+        for (const sr of seen.querySelectorAll(".sr")) sr.remove();
+        const box = (e: Element | null) => (e as Element).getBoundingClientRect();
+        const [label, s, r] = [box(row.querySelector(".label")), box(streak), box(row)];
+        return {
+          text: seen.textContent?.trim(),
+          clear: s.left >= label.right || s.top >= label.bottom - 1,
+          inside: s.right <= r.right + 1 && s.bottom <= r.bottom && label.right <= r.right + 1,
+        };
+      }),
+    );
+    expect(rows, `${width}px`).toEqual(
+      ["1 day", "365 days", "365 days"].map((text) => ({ text, clear: true, inside: true })),
+    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth),
+    ).toBe(true);
+  }
+});
+
 test("a streak counts consecutive days", async ({ page }) => {
   // the browser's day is the Monday after the clocks went forward: the 23-hour Sunday still counts
   await page.clock.setFixedTime(new Date("2026-03-30T10:00:00+02:00"));
