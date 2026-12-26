@@ -1270,6 +1270,16 @@ describe("hardening", () => {
     expect(withKnmiRain(radar, null, now)?.rainNext2h).toEqual([]);
   });
 
+  it("says nothing about rain from a nowcast with a gap, where the missing steps could be wet", () => {
+    const now = new Date("2026-11-06T09:00:00Z");
+    const rain = (text: string) => {
+      const radar = { ...parseWeather(meteo, now), rainStepMin: 5 as const, rainNext2h: parseRaintext(text) };
+      return rainLine(withKnmiRain(radar, null, now)?.rainNext2h ?? [], now);
+    };
+    expect(rain("109|10:00\n000|10:05\n000|10:10\n000|10:15")).toBe("Rain now, dry from 10:05");
+    expect(rain("109|10:00\n000|10:05\n000|10:15\n000|10:20")).toBe("");
+  });
+
   it("rejects invalid clocks and ambiguous repeated-hour rain", () => {
     const now = new Date("2026-10-25T00:30:00Z");
     for (const time of ["24:00", "12:60", "02:30"]) {
@@ -1373,7 +1383,7 @@ describe("hardening", () => {
   it("says rain now when the current quarter hour is wet", () => {
     const step = (time: string, mm: number) => ({ time, mm });
     const now = new Date("2026-11-06T09:10:00Z");
-    expect(rainLine([step("10:00", 0.3), step("10:15", 0)], now, 15)).toBe("Rain now");
+    expect(rainLine([step("10:00", 0.3), step("10:15", 0.1)], now, 15)).toBe("Rain now");
     expect(rainLine([step("10:00", 0), step("10:15", 0.2)], now, 15)).toBe("Rain expected around 10:15");
   });
 

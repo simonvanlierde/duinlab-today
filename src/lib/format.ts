@@ -63,13 +63,24 @@ export function windLine(w: Weather["now"]): string {
   return `Wind from the ${from}, force ${w.windBeaufort} (${name}), ${Math.round(site.units.wind === "mph" ? w.windKmh / 1.609344 : w.windKmh)} ${site.units.wind === "mph" ? "mph" : "km/h"}`;
 }
 
+/** Minutes without rain that count as dry: a shorter break is not worth going out for. */
+const DRY_MIN = 15;
+
+/**
+ * The nowcast in one line: "Rain now, dry from 08:40", "Rain expected around 10:15" or "No rain
+ * expected through 12:05". `steps` have no gaps: remainingRain drops a list with one.
+ */
 export function rainLine(steps: Weather["rainNext2h"], now: Date, interval = 5): string {
   const last = steps.at(-1);
   if (!last) return "";
   const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
   const first = steps[0];
   const age = first ? (minutes(clock(now)) - minutes(first.time) + 1440) % 1440 : interval;
-  if ((first?.mm ?? 0) > 0 && age < interval) return "Rain now";
+  if ((first?.mm ?? 0) > 0 && age < interval) {
+    const run = DRY_MIN / interval;
+    const dry = steps.find((_, i) => i + run <= steps.length && steps.slice(i, i + run).every((s) => s.mm <= 0));
+    return dry ? `Rain now, dry from ${dry.time}` : "Rain now";
+  }
   const wet = steps.find((s) => s.mm > 0);
   if (wet) return `Rain expected around ${wet.time}`;
   const end = (minutes(last.time) + interval) % 1440;
