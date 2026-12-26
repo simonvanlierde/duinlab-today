@@ -42,9 +42,10 @@ const shown = (key: Section) => {
   return flag === null || site.content[flag] === true;
 };
 const shownKeys = () => KEYS.filter(shown);
-// did-you-know is a list: an empty one is missing. Events that lack a failed venue are too.
-const filled = (value: unknown) =>
-  Array.isArray(value) ? value.length > 0 : !!value && !(value as Partial<Events>).failed;
+// did-you-know is a list: an empty one is missing
+const present = (value: unknown) => (Array.isArray(value) ? value.length > 0 : !!value);
+/** Present, and with every venue in for events: nothing is left to ask again. */
+const filled = (value: unknown) => present(value) && !(value as Partial<Events>).failed;
 const hidden = (key: Section) => (key === "didYouKnow" ? [] : null);
 
 /**
@@ -149,7 +150,7 @@ export function configured({ noPicture, ...d }: Day): Day {
   };
 }
 
-export const allFailed = (d: Day) => d.pictures.length === 0 && shownKeys().every((key) => !filled(d[key]));
+export const allFailed = (d: Day) => d.pictures.length === 0 && shownKeys().every((key) => !present(d[key]));
 
 /** Not final yet: a section or an enabled picture source is missing, and that source has not answered "nothing today". */
 export function incomplete(d: Day, hasApodKey: boolean): boolean {
