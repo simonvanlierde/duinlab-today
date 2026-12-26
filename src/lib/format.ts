@@ -2,7 +2,7 @@ import { site } from "./config";
 // Plain text for the page: times, dates and the weather and sun lines.
 import { localDay, shift } from "./day";
 import { sunPasses, sunTimes } from "./sun";
-import type { Aurora, Moon, Sun, Today, Warning, Weather } from "./types";
+import type { Moon, Sun, Today, Warning, Weather } from "./types";
 
 const TZ = site.location.timezone;
 
@@ -133,9 +133,8 @@ export function uvLine(uvMax: number | null, sunset: string, now: Date): string 
   return uv >= UV_HIGH ? `UV ${uv} at midday: sunscreen weather` : null;
 }
 
-/** "Aurora possible tonight: Kp 7 forecast, look north after dark". */
-export const auroraLine = (aurora: Aurora) =>
-  `Aurora possible tonight: Kp ${aurora.kp} forecast, look ${site.location.latitude < 0 ? "south" : "north"} after dark`;
+/** Says "possible", never "likely": the forecast tells how far the aurora reaches, not the odds of seeing it. */
+export const auroraLine = `Aurora possible tonight if the sky is clear: look ${site.location.latitude < 0 ? "south" : "north"} after dark`;
 
 /** "Severe: Winter Storm Warning until Fri 18:00", with "from" when it has not started yet. */
 export function warningLine(w: Warning, now: Date): string {

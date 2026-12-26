@@ -137,8 +137,8 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 					</li>}
 					{today.aurora && (
 						<li>
-							<a href={today.aurora.credit.url} title={`Geomagnetic forecast: ${today.aurora.credit.name}`}>
-								{auroraLine(today.aurora)}<span class="sr"> ({today.aurora.credit.name})</span>
+							<a href={today.aurora.credit.url} title={`Aurora forecast: ${today.aurora.credit.name}`}>
+								{auroraLine}<span class="sr"> ({today.aurora.credit.name})</span>
 							</a>
 						</li>
 					)}

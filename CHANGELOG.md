@@ -66,6 +66,7 @@ Before you upgrade:
 - The Worker logs each problem as one object with `msg`, `source`, `date` and `error`, so Workers Logs can filter by source or date, and it sends traces. Besides a failed source, the logs now name a source that answered with nothing (`source empty`), one cut off by its time limit (`source late`), a failed day part (`astronomy failed`) and a failed KV or cache read.
 - A retry that finds nothing new no longer writes the day to KV, which the free plan allows 1,000 times a day.
 - The weather line spells out the wind as "wind S, force 3" instead of "wind S 3". Hovering it gives the direction in full, the wind's name and its speed.
+- The aurora line reads "Aurora possible tonight if the sky is clear: look north after dark", without the Kp number. `/today.json` still gives it as `aurora.kp`.
 
 ### Removed
 

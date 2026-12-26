@@ -75,7 +75,9 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   // FIXTURE_NOW is after sunset, so the fixture's UV 7 shows no line
   await expect(page.locator(".strip")).not.toContainText("UV ");
   // the fixture forecasts Kp 7 from now on, which 52° N needs
-  await expect(page.locator(".strip")).toContainText("Aurora possible tonight: Kp 7 forecast, look north after dark");
+  await expect(page.locator(".strip")).toContainText(
+    "Aurora possible tonight if the sky is clear: look north after dark",
+  );
   await expect(section("h-events").locator(":scope > ul > li")).toHaveCount(5);
   await expect(section("h-events").locator(":scope > .src")).toHaveCount(0);
   await expect(section("h-events").locator("li").first()).toContainText(/^Tomorrow 19:20 Takuya Kuroda/);
