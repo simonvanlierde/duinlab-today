@@ -68,7 +68,7 @@ test("renders the sky, every section from the fixtures, and the eight games", as
     "https://creativecommons.org/licenses/by-sa/4.0/",
   );
   await expect(page.locator(".wx")).toContainText(
-    /5°C\s*overcast, 9° \/ 2° · wind\s[NESW]{1,2},\sforce\s\d+\. The week ahead/,
+    /5°C\s*overcast, 9° \/ 2° · wind\s[NESW]{1,2},\sforce\s\d+\. Wind from the [a-z-]+, [a-z ]+, \d+ km\/h\. The week ahead/,
   );
   await expect(page.locator(".strip")).toContainText(/rain expected around \d{2}:\d{2}/);
   await expect(page.locator(".strip")).toContainText("Grass pollen high today · Air quality poor (AQI 64)");

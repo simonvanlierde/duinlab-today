@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { uvLine, warningLine } from "../../src/lib/format";
+import { auroraLine, uvLine, warningLine } from "../../src/lib/format";
 import { auroraTonight, geomagneticLatitude, type KpBin, kpNeeded, parseKp } from "../../src/lib/sources/aurora";
 import { activeWarnings, parseNwsAlerts } from "../../src/lib/sources/warnings";
 import { parseWeather } from "../../src/lib/sources/weather";
 import type { PlanetNight, Warning } from "../../src/lib/types";
 import meteo from "./fixtures/open-meteo.json";
+
+it("sends northern readers north for the aurora", () => {
+  expect(auroraLine).toBe("Aurora possible tonight if the sky is clear: look north after dark");
+});
 
 describe("UV line", () => {
   it.each([
