@@ -8,6 +8,7 @@ beforeEach(() => {
   vi.stubGlobal("document", {
     documentElement: { setAttribute: vi.fn(), removeAttribute: vi.fn() },
     dispatchEvent: vi.fn(),
+    querySelector: () => null,
   });
   vi.stubGlobal("localStorage", stubStorage());
 });

@@ -343,6 +343,21 @@ h1 {
 .temp {
   font-size: 1.25rem;
 }
+/* the way to the games, which start below the fold on a phone */
+.games-left {
+  display: none;
+}
+@media screen and (max-width: 899px) {
+  .js:not([data-whiteout]) .games-left {
+    display: block;
+    justify-self: start;
+    /* a 44px target: up into the gap above, and down to the horizon band, clear of the orbs */
+    padding-block: 12px;
+    margin-top: -12px;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+}
 /* sun, moon and a bright star: real positions in the sky, each one a button for the almanac */
 .orb {
   position: absolute;

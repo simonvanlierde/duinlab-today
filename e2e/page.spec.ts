@@ -762,6 +762,31 @@ test("the paper ends with a line once every game is played and the quiz answered
   await expect(end).toBeHidden();
 });
 
+test("on a phone the masthead counts the games left and jumps to them", async ({ page }) => {
+  // eight game tabs and a reload: past the default timeout on a loaded machine
+  test.slow();
+  await page.goto("/");
+  const left = page.locator(".games-left");
+  if ((page.viewportSize()?.width ?? 0) >= 900) {
+    await expect(left).toBeHidden();
+    return;
+  }
+  await expect(left).toHaveText("8 games left");
+  expect((await left.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+  await expect(page.locator("#h-games")).not.toBeInViewport();
+  await left.click();
+  await expect(page.locator("#h-games")).toBeInViewport();
+  const names = await page.locator(".games .name .label").allTextContents();
+  for (const [i, name] of names.entries()) {
+    await play(page, name);
+    const n = names.length - i - 1;
+    if (n > 0) await expect(left).toHaveText(n === 1 ? "1 game left" : `${n} games left`);
+  }
+  await expect(left).toBeHidden();
+  await page.reload();
+  await expect(left).toBeHidden();
+});
+
 test("a streak counts consecutive days", async ({ page }) => {
   // the browser's day is the Monday after the clocks went forward: the 23-hour Sunday still counts
   await page.clock.setFixedTime(new Date("2026-03-30T10:00:00+02:00"));
@@ -786,6 +811,8 @@ test("without localStorage the games are plain links and nothing breaks", async 
   await page.goto("/");
   await expect(page.locator(".games .name")).toHaveCount(8);
   await expect(page.locator(".count")).toContainText("8 daily games");
+  // nothing is remembered, so the masthead link claims no games left
+  await expect(page.locator(".games-left")).toHaveText("8 daily games");
   await expect(page.locator(".games .streak")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
@@ -865,6 +892,8 @@ test.describe("without JavaScript", () => {
     await expect(links).toHaveCount(8);
     await expect(links.first()).toHaveAttribute("href", /^https:/);
     await expect(page.locator(".quiz-static details")).not.toHaveCount(0);
+    // the count of games left needs the browser's own record
+    await expect(page.locator(".games-left")).toBeHidden();
   });
   test("the quiz credit is a 44px target", async ({ page }) => {
     await page.goto("/");

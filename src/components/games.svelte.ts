@@ -52,19 +52,25 @@ function load() {
   }
   store.day = localDay();
   store.ready = true;
-  syncSky();
+  syncPage();
 }
 
 export function allPlayed(): boolean {
   return allPlayedOn(store.ids, store.played, store.day);
 }
 
-/** Every game played: the sky rises to full day for the rest of the day. */
-function syncSky() {
+/**
+ * The page outside the island: every game played raises the sky to full day for the rest of the
+ * day, and the masthead's link counts the games left.
+ */
+function syncPage() {
   const root = document.documentElement;
   if (!store.off && allPlayed()) root.setAttribute("data-whiteout", "");
   else root.removeAttribute("data-whiteout");
   document.dispatchEvent(new Event("sky"));
+  const link = document.querySelector("[data-games-left]");
+  const left = store.ids.length - playedCount();
+  if (link && !store.off) link.textContent = `${left} ${left === 1 ? "game" : "games"} left`;
 }
 
 let wired = false;
@@ -89,7 +95,7 @@ export async function mark(id: string) {
   store.day = localDay();
   if (isPlayed(id)) return;
   store.played[id] = [...(store.played[id] ?? []), store.day];
-  syncSky();
+  syncPage();
   await save();
 }
 

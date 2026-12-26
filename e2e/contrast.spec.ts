@@ -19,7 +19,7 @@ for (const [phase, pick] of PHASES) {
   test(`masthead text keeps 4.5:1 against the sky at ${phase}`, async ({ page }) => {
     await pinSky(page, pick, STEP);
     await page.goto("/");
-    const texts = page.locator("header.sky .mast :is(h1, [data-clock], .occasion, .strip > li):visible");
+    const texts = page.locator("header.sky .mast :is(h1, [data-clock], .occasion, .strip > li, .games-left):visible");
     await expect(texts.first()).toBeVisible();
     // each text's colour and box, read before the text is hidden
     const targets = await texts.evaluateAll((els) => {
