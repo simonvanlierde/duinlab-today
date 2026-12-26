@@ -231,6 +231,34 @@ describe("withAgenda", () => {
     expect(withAgenda(null, { items: [item("2026-11-30", null)] }, "2026-11-10")).toBeNull();
   });
 
+  it.each([
+    ["Paard", true],
+    ["PAARD", true],
+    ["Poppodium Paard", true],
+    ["De Regentes", true],
+    ["Theater De Regentes", true],
+    ["Theatre De Regentes ", true],
+    ["De Nieuwe Regentes", true],
+    ["Paardcafé", false],
+    ["Paardenmarkt", false],
+    ["Regentessekerk", false],
+    ["Café De Regentes", false],
+    ["Theatre Branoul", false],
+    ["Amare", false],
+  ])("lists a show at %s once: dropped from the agenda is %s", (venue, dropped) => {
+    const agenda = { items: [item("2026-11-11", "19:00", venue)] };
+    expect(withAgenda(paard, agenda, "2026-11-10")?.items).toHaveLength(dropped ? 1 : 2);
+    // no venue answered, so the agenda is all there is
+    expect(withAgenda(null, agenda, "2026-11-10")?.items).toHaveLength(1);
+  });
+
+  it("keeps the agenda's items for a venue whose own page failed", () => {
+    const agenda = { items: [item("2026-11-11", "19:00", "De Regentes"), item("2026-11-11", "20:00", "Paard")] };
+    const r = withAgenda({ ...paard, failed: ["De Regentes"] }, agenda, "2026-11-10");
+    expect(r?.items.map((i) => i.venue)).toEqual(["De Regentes", "Paard"]);
+    expect(r?.items[1]?.url).toBe("https://www.paard.nl/event/show");
+  });
+
   it("previews two per site and keeps the remaining events", () => {
     const many = ["2026-11-10", "2026-11-11", "2026-11-12"].map((d, n) => ({
       ...item(d, "09:00", `Venue ${n}`),

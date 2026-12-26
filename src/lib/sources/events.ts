@@ -6,11 +6,17 @@ interface Venue {
   name: string;
   /** The page that lists the upcoming shows with their JSON-LD in one GET. */
   agenda: string;
+  /** The venue's whole name as agenda/v1 may write it, so a namesake such as "Paardcafé" is kept. */
+  listed: RegExp;
 }
 // Paard's home and agenda pages carry no JSON-LD. Its robots.txt only disallows /wp-admin.
-export const PAARD: Venue = { name: "Paard", agenda: "https://www.paard.nl/event/" };
+export const PAARD: Venue = { name: "Paard", agenda: "https://www.paard.nl/event/", listed: /^(?:poppodium )?paard$/i };
 // Without www, which redirects. Its robots.txt disallows nothing.
-export const REGENTES: Venue = { name: "De Regentes", agenda: "https://theaterderegentes.nl/agenda/" };
+export const REGENTES: Venue = {
+  name: "De Regentes",
+  agenda: "https://theaterderegentes.nl/agenda/",
+  listed: /^(?:theat(?:er|re) )?de (?:nieuwe )?regentes$/i,
+};
 const VENUES = [PAARD, REGENTES];
 const answered = (failed: string[] = []) => VENUES.filter((v) => !failed.includes(v.name));
 const PREVIEW = 5;
@@ -136,10 +142,12 @@ interface AgendaItem {
 
 /**
  * The venues' week plus the agenda's events that start this week (`date` through date+6), sorted.
- * The credit names each site that has an item; the venue stays on the item.
+ * The credit names each site that has an item; the venue stays on the item. The agenda's item for
+ * a venue that answered is dropped, as its own page lists the show already.
  */
 export function withAgenda(venues: Events | null, agenda: { items: AgendaItem[] } | null, date: string): Events | null {
   const last = shift(date, 6);
+  const own = venues ? answered(venues.failed) : [];
   const extra: Happening[] = (Array.isArray(agenda?.items) ? agenda.items : [])
     .filter(
       (a) =>
@@ -153,7 +161,8 @@ export function withAgenda(venues: Events | null, agenda: { items: AgendaItem[] 
         a.start >= date &&
         a.start <= last &&
         httpsUrl(a.url) &&
-        !EXCLUDED_VENUES.test(a.venue),
+        !EXCLUDED_VENUES.test(a.venue) &&
+        !own.some((v) => v.listed.test(a.venue.trim())),
     )
     .map((a) => ({
       name: a.name,

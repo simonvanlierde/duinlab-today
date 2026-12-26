@@ -136,6 +136,7 @@ A dropped feed falls back to Buienradar, then Open-Meteo, without a log line.
 ```
 
 `start` is `YYYY-MM-DD` and `time` is `HH:MM` or `null`, both local. `url` must be https. Items outside the coming week, or with a missing field, are skipped one by one.
+An item whose `venue` is Paard or De Regentes is skipped too, unless that venue's own page failed that day: the Worker reads both agendas itself.
 
 ### Games
 
