@@ -63,6 +63,7 @@ Before you upgrade:
 - On wide screens the viewer's Previous and Next sit under the caption instead of at the foot of the screen.
 - Printing shows the pictures small beside their captions, without a grey fill around them, and keeps lists on one page. Today's paper prints on at most three A4 pages.
 - With a planet selected, the almanac no longer repeats its name under the heading.
+- With the sun or moon selected, the almanac's "Sun and moon" heading names only the body left under it.
 - A game's streak shows its unit, such as "3 days". Below 1100 px it sits under the game's name.
 - The word's definition is one plain sense: sub-senses, examples and grammar labels such as "(transitive)" are left out. Labels that limit the meaning, such as "(law)" or "(obsolete)", stay.
 - The moon times, the line under the date and the planet windows are worked out once when the day is built, not on every page view. A page view now uses under a millisecond of CPU for the sky instead of about 6 ms, or over 100 ms in a fresh Worker. Cloudflare's free plan allows 10 ms of CPU per request, so a fresh Worker went over it.

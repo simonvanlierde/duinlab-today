@@ -14,6 +14,8 @@ test("the moon leads on keyboard opening and the rest of the almanac stays avail
   await expect(almanac.getByRole("heading", { name: "Moon", exact: true })).toBeFocused();
   await expect(almanac.locator(".almanac-selected > :first-child")).toHaveAttribute("data-almanac-body", "moon");
   await expect(almanac.locator(".almanac-group [data-almanac-body=sun]")).toHaveAttribute("data-almanac-body", "sun");
+  // the heading names the body left under it
+  await expect(almanac.locator("#almanac-sun-moon")).toHaveText("Sun");
   await expect(almanac.locator("[data-moon-line]")).toHaveCount(1);
   await expect(almanac).toContainText(/Moonrise \d\d:\d\d|No moonrise today/);
   await expect(almanac).toContainText(/Moonset \d\d:\d\d|No moonset today/);
@@ -53,6 +55,7 @@ test("each planet leads with its own detail, and sun opening resets the order", 
     ).toBe("uppercase");
     await expect(almanac.locator("[data-almanac-body=sun]")).toBeVisible();
     await expect(almanac.locator("[data-moon-line]")).toBeVisible();
+    await expect(almanac.locator("#almanac-sun-moon")).toHaveText("Sun and moon");
     await expect(almanac.locator("[data-moon-line]")).toHaveCount(1);
     await expect(almanac.locator(".almanac-group [data-almanac-body=sun]")).toHaveCount(1);
     await page.keyboard.press("Escape");
@@ -60,6 +63,7 @@ test("each planet leads with its own detail, and sun opening resets the order", 
   await page.locator("button[data-orb=sun]").evaluate((button: HTMLButtonElement) => button.click());
   await expect(almanac.getByRole("heading", { name: "Sun", exact: true })).toBeVisible();
   await expect(almanac.locator(".almanac-selected > :first-child")).toHaveAttribute("data-almanac-body", "sun");
+  await expect(almanac.locator("#almanac-sun-moon")).toHaveText("Moon");
   await expect(almanac.locator(".almanac-group [data-almanac-body=moon]")).toHaveCount(1);
   await expect(almanac.locator(".almanac-group [data-almanac-body=Saturn]")).toHaveCount(1);
   await page.screenshot({

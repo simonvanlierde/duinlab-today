@@ -377,8 +377,9 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 		const almanac = document.querySelector<HTMLElement>("#almanac");
 		const title = almanac?.querySelector<HTMLElement>("#almanac-title");
 		const details = almanac?.querySelector(".almanac-details");
+		const sunMoon = details?.querySelector("#almanac-sun-moon");
 		const selectedSlot = details?.querySelector<HTMLElement>(".almanac-selected");
-		if (almanac && title && details && selectedSlot) {
+		if (almanac && title && details && sunMoon && selectedSlot) {
 			const sections = [...details.querySelectorAll<HTMLElement>("[data-almanac-body]")];
 			const homes = sections.map((section) => ({ section, parent: section.parentElement! }));
 			const groups = [...details.querySelectorAll<HTMLElement>(".almanac-group")].filter((group) => group.querySelector("[data-almanac-body]"));
@@ -397,6 +398,7 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 					for (const group of groups) {
 						group.hidden = ![...group.querySelectorAll<HTMLElement>("[data-almanac-body]")].some((section) => !section.hidden);
 					}
+					sunMoon.textContent = key === "sun" ? "Moon" : key === "moon" ? "Sun" : "Sun and moon";
 					title.textContent = selected?.dataset.almanacName ?? "Almanac";
 				});
 			}
