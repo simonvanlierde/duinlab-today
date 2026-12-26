@@ -63,7 +63,7 @@ test("configured paper uses its city, clock, units, sources and identity", async
   await expect(page.locator("main")).toContainText(site.location.name);
   await expect(page.locator("main")).toContainText("midnight, local time");
   if (!site.content.events && !site.content.sea && !site.content.tides) {
-    await expect(page.locator("main")).not.toContainText(/Scheveningen|Paard|Amare|DenHaag/);
+    await expect(page.locator("main")).not.toContainText(/Scheveningen|Paard|Regentes|Amare|DenHaag/);
   }
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
   expect(errors).toEqual([]);

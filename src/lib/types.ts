@@ -251,6 +251,8 @@ export interface Events {
   items: Happening[];
   url: string;
   credit: Credit;
+  /** Venues whose page failed, asked again on the day's next retry; only on the stored day, not in /today.json. */
+  failed?: string[];
 }
 
 export interface Today {

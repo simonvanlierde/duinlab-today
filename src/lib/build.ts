@@ -12,7 +12,7 @@ import { fetchQuiz } from "./sources/trivia";
 import { fetchWikipedia } from "./sources/wikipedia";
 import { fetchWord } from "./sources/wiktionary";
 import { moonAt, sunTimes } from "./sun";
-import type { Today } from "./types";
+import type { Events, Today } from "./types";
 import { logWarn } from "./util";
 
 /** The day's sources, fetched in parallel, each failing on its own. Weather, sea, recipes, games, aurora and warnings are added on read. */
@@ -42,8 +42,9 @@ const shown = (key: Section) => {
   return flag === null || site.content[flag] === true;
 };
 const shownKeys = () => KEYS.filter(shown);
-// did-you-know is a list: an empty one is missing
-const filled = (value: unknown) => (Array.isArray(value) ? value.length > 0 : !!value);
+// did-you-know is a list: an empty one is missing. Events that lack a failed venue are too.
+const filled = (value: unknown) =>
+  Array.isArray(value) ? value.length > 0 : !!value && !(value as Partial<Events>).failed;
 const hidden = (key: Section) => (key === "didYouKnow" ? [] : null);
 
 /**
@@ -77,7 +78,7 @@ export async function buildDay(
     fetchIf("quote", () => fetchQuote(date, now)),
     fetchIf("quiz", () => fetchQuiz(date)),
     fetchIf("tides", () => fetchTides(date)),
-    fetchIf("events", () => fetchEvents(date)),
+    fetchIf("events", () => fetchEvents(date, stored?.events)),
     fetchIf("iss", () => fetchIss(date)),
   ]);
   const kept = Object.fromEntries(KEYS.filter((key) => filled(stored?.[key])).map((key) => [key, stored?.[key]]));

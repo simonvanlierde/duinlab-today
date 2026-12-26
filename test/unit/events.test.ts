@@ -1,6 +1,18 @@
-import { describe, expect, it } from "vitest";
-import { parseEvents, previewEvents, titleCase, withAgenda } from "../../src/lib/sources/events";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  fetchEvents,
+  PAARD,
+  parseEvents as parse,
+  previewEvents,
+  REGENTES,
+  titleCase,
+  withAgenda,
+} from "../../src/lib/sources/events";
+import type { Events } from "../../src/lib/types";
 import paard from "./fixtures/paard.html?raw";
+import regentes from "./fixtures/regentes.html?raw";
+
+const parseEvents = (html: string, date: string) => parse(html, date, PAARD);
 
 const page = (...blocks: string[]) => blocks.map((b) => `<script type="application/ld+json">${b}</script>`).join("");
 const ev = (name: string, startDate: string, extra = "") =>
@@ -68,6 +80,86 @@ describe("parseEvents", () => {
     expect(parseEvents("<html></html>", "2026-11-10")).toBeNull();
     expect(parseEvents(page('{"@type":"WebPage"}'), "2026-11-10")).toBeNull();
     expect(parseEvents(paard, "2027-07-01")?.items).toEqual([]);
+  });
+});
+
+describe("two venues", () => {
+  const DATE = "2027-01-09";
+  const paardPage = page(ev("Show", "2027-01-11T20:00"));
+  /** Answers each venue's host, null for one that is down; returns the hosts asked. */
+  const answer = (bodies: Record<string, string | null>) => {
+    const asked: string[] = [];
+    vi.stubGlobal("fetch", async (url: string) => {
+      const { host } = new URL(url);
+      asked.push(host);
+      const body = bodies[host];
+      return body ? new Response(body) : new Response("", { status: 503 });
+    });
+    return asked;
+  };
+  const P = "www.paard.nl";
+  const R = "theaterderegentes.nl";
+  const names = (e: Events | null) => e?.items.map((i) => `${i.venue}: ${i.name}`);
+  const SHOWS = [
+    "De Regentes: Van Water naar Theater",
+    "De Regentes: Ukkieconcert 1+",
+    "De Regentes: Bluesclub: King of the World",
+  ];
+
+  beforeEach(() => void vi.spyOn(console, "warn").mockImplementation(() => {}));
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("reads De Regentes' week, without the school programme that started in October", () => {
+    const r = parse(regentes, DATE, REGENTES);
+    expect(names(r)).toEqual(SHOWS);
+    expect(r?.items[0]).toEqual({
+      name: "Van Water naar Theater",
+      day: "2027-01-10",
+      time: "11:00",
+      venue: "De Regentes",
+      url: "https://theaterderegentes.nl/event/van-water-naar-theater/",
+    });
+  });
+
+  it("joins the venues with one request each, and credits both", async () => {
+    const asked = answer({ [P]: paardPage, [R]: regentes });
+    const events = await fetchEvents(DATE);
+    expect(asked).toEqual([P, R]);
+    expect(events).not.toHaveProperty("failed");
+    const shown = withAgenda(events, null, DATE);
+    expect(names(shown)).toEqual([SHOWS[0], "Paard: Show", SHOWS[1], SHOWS[2]]);
+    expect(shown?.credit.name).toBe("De Regentes, Paard");
+  });
+
+  it.each([
+    ["Paard", { [P]: null, [R]: regentes }, SHOWS, P],
+    ["De Regentes", { [P]: paardPage, [R]: null }, ["Paard: Show"], R],
+    ["De Regentes, with a page of another shape,", { [P]: paardPage, [R]: "<html></html>" }, ["Paard: Show"], R],
+  ])("keeps the other venue when %s fails, and asks only the failed one again", async (_, bodies, kept, down) => {
+    answer(bodies);
+    const first = await fetchEvents(DATE);
+    expect(names(first)).toEqual(kept);
+    expect(first?.failed).toHaveLength(1);
+    // the failed list stays out of /today.json
+    expect(withAgenda(first, null, DATE)).not.toHaveProperty("failed");
+
+    const stillDown = answer({});
+    expect(await fetchEvents(DATE, first)).toEqual(first);
+    expect(stillDown).toEqual([down]);
+
+    const asked = answer({ [P]: paardPage, [R]: regentes });
+    const second = await fetchEvents(DATE, first);
+    expect(asked).toEqual([down]);
+    expect(names(second)?.sort()).toEqual([...SHOWS, "Paard: Show"].sort());
+    expect(second).not.toHaveProperty("failed");
+  });
+
+  it("is null when both fail", async () => {
+    answer({});
+    expect(await fetchEvents(DATE)).toBeNull();
   });
 });
 

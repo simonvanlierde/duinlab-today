@@ -185,6 +185,8 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
       redated(text("tides.json"), "2026-11-09"),
     ],
     "www.paard.nl": () => ["text/html", redated(text("paard.html"), "2026-11-09")],
+    // recorded on 2026-12-26, for a week in January
+    "theaterderegentes.nl": () => ["text/html", redated(text("regentes.html"), "2027-01-08")],
     ...Object.fromEntries(
       Object.keys(RECIPE_HOSTS).map((h): [string, () => Answer] => [h, () => ["application/rss+xml", recipeRss(h)]]),
     ),

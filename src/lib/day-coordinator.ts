@@ -23,7 +23,7 @@ const linksSafe = (value: unknown): boolean =>
 /**
  * The mirror's copy of `date`, or null when it is for another date, lacks a part every render
  * reads (the sun's four times, planets, pictures, Did you know, a quiz's questions and credit
- * link), has a `noPicture` that is not a list of names, or carries an unsafe link. A day adopted here is served until its alarm two days on, so
+ * link), has a `noPicture` or `events.failed` that is not a list, or carries an unsafe link. A day adopted here is served until its alarm two days on, so
  * one that can't render would break the page.
  */
 const mirrorDay = (value: unknown, date: string): Day | null => {
@@ -35,6 +35,7 @@ const mirrorDay = (value: unknown, date: string): Day | null => {
     Array.isArray(d.pictures) &&
     (d.noPicture === undefined || (Array.isArray(d.noPicture) && d.noPicture.every((k) => typeof k === "string"))) &&
     Array.isArray(d.didYouKnow) &&
+    Array.isArray(d.events?.failed ?? []) &&
     linksSafe(d)
     ? d
     : null;

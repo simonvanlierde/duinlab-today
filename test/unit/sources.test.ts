@@ -1059,6 +1059,7 @@ describe("day assembly and cache", () => {
       "api.wikimedia.org",
       "collectionapi.metmuseum.org",
       "openaccess-api.clevelandart.org",
+      "theaterderegentes.nl",
       "www.paard.nl",
     ]);
     expect(day.quiz).toBe(prev?.quiz);

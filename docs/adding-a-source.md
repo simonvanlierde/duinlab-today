@@ -64,4 +64,5 @@ For a game only your own page shows, put the same four fields in your `site.toml
 Each section's adapter is in [`src/lib/sources/`](../src/lib/sources/): weather, tides, the quiz,
 the word, recipes and events. [`src/lib/build.ts`](../src/lib/build.ts) fetches the day's sections
 once per day, and [`src/lib/today.ts`](../src/lib/today.ts) adds the ones that change during the
-day. A new section changes the page layout as well, so open an issue to agree on it first.
+day. A venue in The Hague whose agenda page lists schema.org `Event` JSON-LD is one entry in `VENUES` in
+[`events.ts`](../src/lib/sources/events.ts), its host in `SITE_NAMES` there, and a fixture. A new section changes the page layout as well, so open an issue to agree on it first.

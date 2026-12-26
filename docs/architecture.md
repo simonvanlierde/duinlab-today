@@ -31,7 +31,7 @@ instead: the day lists it in `noPicture` and stops asking it.
 - `src/lib/sources/quote.ts`: the quote: Wikiquote's quote of the day, else ZenQuotes'. Neither is asked before 00:30 UTC on the date.
 - `src/lib/sources/trivia.ts`: the Open Trivia DB quiz, shuffled with the date as the seed.
 - `src/lib/sources/tides.ts`: Rijkswaterstaat tides.
-- `src/lib/sources/events.ts`: the Paard agenda, and the merge with the `agenda/v1` feed.
+- `src/lib/sources/events.ts`: the agendas of Paard and De Regentes, one request each, and the merge with the `agenda/v1` feed.
 - `src/lib/sources/weather.ts`: Open-Meteo, Buienradar, and the merge with the `rain/v1` feed.
 - `src/lib/sources/sea.ts`: sea temperature, from Open-Meteo's marine model.
 - `src/lib/sources/aurora.ts`: NOAA SWPC's Kp forecast, the Kp the configured latitude needs, and `auroraTonight`, which checks the night on each request.

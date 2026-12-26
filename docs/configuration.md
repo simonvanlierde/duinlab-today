@@ -96,7 +96,7 @@ To add a source of your own, see [Adding a source](adding-a-source.md).
 `apod` is NASA's **Astronomy Picture of the Day**. It needs the `NASA_API_KEY` secret, even when the official APOD feed supplies the image.
 A source that fails is omitted while the other sources continue.
 
-`tides`, `sea` and `events` are boolean settings. Their current adapters describe Scheveningen and The Hague.
+`tides`, `sea` and `events` are boolean settings. Their current adapters describe Scheveningen and The Hague: `events` reads the agendas of Paard and De Regentes, and the `agenda/v1` feed.
 They can be enabled only at the default Hague coordinates, country and time zone.
 A different city must set all three to `false`; the page then omits those sections.
 There is no generic local agenda or tide-station setting.

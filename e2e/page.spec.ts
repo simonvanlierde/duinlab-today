@@ -74,7 +74,14 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   await expect(page.locator(".strip")).not.toContainText("UV ");
   // the fixture forecasts Kp 7 from now on, which 52° N needs
   await expect(page.locator(".strip")).toContainText("Aurora possible tonight: Kp 7 forecast, look north after dark");
-  await expect(section("h-events").locator(":scope > ul > li")).toHaveCount(5);
+  // two per venue
+  await expect(section("h-events").locator(":scope > ul > li")).toHaveCount(4);
+  const regentes = section("h-events").locator(":scope > ul > li", { hasText: "De Regentes" });
+  await expect(regentes).toHaveCount(2);
+  await expect(regentes.getByRole("link", { name: "Van Water naar Theater" })).toHaveAttribute(
+    "href",
+    "https://theaterderegentes.nl/event/van-water-naar-theater/",
+  );
   await expect(section("h-events").locator(":scope > .src")).toHaveCount(0);
   await expect(section("h-events").locator("li").first()).toContainText(/^Tomorrow 19:20 Takuya Kuroda/);
   await expect(section("h-recipes").locator(":scope > ul .paper")).toHaveText([

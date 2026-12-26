@@ -154,6 +154,7 @@ describe("canonical day publication", () => {
     ["a quiz without questions", { ...day("planted"), quiz: {} }],
     ["a quiz without a credit link", { ...day("planted"), quiz: { questions: [], id: "planted" } }],
     ["no planets", { ...day("planted"), planets: undefined }],
+    ["events whose failed venues are not a list", { ...day("planted"), events: { items: [], failed: {} } }],
   ])("rebuilds instead of adopting a KV mirror day with %s", async (_, planted) => {
     store.set(KEY, JSON.stringify(planted));
     buildDay.mockResolvedValue(day("replacement"));
