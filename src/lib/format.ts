@@ -60,7 +60,7 @@ const COMPASS: Record<string, string> = {
 export function windLine(w: Weather["now"]): string {
   const from = COMPASS[w.windFrom] ?? w.windFrom;
   const name = BEAUFORT[Math.min(12, Math.max(0, w.windBeaufort))];
-  return `Wind from the ${from}, force ${w.windBeaufort} (${name}), ${Math.round(site.units.wind === "mph" ? w.windKmh / 1.609344 : w.windKmh)} ${site.units.wind === "mph" ? "mph" : "km/h"}`;
+  return `Wind from the ${from}, ${name}, ${Math.round(site.units.wind === "mph" ? w.windKmh / 1.609344 : w.windKmh)} ${site.units.wind === "mph" ? "mph" : "km/h"}`;
 }
 
 export function rainLine(steps: Weather["rainNext2h"], now: Date, interval = 5): string {
