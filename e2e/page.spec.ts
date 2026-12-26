@@ -377,6 +377,26 @@ test.describe("the pictures without JavaScript", () => {
     expect(await strip.evaluate((e) => e.scrollWidth > e.clientWidth)).toBe(true);
     await expect(page.locator(".pic figcaption a")).not.toHaveCount(0);
   });
+  for (const path of ["/", "/yesterday"])
+    test(`say which of how many each one is on ${path}`, async ({ page }) => {
+      await page.goto(path);
+      const counts = page.locator(".pic figcaption .picture-count");
+      const total = await page.locator(".pic .slide").count();
+      // one picture needs no count
+      const expected = total > 1 ? Array.from({ length: total }, (_, i) => `${i + 1} of ${total}`) : [];
+      await expect(counts).toHaveText(expected);
+      for (const count of await counts.all()) {
+        await expect(count).toBeVisible();
+        // the slide's own label already says it to a screen reader
+        await expect(count).toHaveAttribute("aria-hidden", "true");
+      }
+    });
+});
+
+test("with JavaScript the dots stand in for the count in each caption", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator(".picture-controls .dot")).toHaveCount(SLIDES);
+  await expect(page.locator(".picture-count")).toHaveCount(0);
 });
 
 test("the desktop page fits one screen", async ({ page }) => {

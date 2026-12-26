@@ -43,6 +43,8 @@ const { pictures } = Astro.props;
 								<span class="picture-hint" aria-hidden="true">Look closer</span>
 							</a>
 							<figcaption>
+								{/* The dots say this with script, and the slide's label says it to a screen reader. */}
+								{pictures.length > 1 && <noscript><span class="picture-count src" aria-hidden="true">{i + 1} of {pictures.length}</span>{" "}</noscript>}
 								<span class="picture-credit">
 									<a href={p.pageUrl}><em>{p.title}</em></a>
 									{p.by && <>, {p.by}</>}
