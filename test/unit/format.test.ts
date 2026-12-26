@@ -38,9 +38,11 @@ describe("dry from", () => {
     ["only two dry steps before the horizon", "11100", 5, "Rain now"],
     ["one dry step, then rain again", "1011000", 5, "Rain now, dry from 08:20"],
     ["two dry steps, then rain to the end", "1001111", 5, "Rain now"],
-    ["dry for 15 minutes, then rain again", "100011", 5, "Rain now, dry from 08:05"],
+    ["dry for 15 minutes, then rain again", "100011", 5, "Rain now, dry 08:05 to 08:20"],
+    ["dry twice, with rain between and to the end", "10001000011", 5, "Rain now, dry 08:05 to 08:20"],
+    ["dry twice, with rain between", "100010000", 5, "Rain now, dry 08:05 to 08:20"],
     ["no dry step", "1111", 5, "Rain now"],
-    ["one dry quarter hour", "1101", 15, "Rain now, dry from 08:30"],
+    ["one dry quarter hour", "1101", 15, "Rain now, dry 08:30 to 08:45"],
     ["a dry quarter hour at the last step", "1110", 15, "Rain now, dry from 08:45"],
     ["no dry quarter hour", "11", 15, "Rain now"],
     ["dry now, rain later", "0001", 5, "Rain expected around 08:15"],
@@ -87,8 +89,10 @@ describe("rain later today", () => {
     ["a likely hour the nowcast covers", DRY, { [H(10)]: 90 }, null],
     ["the hour right after the nowcast", DRY, { [H(11)]: 90 }, "Rain likely from about 12:00"],
     ["no nowcast", "", { [H(9)]: 90 }, "Rain likely from about 10:00"],
-    ["rain now", `1${DRY}`, { [H(15)]: 90 }, null],
-    ["rain in the nowcast", "0001", { [H(15)]: 90 }, null],
+    ["rain now, then dry to the nowcast's end", "11000", { [H(15)]: 90 }, "Rain likely from about 16:00"],
+    ["rain now, with rain again in the nowcast", "100011", { [H(15)]: 90 }, null],
+    ["rain now, with too short a dry end", "11100", { [H(15)]: 90 }, null],
+    ["rain in the nowcast, then dry", "00010000", { [H(15)]: 90 }, null],
   ])("%s", (_, rain, chances, expected) => {
     expect(line(NOW, rain, chances)).toBe(expected);
   });
@@ -105,9 +109,11 @@ describe("rain later today", () => {
   });
 
   it("counts from the running step's start, not from the minute of the visit", () => {
-    const steps = nowcast(DRY, new Date(NOW), 5);
+    const steps = nowcast(DRY, new Date("2026-11-06T09:30:00Z"), 5);
     const weather = { rainNext2h: steps, rainStepMin: 5 as const, rainChanceHourly: [{ start: H(11), percent: 80 }] };
-    expect(laterRainLine(weather, new Date("2026-11-06T09:04:30Z"))).toBe("Rain likely from about 12:00");
+    // half of 12:00 to 13:00 is left at 12:30: a minute or a second more would drop it
+    for (const at of ["09:30:30", "09:34:30"])
+      expect(laterRainLine(weather, new Date(`2026-11-06T${at}Z`))).toBe("Rain likely from about 12:30");
   });
 
   // the day's last hour, 23:00 to 24:00

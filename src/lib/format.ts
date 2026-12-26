@@ -69,8 +69,8 @@ const minutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.sl
 const DRY_MIN = 15;
 
 /**
- * The nowcast in one line: "Rain now, dry from 08:40", "Rain expected around 10:15" or "No rain
- * expected through 12:05". `steps` have no gaps: remainingRain drops a list with one.
+ * The nowcast in one line: "Rain now, dry from 08:40", "Rain now, dry 08:05 to 08:20" when it
+ * rains again after that, "Rain expected around 10:15" or "No rain expected through 12:05". `steps` have no gaps: remainingRain drops a list with one.
  */
 export function rainLine(steps: Weather["rainNext2h"], now: Date, interval = 5): string {
   const last = steps.at(-1);
@@ -80,7 +80,9 @@ export function rainLine(steps: Weather["rainNext2h"], now: Date, interval = 5):
   if ((first?.mm ?? 0) > 0 && age < interval) {
     const run = DRY_MIN / interval;
     const dry = steps.find((_, i) => i + run <= steps.length && steps.slice(i, i + run).every((s) => s.mm <= 0));
-    return dry ? `Rain now, dry from ${dry.time}` : "Rain now";
+    if (!dry) return "Rain now";
+    const again = steps.slice(steps.indexOf(dry)).find((s) => s.mm > 0);
+    return again ? `Rain now, dry ${dry.time} to ${again.time}` : `Rain now, dry from ${dry.time}`;
   }
   const wet = steps.find((s) => s.mm > 0);
   if (wet) return `Rain expected around ${wet.time}`;
@@ -93,8 +95,8 @@ const RAIN_LIKELY = 60;
 
 /**
  * "Rain likely from about 16:00": the first likely hour today after the nowcast. Null when no
- * hour is likely, and when the nowcast has rain in it, as rainLine then speaks of that rain. An
- * hour the nowcast covers for more than half is left to the nowcast.
+ * hour is likely, and when the nowcast has rain in it, unless rainLine calls it dry from some time
+ * on: any other line about rain is warning enough. An hour the nowcast covers for more than half is left to the nowcast.
  */
 export function laterRainLine(
   {
@@ -104,7 +106,7 @@ export function laterRainLine(
   }: Pick<Weather, "rainNext2h" | "rainStepMin" | "rainChanceHourly">,
   now: Date,
 ): string | null {
-  if (steps.some((s) => s.mm > 0)) return null;
+  if (steps.some((s) => s.mm > 0) && !rainLine(steps, now, rainStepMin).includes("dry from")) return null;
   // minutes from now to the first step, negative once it runs, also across midnight
   const wait = steps[0] ? ((minutes(steps[0].time) - minutes(clock(now)) + 2160) % 1440) - 720 : 0;
   const end = Math.floor(now.getTime() / 60_000) * 60_000 + (wait + steps.length * rainStepMin) * 60_000;

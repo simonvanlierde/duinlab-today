@@ -54,7 +54,7 @@ const hostList = hosts.length > 1 ? `${hosts.slice(0, -1).join(", ")} or ${hosts
 		<li>
 			The weather: <a href="https://open-meteo.com/">Open-Meteo</a>. The rain line comes from{" "}
 			{site.content.radar === "knmi" ? "KNMI’s radar when fresh, falling back to Buienradar or Open-Meteo." : site.content.radar === "buienradar" ? "Buienradar when available, falling back to Open-Meteo." : "Open-Meteo’s forecast."}{" "}
-			Rain later in the day shows when Open-Meteo gives an hour a chance of 60% or more.{" "}
+			When that line ends dry, rain later in the day shows if Open-Meteo gives an hour a chance of 60% or more.{" "}
 			The weather line opens the week ahead on{" "}
 			<a href={forecastUrl}>meteoblue</a>.
 		</li>
