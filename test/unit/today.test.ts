@@ -229,6 +229,35 @@ describe("canonical day publication", () => {
     expect(durable.get("day")).toMatchObject({ generatedAt: last.toISOString(), changedAt: NOW.toISOString() });
   });
 
+  it("mirrors a venue that answers with nothing this week, without moving changedAt", async () => {
+    const events = { items: [], url: "https://paard.test/", credit: { name: "Paard", url: "https://paard.test/" } };
+    durable.set("day", {
+      ...day("same"),
+      events: { ...events, failed: ["De Regentes"] },
+      changedAt: NOW.toISOString(),
+    });
+    const later = new Date(NOW.getTime() + 15 * 60_000);
+    buildDay.mockResolvedValue({ ...day("same"), events, generatedAt: later.toISOString() });
+    await owner.refresh(later.toISOString());
+    expect(durable.get("day")?.changedAt).toBe(NOW.toISOString());
+    expect(JSON.parse(store.get(KEY) ?? "{}").events).toEqual(events);
+    // new shows are new content
+    const last = new Date(NOW.getTime() + 30 * 60_000);
+    const show = { name: "Show", day: "2026-11-10", time: null, venue: "Paard", url: "https://paard.test/show" };
+    buildDay.mockResolvedValue({
+      ...day("same"),
+      events: { ...events, items: [show] },
+      generatedAt: last.toISOString(),
+    });
+    durable.set("day", {
+      ...durable.get("day"),
+      word: undefined,
+      events: { ...events, failed: ["De Regentes"] },
+    } as Day);
+    await owner.refresh(last.toISOString());
+    expect(durable.get("day")?.changedAt).toBe(last.toISOString());
+  });
+
   it("fits a complete stored day to the configuration when a refresh finds it", async () => {
     const pictures = [...PICTURE_ORDER].reverse().map((kind) => ({ kind, imageUrl: `https://${kind}.test/a.jpg` }));
     durable.set("day", {
