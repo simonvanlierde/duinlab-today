@@ -157,6 +157,29 @@ describe("two venues", () => {
     expect(second).not.toHaveProperty("failed");
   });
 
+  it.each([
+    ["both at once", [{ [P]: paardPage, [R]: regentes }]],
+    ["De Regentes first", [{ [P]: null, [R]: regentes }, { [P]: paardPage }]],
+    ["Paard first", [{ [P]: paardPage, [R]: null }, { [R]: regentes }]],
+  ])("links Paard, first in the list, when the venues answered %s", async (_, tries) => {
+    let events: Events | null = null;
+    for (const bodies of tries) {
+      answer(bodies);
+      events = await fetchEvents(DATE, events);
+    }
+    expect(events?.items).toHaveLength(4);
+    expect(events).toMatchObject({ url: PAARD.agenda, credit: { name: "Paard", url: PAARD.agenda } });
+  });
+
+  it.each([
+    ["Paard, De Regentes", { [P]: paardPage, [R]: regentes }],
+    ["De Regentes", { [P]: null, [R]: regentes }],
+  ])("credits %s in a week without shows, not a venue that failed", async (credit, bodies) => {
+    answer(bodies);
+    const quiet = "2027-06-01";
+    expect(withAgenda(await fetchEvents(quiet), null, quiet)).toMatchObject({ items: [], credit: { name: credit } });
+  });
+
   it("is null when both fail", async () => {
     answer({});
     expect(await fetchEvents(DATE)).toBeNull();

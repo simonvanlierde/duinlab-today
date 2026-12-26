@@ -12,6 +12,7 @@ export const PAARD: Venue = { name: "Paard", agenda: "https://www.paard.nl/event
 // Without www, which redirects. Its robots.txt disallows nothing.
 export const REGENTES: Venue = { name: "De Regentes", agenda: "https://theaterderegentes.nl/agenda/" };
 const VENUES = [PAARD, REGENTES];
+const answered = (failed: string[] = []) => VENUES.filter((v) => !failed.includes(v.name));
 const PREVIEW = 5;
 const EXCLUDED_VENUES = /(?:palace|paleis) noordeinde|namuso gallery|laan van meerdervoort\s+7\s*b|pulchri studio/i;
 const BLOCK = /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g;
@@ -95,7 +96,8 @@ export function parseEvents(html: string, date: string, venue: Venue): Events | 
 
 /**
  * The venues' week, each venue failing on its own: `failed` names the ones without an answer,
- * and null means none had one. A retry passes the day's `stored` events, keeps them and asks only
+ * and null means none had one. The link and credit are those of the first venue in the list that
+ * answered, today or on an earlier try. A retry passes the day's `stored` events, keeps them and asks only
  * the failed venues. withAgenda sorts the items.
  */
 export async function fetchEvents(date: string, stored: Events | null = null): Promise<Events | null> {
@@ -103,12 +105,15 @@ export async function fetchEvents(date: string, stored: Events | null = null): P
   const found = await Promise.all(
     asked.map((v) => safe(`events ${v.name}`, async () => parseEvents(await getText(v.agenda), date, v))),
   );
-  const answers = [stored, ...found].filter((e) => e !== null);
-  const [first] = answers;
-  if (!first) return null;
-  const { failed: _, ...events } = first;
   const failed = asked.filter((_, i) => !found[i]).map((v) => v.name);
-  return { ...events, items: answers.flatMap((e) => e.items), ...(failed.length > 0 && { failed }) };
+  const [first] = answered(failed);
+  if (!first) return null;
+  return {
+    items: [stored, ...found].flatMap((e) => e?.items ?? []),
+    url: first.agenda,
+    credit: { name: first.name, url: first.agenda },
+    ...(failed.length > 0 && { failed }),
+  };
 }
 
 const SITE_NAMES: Record<string, string> = {
@@ -167,7 +172,11 @@ export function withAgenda(venues: Events | null, agenda: { items: AgendaItem[] 
     items,
     url: venues?.url ?? PAARD.agenda,
     credit: {
-      name: sites.join(", ") || VENUES.map((v) => v.name).join(", "),
+      name:
+        sites.join(", ") ||
+        answered(venues?.failed)
+          .map((v) => v.name)
+          .join(", "),
       url: venues?.credit.url ?? PAARD.agenda,
     },
   };
