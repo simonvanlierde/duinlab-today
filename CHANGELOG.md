@@ -36,7 +36,7 @@ Before you upgrade:
 - A release attaches a CycloneDX SBOM of the runtime dependencies, with a signed provenance bundle.
 - [Interface](docs/interface.md) lists the URL parameter and the data endpoints.
 - New docs: [Architecture](docs/architecture.md), [DEVELOPMENT.md](DEVELOPMENT.md), [Governance](GOVERNANCE.md), the [Roadmap](docs/roadmap.md) and the [Assurance case](docs/assurance-case.md).
-- Once you've played every game and answered the quiz, the end of the page says "That's the paper." and gives tomorrow's sunrise. The line used to sit under the games.
+- Once you've played every game and answered the quiz, the end of the page says "That's the paper." and gives tomorrow's sunrise. Below 1100 px, where the end is far from the games, the line shows under the games count too.
 - On a phone, a link in the masthead says how many games are left and jumps to them. It goes once all are played, and needs JavaScript.
 - The picture viewer frames a small object on a plain museum backdrop so it fills the screen; "Whole picture" shows all of it. A click or tap zooms in where you point, a mouse drag pans, and a swipe down closes the viewer.
 

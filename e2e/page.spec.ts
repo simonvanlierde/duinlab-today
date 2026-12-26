@@ -727,7 +727,8 @@ test("the paper ends with a line once every game is played and the quiz answered
   // axe checks the line's contrast as painted, not mid-fade
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  const end = page.locator(".the-end");
+  const end = page.locator(".foot .the-end");
+  const near = page.locator(".rail .the-end");
   await expect(end).toBeHidden();
   // the server-rendered buttons are inert until the island hydrates
   await page.locator("astro-island:not([ssr]) .quiz-live").waitFor();
@@ -739,16 +740,27 @@ test("the paper ends with a line once every game is played and the quiz answered
   await expect(quiz.locator(".score")).toBeVisible();
   // the quiz alone isn't the whole paper
   await expect(end).toBeHidden();
+  await expect(near).toBeHidden();
   const names = await page
     .locator(".games .name .label")
     .evaluateAll((els) => els.map((e) => e.textContent?.trim() ?? ""));
   for (const n of names) await play(page, n);
   await expect(end).toBeVisible();
   await expect(end).toHaveText(/^That's the paper\. Tomorrow's sunrise is at \d{2}:\d{2}\.$/);
+  // on a phone the foot is screens away, so the line shows under the games count as well
+  await expect(page.locator(".the-end:visible")).toHaveCount(testInfo.project.name === "phone" ? 2 : 1);
+  if (testInfo.project.name === "phone") {
+    const [count, line] = await Promise.all([page.locator(".count").boundingBox(), near.boundingBox()]);
+    expect(count && line && line.y - count.y - count.height).toBeLessThan(24);
+    await expect(near).toHaveText((await end.textContent()) ?? "");
+  }
+  // announced once, by the line in the foot
+  await expect(page.locator(".the-end[aria-live]")).toHaveCount(1);
   await end.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `test-results/the-end-${testInfo.project.name}.png` });
   const { violations } = await new AxeBuilder({ page })
-    .include(".foot")
+    .include([".foot"])
+    .include([".rail"])
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
     .analyze();
   expect(violations.map((v) => `${v.id}: ${v.nodes[0]?.target}`)).toEqual([]);

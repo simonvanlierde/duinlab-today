@@ -57,6 +57,7 @@ const fact = today.didYouKnow[0];
 const heading = longDate(today.date);
 const hasQuiz = !!quiz && quiz.questions.length > 0;
 const almanac = sunLines(today);
+const theEnd = `That's the paper. Tomorrow's sunrise is at ${almanac.nextSunrise}.`;
 // the moon, sun and star where they are right now; the sky script keeps them current
 const planets = planetPositions(now);
 // the day carries the night's planet windows; this only trims them to now
@@ -281,7 +282,10 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 		{
 			today.games.length > 0 && (
 				<section class="rail" aria-labelledby="h-games">
-					<Games client:load games={today.games} />
+					<Games client:load games={today.games}>
+						{/* The foot has the same line and announces it. */}
+						<p class="the-end">{theEnd}</p>
+					</Games>
 				</section>
 			)
 		}
@@ -367,7 +371,7 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 	<Foot>
 		<a href="/yesterday">Yesterday's paper</a> &middot;
 		{/* Shown by CSS once every game is played and the quiz answered; without script, never. */}
-		<p slot="end" class="the-end" aria-live="polite">That's the paper. Tomorrow's sunrise is at {almanac.nextSunrise}.</p>
+		<p slot="end" class="the-end" aria-live="polite">{theEnd}</p>
 	</Foot>
 	<script>
 		const almanac = document.querySelector<HTMLElement>("#almanac");

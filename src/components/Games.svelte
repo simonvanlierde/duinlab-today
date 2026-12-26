@@ -1,9 +1,10 @@
 <script lang="ts">
-import { onMount, tick } from "svelte";
+import { onMount, type Snippet, tick } from "svelte";
 import type { Game } from "../lib/types";
 import { allPlayed, init, isPlayed, mark, playedCount, store, streak, ticks } from "./games.svelte";
 
-let { games }: { games: Game[] } = $props();
+/** `children`: the end line, which CSS shows once the paper is finished. */
+let { games, children }: { games: Game[]; children?: Snippet } = $props();
 
 onMount(() => {
   init(games.map((g) => g.id));
@@ -56,6 +57,7 @@ async function unfold() {
 		{/if}
 	</p>
 </div>
+<div class="end">{@render children?.()}</div>
 
 {#if done && !unfolded}
 	<button type="button" class="link unfold" bind:this={unfoldBtn} onclick={unfold}>Show games</button>
@@ -283,6 +285,8 @@ async function unfold() {
 		}
 	}
 	@media (min-width: 1100px) {
+		/* the foot's end line is enough beside the rail */
+		.end,
 		.unfold {
 			display: none;
 		}
