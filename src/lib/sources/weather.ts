@@ -41,7 +41,8 @@ const URL =
   "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,uv_index_max" +
   // 26 hours from the current one reach midnight on the longest day, when the clocks go back
   "&hourly=precipitation_probability&forecast_hours=26" +
-  `&minutely_15=precipitation&forecast_minutely_15=8&timezone=${encodeURIComponent(site.location.timezone)}&forecast_days=1`;
+  // 9 quarter hours, as each is stamped with its end and the first has ended: 8 are left, two hours
+  `&minutely_15=precipitation&forecast_minutely_15=9&timezone=${encodeURIComponent(site.location.timezone)}&forecast_days=1`;
 
 const AIR =
   `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${site.location.latitude}&longitude=${site.location.longitude}` +
@@ -114,6 +115,7 @@ interface Raw {
     precipitation_probability_max: number[];
     uv_index_max?: (number | null)[];
   };
+  /** Open-Meteo stamps each sum with the end of its 15 minutes. */
   minutely_15: { time: string[]; precipitation: number[] };
   /** Open-Meteo stamps each probability with the end of its hour. */
   hourly?: { time: string[]; precipitation_probability: (number | null)[] };
@@ -171,11 +173,12 @@ export function parseWeather(r: Raw, fetchedAt: Date): Weather {
       // a missing UV index only drops the UV line, not the weather
       uvMax: Number.isFinite(r.daily.uv_index_max?.[0]) ? (r.daily.uv_index_max?.[0] as number) : null,
     },
-    rainNext2h: r.minutely_15.time.map((t, i) => ({
-      time: t.slice(11, 16),
+    rainNext2h: r.minutely_15.time.flatMap((t, i) => {
+      const end = Date.parse(`${t.slice(0, 16)}Z`) - r.utc_offset_seconds * 1000;
       // mm per quarter hour, as mm per hour like Buienradar's
-      mm: (r.minutely_15.precipitation[i] as number) * 4,
-    })),
+      const mm = (r.minutely_15.precipitation[i] as number) * 4;
+      return end > fetchedAt.getTime() ? [{ time: rainClock.format(end - 15 * 60_000), mm }] : [];
+    }),
     rainCredit: OPEN_METEO,
     rainStepMin: 15,
     rainChanceHourly: rainChances(r, fetchedAt),

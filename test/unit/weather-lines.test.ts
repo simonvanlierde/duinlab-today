@@ -1,9 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { localDay } from "../../src/lib/day";
-import { uvLine, warningLine } from "../../src/lib/format";
+import { rainLine, uvLine, warningLine } from "../../src/lib/format";
 import { auroraTonight, geomagneticLatitude, type KpBin, kpNeeded, parseKp } from "../../src/lib/sources/aurora";
 import { activeWarnings, parseNwsAlerts } from "../../src/lib/sources/warnings";
-import { fetchWeather, parseWeather } from "../../src/lib/sources/weather";
+import { fetchWeather, parseWeather, withKnmiRain } from "../../src/lib/sources/weather";
 import type { PlanetNight, Warning } from "../../src/lib/types";
 import meteo from "./fixtures/open-meteo.json";
 
@@ -31,6 +31,41 @@ describe("UV line", () => {
     const without = structuredClone(meteo);
     without.daily.uv_index_max = [];
     expect(parseWeather(without, new Date()).today.uvMax).toBeNull();
+  });
+});
+
+describe("quarter-hour rain", () => {
+  /** Open-Meteo's answer at `now`: 9 stamps from the running quarter, wet at the stamps in `wet`. */
+  const answer = (now: string, offset: number, wet: string[]) => {
+    const first = Math.floor(Date.parse(now) / 900_000) * 900_000 + offset * 1000;
+    const time = Array.from({ length: 9 }, (_, i) => new Date(first + i * 900_000).toISOString().slice(0, 16));
+    const precipitation = time.map((t) => (wet.includes(t.slice(11)) ? 0.5 : 0));
+    return { ...meteo, utc_offset_seconds: offset, minutely_15: { time, precipitation } };
+  };
+  const line = (now: string, offset: number, wet: string[]) => {
+    const w = withKnmiRain(parseWeather(answer(now, offset, wet), new Date(now)), null, new Date(now));
+    return w && rainLine(w.rainNext2h, new Date(now), w.rainStepMin);
+  };
+
+  it("starts each step before its stamp and drops the one that has ended", () => {
+    const now = "2026-11-06T09:05:00Z";
+    const steps = parseWeather(answer(now, 3600, ["10:15"]), new Date(now)).rainNext2h;
+    expect(steps).toHaveLength(8);
+    expect(steps[0]).toEqual({ time: "10:00", mm: 2 });
+    expect(steps.at(-1)).toEqual({ time: "11:45", mm: 0 });
+  });
+
+  it.each([
+    ["the quarter that just ended", ["10:00"], "No rain expected through 12:00"],
+    ["the running quarter", ["10:15"], "Rain now, dry from 10:15"],
+    ["a coming quarter", ["11:00"], "Rain expected around 10:45"],
+  ])("reads rain in %s", (_, wet, expected) => {
+    expect(line("2026-11-06T09:05:00Z", 3600, wet)).toBe(expected);
+  });
+
+  it("gives the wall clock on the day the clocks go forward", () => {
+    // the answer keeps the winter offset, so its 03:15 is 04:15 on the wall
+    expect(line("2026-03-29T02:05:00Z", 3600, ["03:15"])).toBe("Rain now, dry from 04:15");
   });
 });
 
@@ -81,7 +116,10 @@ describe("chance of rain per hour", () => {
     vi.restoreAllMocks();
     const forecast = asked.filter((url) => url.startsWith("https://api.open-meteo.com/"));
     expect(forecast).toHaveLength(1);
-    expect(new URL(forecast[0] as string).searchParams.get("hourly")).toBe("precipitation_probability");
+    const asks = new URL(forecast[0] as string).searchParams;
+    expect(asks.get("hourly")).toBe("precipitation_probability");
+    // the first of the nine has ended, which leaves two hours
+    expect(asks.get("forecast_minutely_15")).toBe("9");
   });
 });
 
