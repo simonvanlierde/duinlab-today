@@ -85,7 +85,7 @@ describe("ISS visibility", () => {
     [-2.5, "very bright"],
     [-2.4, "bright"],
     [-1, "bright"],
-    [-0.9, "visible"],
+    [-0.9, "faint"],
   ])("magnitude %d reads %s", (magnitude, word) => {
     const pass: IssPass = {
       from: "2026-12-17T18:42:10+01:00",

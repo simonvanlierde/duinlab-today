@@ -67,5 +67,7 @@ it("converts display units without changing the metric source data", () => {
   expect(temperature(0)).toBe(32);
   expect(temperature(11.6, 1)).toBe(52.9);
   expect(clock(new Date("2026-11-07T00:30:00Z"))).toBe("18:30");
-  expect(windLine({ windFrom: "N", windBeaufort: 2, windKmh: 16.09344 } as never)).toContain("10 mph");
+  expect(windLine({ windFrom: "N", windBeaufort: 2, windKmh: 16.09344 } as never)).toBe(
+    "Wind from the north, light breeze, 10 mph",
+  );
 });

@@ -11,6 +11,7 @@ vi.mock("../../src/lib/config", () => ({
   },
 }));
 
+import { auroraLine } from "../../src/lib/format";
 import { starNow } from "../../src/lib/moon";
 import { skyYear } from "../../src/lib/sky-events";
 
@@ -18,6 +19,10 @@ it("reverses the solstice seasons for southern cities", () => {
   const events = skyYear(2026);
   expect(events.find((event) => event.name === "June solstice")?.today).toBe("June solstice: the shortest day");
   expect(events.find((event) => event.name === "December solstice")?.today).toBe("December solstice: the longest day");
+});
+
+it("sends southern readers south for the aurora", () => {
+  expect(auroraLine).toBe("Aurora possible tonight if the sky is clear: look south after dark");
 });
 
 it("has a visible bright star through the southern year", () => {

@@ -198,7 +198,7 @@ export function issLines(passes: IssPass[], now: Date): string[] {
   return passes
     .filter((p) => Date.parse(p.until) > now.getTime())
     .map((p) => {
-      const glow = p.magnitude <= -2.5 ? "very bright" : p.magnitude <= -1 ? "bright" : "visible";
+      const glow = p.magnitude <= -2.5 ? "very bright" : p.magnitude <= -1 ? "bright" : "faint";
       const when = localDay(new Date(p.from)) > today ? " tomorrow" : "";
       return `ISS ${clock(p.from)}–${clock(p.until)}${when}, from the ${p.fromDirection}, ${glow}`;
     });

@@ -110,7 +110,7 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 					{weather && <li>
 						<a class="wx" href={forecastUrl} title={`${windLine(weather.now)}. The week ahead on meteoblue`}>
 							<span class="temp">{temperature(weather.now.temperatureC)}{site.units.temperature === "fahrenheit" ? "°F" : <>°<span class="sr">C</span></>}</span>
-							{` ${weather.now.description}, ${temperature(weather.today.maxC)}° / ${temperature(weather.today.minC)}° · wind ${weather.now.windFrom} ${weather.now.windBeaufort}`}
+							{` ${weather.now.description}, ${temperature(weather.today.maxC)}° / ${temperature(weather.today.minC)}° · wind\u00a0${weather.now.windFrom},\u00a0force\u00a0${weather.now.windBeaufort}`}
 							<span class="sr">. {windLine(weather.now)}. The week ahead on meteoblue</span>
 						</a>
 						{rain && (
@@ -137,8 +137,8 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 					</li>}
 					{today.aurora && (
 						<li>
-							<a href={today.aurora.credit.url} title={`Geomagnetic forecast: ${today.aurora.credit.name}`}>
-								{auroraLine(today.aurora)}<span class="sr"> ({today.aurora.credit.name})</span>
+							<a href={today.aurora.credit.url} title={`Aurora forecast: ${today.aurora.credit.name}`}>
+								{auroraLine}<span class="sr"> ({today.aurora.credit.name})</span>
 							</a>
 						</li>
 					)}
