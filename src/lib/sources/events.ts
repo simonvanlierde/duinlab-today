@@ -6,6 +6,7 @@ import { decodeEntities, getText, httpsUrl, safe } from "../util";
 // agenda pages carry none. robots.txt only disallows /wp-admin.
 const AGENDA = "https://www.paard.nl/event/";
 const PREVIEW = 5;
+const SHOW_LENGTH_MS = 2 * 60 * 60 * 1000;
 const EXCLUDED_VENUES = /(?:palace|paleis) noordeinde|namuso gallery|laan van meerdervoort\s+7\s*b|pulchri studio/i;
 const BLOCK = /<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/g;
 const LOCAL = /^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}))?/;
@@ -150,9 +151,15 @@ export function withAgenda(paard: Events | null, agenda: { items: AgendaItem[] }
   };
 }
 
-/** The first five events, at most two per source when several sources are available. */
-export function previewEvents(items: Happening[]): Happening[] {
+/**
+ * The first five events still worth going to at `now`, at most two per source when several sources
+ * are available. The sources give no end time, so a show counts as over two hours after its start;
+ * one without a start time stays all day.
+ */
+export function previewEvents(all: Happening[], now: Date): Happening[] {
   const site = (i: Happening) => new URL(i.url).hostname;
+  const over = isoLocal(new Date(now.getTime() - SHOW_LENGTH_MS)).slice(0, 16);
+  const items = all.filter((i) => !i.time || `${i.day}T${i.time}` > over);
   const perSite = new Set(items.map(site)).size > 1 ? 2 : PREVIEW;
   const taken = new Map<string, number>();
   return items

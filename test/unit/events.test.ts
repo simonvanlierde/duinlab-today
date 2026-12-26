@@ -123,7 +123,11 @@ describe("withAgenda", () => {
     }));
     const r = withAgenda(paard, { items: many }, "2026-11-10");
     expect(r?.items.map((i) => i.venue)).toEqual(["Venue 0", "Venue 1", "Venue 2", "Paard"]);
-    expect(previewEvents(r?.items ?? []).map((i) => i.venue)).toEqual(["Venue 0", "Venue 1", "Paard"]);
+    expect(previewEvents(r?.items ?? [], new Date("2026-11-10T08:00:00+01:00")).map((i) => i.venue)).toEqual([
+      "Venue 0",
+      "Venue 1",
+      "Paard",
+    ]);
     // the credit names the sites, not the dozens of venues DenHaag.com lists
     expect(r?.credit.name).toBe("DenHaag.com, Paard");
   });
@@ -159,5 +163,29 @@ describe("agenda exclusions", () => {
       end: null,
     }));
     expect(withAgenda(null, { items }, "2026-11-10")?.items).toHaveLength(9);
+  });
+});
+
+describe("the preview through the day", () => {
+  const show = (day: string, time: string | null) => ({
+    name: `${day} ${time}`,
+    day,
+    time,
+    venue: "Paard",
+    url: "https://www.paard.nl/event/x/",
+  });
+  const names = (items: ReturnType<typeof show>[], at: string) => previewEvents(items, new Date(at)).map((i) => i.name);
+
+  it("drops a show two hours after its start, and keeps one without a time all day", () => {
+    const items = [show("2026-11-10", null), show("2026-11-10", "12:00"), show("2026-11-10", "19:00")];
+    const [allDay, noon, evening] = items.map((i) => i.name);
+    expect(names(items, "2026-11-10T13:59:00+01:00")).toEqual([allDay, noon, evening]);
+    expect(names(items, "2026-11-10T14:00:00+01:00")).toEqual([allDay, evening]);
+    expect(names(items, "2026-11-10T23:59:00+01:00")).toEqual([allDay]);
+  });
+
+  it("fills the freed places with later shows", () => {
+    const items = [show("2026-11-10", "12:00"), ...[1, 2, 3, 4, 5].map((n) => show(`2026-11-1${n}`, "20:00"))];
+    expect(names(items, "2026-11-10T21:00:00+01:00")).toEqual(items.slice(1).map((i) => i.name));
   });
 });

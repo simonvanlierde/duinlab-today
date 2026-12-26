@@ -181,7 +181,14 @@ export function fixtures(timezone: string, text: FixtureText, png: Uint8Array<Ar
       "application/json",
       redated(text("tides.json"), "2026-11-09"),
     ],
-    "www.paard.nl": () => ["text/html", redated(text("paard.html"), "2026-11-09")],
+    // plus a show today that is over by the evening
+    "www.paard.nl": () => [
+      "text/html",
+      redated(
+        `${text("paard.html")}<script type="application/ld+json">{"@type":"Event","name":"Fixture matinee","url":"https://www.paard.nl/event/fixture-matinee/","startDate":"2026-11-09T17:00"}</script>`,
+        "2026-11-09",
+      ),
+    ],
     ...Object.fromEntries(
       Object.keys(RECIPE_HOSTS).map((h): [string, () => Answer] => [h, () => ["application/rss+xml", recipeRss(h)]]),
     ),

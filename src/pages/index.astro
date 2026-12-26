@@ -40,7 +40,7 @@ const forced = PHASES.includes(asked as SkyPhase);
 const phase = forced ? (asked as SkyPhase) : phaseAt(today.sun, now.getTime());
 const { pictures, word, quote, quiz, weather, onThisDay, featured, tides, sea } = today;
 const events = today.events?.items.length ? today.events : null;
-const eventPreview = previewEvents(events?.items ?? []);
+const eventPreview = previewEvents(events?.items ?? [], now);
 const eventMore = events?.items.filter((e) => !eventPreview.includes(e)) ?? [];
 const recipePreview = today.recipes.slice(0, 5);
 const recipeMore = today.recipes.slice(recipePreview.length);
@@ -344,14 +344,14 @@ Astro.response.headers.set("server-timing", serverTiming(timing));
 		events && (
 			<section class="local" aria-labelledby="h-events">
 				<Cue id="h-events">This week in {site.location.name}</Cue>
-				<ul class="plain">
+				{eventPreview.length > 0 && <ul class="plain">
 					{eventPreview.map((e) => (
 						<li>
 							<span class="when">{weekday(e.day, today.date)}{e.time && ` ${e.time}`}</span>{" "}
 							<a href={e.url}>{e.name}</a>{" "}<span class="mute">{e.venue}</span>
 						</li>
 					))}
-				</ul>
+				</ul>}
 				{eventMore.length > 0 && (
 					<details class="more">
 						<summary>More events</summary>

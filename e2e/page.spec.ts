@@ -76,7 +76,9 @@ test("renders the sky, every section from the fixtures, and the eight games", as
   await expect(page.locator(".strip")).toContainText("Aurora possible tonight: Kp 7 forecast, look north after dark");
   await expect(section("h-events").locator(":scope > ul > li")).toHaveCount(5);
   await expect(section("h-events").locator(":scope > .src")).toHaveCount(0);
+  // the fixture's 17:00 matinee is over at FIXTURE_NOW: out of the preview, still in the full list
   await expect(section("h-events").locator("li").first()).toContainText(/^Tomorrow 19:20 Takuya Kuroda/);
+  await expect(section("h-events").locator(".more li").first()).toContainText(/^Today 17:00 Fixture matinee/);
   await expect(section("h-recipes").locator(":scope > ul .paper")).toHaveText([
     "The Guardian",
     "Good Food",
