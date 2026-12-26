@@ -105,7 +105,8 @@ are:
 | `iss` | the space station's visible passes from midnight to the next dawn, and the `epoch` of the orbit they come from; `passes` is `[]` when none is visible | `null` when the orbit fetch failed or the orbit data is over 3 days old |
 | `games` | the daily games | always present |
 | `word`, `quote`, `quiz`, `weather` | objects | `null` |
-| `onThisDay`, `featured`, `tides`, `events`, `sea` | objects | `null`, also when the configuration leaves the section out |
+| `onThisDay`, `featured`, `tides`, `sea` | objects | `null`, also when the configuration leaves the section out |
+| `events` | the week's shows and events (`items`) | without the shows of a venue whose page failed; `null` when nothing could be read, also when the configuration leaves the section out |
 | `didYouKnow` | a list of facts | `[]`, also when the configuration leaves it out |
 | `pictures` | one per enabled source, in configured order | `[]` |
 | `noPicture` | the picture sources that answered with nothing usable today, such as an APOD video without a still; they are not asked again that day | absent when there are none, and on a day stored before it was added |
@@ -123,8 +124,8 @@ A Wikiquote `quote` has a `license`, and its `text` keeps a poem's line breaks a
 Sun times carry the configured time zone’s offset. `weather.rainNext2h[].time` is `HH:MM` on the
 local clock, and `mm` is mm per hour: 5-minute steps from KNMI's radar nowcast (`rain/v1` in KV)
 or Buienradar's radar, or 15-minute steps from Open-Meteo when both are unavailable (`weather.rainCredit` says which, `weather.rainStepMin` the step in minutes).
-`weather.rainChanceHourly` is Open-Meteo's chance of rain for each hour until local midnight: `start` is an ISO instant (UTC) and
-`percent` runs from 0 to 100. It is `[]` when Open-Meteo leaves it out.
+`weather.rainChanceHourly` is Open-Meteo's chance of rain per hour, from the hour of the fetch (`weather.fetchedAt`) to local midnight: `start` is an
+ISO instant (UTC) and `percent` runs from 0 to 100. Unlike `rainNext2h`, it keeps hours that have passed since the fetch. It is `[]` when Open-Meteo leaves it out.
 `weather.today.uvMax` is the day's highest UV index, or `null` when Open-Meteo leaves it out.
 The JSON API keeps metric weather values (including Celsius and km/h) regardless of display units.
 Elapsed intervals are removed on each request, so the remaining forecast can cover less than two hours.
