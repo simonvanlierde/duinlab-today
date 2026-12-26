@@ -8,18 +8,15 @@ minimumReleaseAge: 10080
 # `pnpm audit --fix=update` lists a fresh security fix under minimumReleaseAgeExclude;
 # pnpm drops an entry once the lockfile no longer holds that version.
 minimumReleaseAgeExcludePrune: true
-# Cloudflare tooling pins older versions affected by GHSA-37g9-w4hg-h9qr.
+# ws: Cloudflare tooling pins older versions affected by GHSA-37g9-w4hg-h9qr.
+# css-select, css-what: svgo 4.1 (through astro) asks for majors whose css-what and domutils have
+# open advisories. Drop both once svgo asks for css-select 7.
 overrides:
   "ws@>=8.0.0 <8.23.0": 8.23.0
+  "svgo>css-select": ^7.0.0
+  "svgo>css-what": ^8.1.0
 # wrangler's esbuild and workerd run install scripts to set up their binaries; pnpm
 # refuses an install that skips a build no one has allowed or denied.
 allowBuilds:
   esbuild: true
   workerd: true
-# css-what 7 (astro > svgo > css-select 6): svgo only optimises the repo's own SVGs at
-# build time and ships nothing to the Worker. Drop these once svgo moves to css-select 7.
-auditConfig:
-  ignoreGhsas:
-    - GHSA-4x64-245j-54h4
-    - GHSA-2xp8-p559-r942
-    - GHSA-9j36-46c5-8qff
