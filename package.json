@@ -46,7 +46,7 @@
     "@types/node": "26.6.6",
     "@types/sax": "1.2.7",
     "@vitest/coverage-v8": "^5.0.5",
-    "sax": "1.6.1",
+    "sax": "2.0.0",
     "smol-toml": "1.9.1",
     "svelte-check": "^4.7.8",
     "typescript": "6.0.3",
